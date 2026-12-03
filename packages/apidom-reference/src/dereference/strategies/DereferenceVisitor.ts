@@ -427,7 +427,9 @@ abstract class DereferenceVisitor<TContext = unknown> {
    * The source as the given semantic type: the source itself when it's of that type, otherwise
    * its refraction to that type, made once per dereference run. The refraction is made from
    * the source dereferenced as its own type, so it doesn't depend on which reference
-   * reaches the source first.
+   * reaches the source first. A semantic source this strategy doesn't take as its own type
+   * belongs to another namespace, whose references this visitor can't dereference: it's
+   * refracted as it is, and its references are dereferenced within the refraction.
    */
   protected async toSemantic(target: DereferenceTarget<TContext>, depth: number): Promise<Element> {
     const { source, type } = target;
@@ -441,9 +443,10 @@ abstract class DereferenceVisitor<TContext = unknown> {
     const cached = byType.get(type);
     if (cached !== undefined) return cached;
 
-    const dereferenced = isGenericElement(source)
-      ? source
-      : (await this.dereferenceAs({ ...target, type: source.element }, depth)).element;
+    const dereferenced =
+      isGenericElement(source) || !this.isOfType(source, source.element)
+        ? source
+        : (await this.dereferenceAs({ ...target, type: source.element }, depth)).element;
     // dereferencing the source may have led back to this very refraction
     const reached = byType.get(type);
     if (reached !== undefined) return reached;

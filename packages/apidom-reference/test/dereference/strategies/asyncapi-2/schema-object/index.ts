@@ -56,6 +56,20 @@ describe('dereference', function () {
           });
         });
 
+        context('given pointing to a Schema Object of an OpenAPI 3.1 document', function () {
+          const fixturePath = path.join(rootFixturePath, 'openapi-3-1-target');
+
+          specify('should dereference', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+        });
+
         context('given in Message Trait Object', function () {
           const fixturePath = path.join(rootFixturePath, 'message-trait-object');
 

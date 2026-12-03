@@ -1,0 +1,33 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "api",
+    "version": "1.0.0"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Filter": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "$ref": "#/components/schemas/Tenant"
+          }
+        }
+      },
+      "Tenant": {
+        "type": "string",
+        "default": "main"
+      }
+    },
+    "parameters": {
+      "tenant": {
+        "name": "tenant",
+        "in": "query",
+        "schema": {
+          "$ref": "#/components/schemas/Tenant"
+        }
+      }
+    }
+  }
+}

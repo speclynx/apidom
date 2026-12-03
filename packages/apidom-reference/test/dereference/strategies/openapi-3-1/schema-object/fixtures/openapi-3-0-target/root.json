@@ -1,0 +1,30 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "root",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/filter": {
+      "get": {
+        "parameters": [
+          {
+            "$ref": "./openapi.json#/components/parameters/tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./openapi.json#/components/schemas/Filter"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

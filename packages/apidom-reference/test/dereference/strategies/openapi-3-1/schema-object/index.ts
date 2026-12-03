@@ -254,6 +254,20 @@ describe('dereference', function () {
           });
         });
 
+        context('given Schema Objects pointing to an OpenAPI 3.0 document', function () {
+          const fixturePath = path.join(rootFixturePath, 'openapi-3-0-target');
+
+          specify('should dereference', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+        });
+
         context('given Schema Objects pointing to external indirections', function () {
           const fixturePath = path.join(rootFixturePath, 'external-indirections');
 
