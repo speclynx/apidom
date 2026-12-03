@@ -128,7 +128,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
 
   protected isOfType(element: Element, type: string): boolean {
     return type === JSON_SCHEMA_TYPE
-      ? isJSONSchemaElement(element) || isBooleanJSONSchemaElement(element)
+      ? element.element === type || isBooleanJSONSchemaElement(element)
       : element.element === type;
   }
 
