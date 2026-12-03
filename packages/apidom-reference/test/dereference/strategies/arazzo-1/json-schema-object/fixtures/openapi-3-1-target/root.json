@@ -1,0 +1,28 @@
+{
+  "arazzo": "1.1.0",
+  "info": {
+    "title": "Test Workflow",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [
+    {
+      "name": "api",
+      "url": "./openapi.json",
+      "type": "openapi"
+    }
+  ],
+  "workflows": [
+    {
+      "workflowId": "caller",
+      "inputs": {
+        "$ref": "./openapi.json#/components/schemas/Filter"
+      },
+      "steps": [
+        {
+          "stepId": "step1",
+          "operationId": "api.getFilter"
+        }
+      ]
+    }
+  ]
+}

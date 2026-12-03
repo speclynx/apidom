@@ -1387,6 +1387,24 @@ describe('dereference', function () {
           });
         });
 
+        context('given JSON Schema Objects referencing an OpenAPI 3.1 Schema Object', function () {
+          const rootFilePath = path.join(rootFixturePath, 'openapi-3-1-target', 'root.json');
+
+          specify('should dereference references within the Schema Object', async function () {
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const { inputs } = (actual.api as any).workflows.get(0);
+
+            assert.isTrue(isJSONSchemaElement(inputs));
+            assert.strictEqual(inputs.element, 'JSONSchema');
+            assert.deepEqual(toValue(inputs.properties.get('tenant')), {
+              type: 'string',
+              default: 'main',
+            });
+          });
+        });
+
         context('given component dereferenced both as itself and as JSON Schema', function () {
           const fixturePath = path.join(rootFixturePath, 'typed-order');
           const workflowOf = (actual: any, workflowId: string) =>
