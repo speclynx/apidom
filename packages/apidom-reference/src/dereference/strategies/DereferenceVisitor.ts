@@ -154,7 +154,7 @@ export interface DereferenceRun {
   // failures reported, by document, location and reference: a source read as several types
   // holds a referencing element per type
   readonly reported: Set<string>;
-  // undoes the memoization of what's dereferenced or refracted, newest last
+  // undoes the memoization of what's dereferenced or refracted, and the transclusions made, newest last
   readonly undo: (() => void)[];
 }
 
@@ -692,13 +692,17 @@ abstract class DereferenceVisitor<TContext = unknown> {
             const transcludedElement = this.toTranscludedElement(node, transclusion);
             this.run.transcluded.add(transcludedElement);
             path.replaceWith(transcludedElement);
+            this.run.undo.push(() => mutateNode(parent!, key!, node));
             return;
           }
           // filled again if the alias reaches a value later, hence from a copy
           const referencingElement = cloneShallow(node);
           const transclude = () => {
             const transcludedElement = this.fill(node, referencingElement, transclusion);
-            if (transcludedElement !== node) mutateNode(parent!, key!, transcludedElement);
+            if (transcludedElement !== node) {
+              mutateNode(parent!, key!, transcludedElement);
+              this.run.undo.push(() => mutateNode(parent!, key!, node));
+            }
             this.run.transcluded.add(transcludedElement);
           };
           target.pending.push(transclude);
@@ -720,10 +724,18 @@ abstract class DereferenceVisitor<TContext = unknown> {
   ): Element {
     const transcludedElement = this.toTranscludedElement(referencingElement, transclusion);
     if (transcludedElement.constructor !== element.constructor) return transcludedElement;
-    element.element = transcludedElement.element;
-    element.content = transcludedElement.content;
-    element.meta = transcludedElement.meta;
-    element.attributes = transcludedElement.attributes;
+
+    const assign = (source: Element) => {
+      element.element = source.element;
+      element.content = source.content;
+      element.meta = source.meta;
+      element.attributes = source.attributes;
+    };
+    assign(transcludedElement);
+    this.run.undo.push(() => {
+      assign(referencingElement);
+      this.run.transcluded.delete(element);
+    });
     return element;
   }
 
