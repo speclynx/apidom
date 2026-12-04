@@ -2,7 +2,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assert } from 'chai';
 import { toValue } from '@speclynx/apidom-core';
-import { includesClasses, isParseResultElement, isRefElement } from '@speclynx/apidom-datamodel';
+import {
+  Element,
+  includesClasses,
+  isParseResultElement,
+  isRefElement,
+} from '@speclynx/apidom-datamodel';
+import { evaluate } from '@speclynx/apidom-json-pointer';
 import {
   isParameterElement,
   isReusableElement,
@@ -18,6 +24,30 @@ import UnresolvableReferenceError from '../../../../../src/errors/UnresolvableRe
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootFixturePath = path.join(__dirname, 'fixtures');
+
+const dereferenceSingleElement = async (rootFilePath: string, pointer: string) => {
+  const options = { mediaType: mediaTypes.latest('json') };
+  const { api } = await parse(rootFilePath, { parse: options });
+
+  return dereferenceApiDOM(evaluate<Element>(api!, pointer), {
+    parse: options,
+    resolve: { baseURI: `${rootFilePath}#${pointer}` },
+  });
+};
+
+const specifySingleElements = (fixturePath: string) => {
+  for (const pointer of ['/workflows/0', '/workflows/0/steps/0']) {
+    specify(`should dereference a single element at ${pointer}`, async function () {
+      const rootFilePath = path.join(fixturePath, 'root.json');
+      const actual = await dereferenceSingleElement(rootFilePath, pointer);
+      const whole = await dereference(rootFilePath, {
+        parse: { mediaType: mediaTypes.latest('json') },
+      });
+
+      assert.deepEqual(toValue(actual), toValue(evaluate(whole.api!, pointer)));
+    });
+  }
+};
 
 describe('dereference', function () {
   context('strategies', function () {
@@ -35,10 +65,14 @@ describe('dereference', function () {
 
             assert.deepEqual(toValue(actual), expected);
           });
+
+          specifySingleElements(fixturePath);
         });
 
         context('given Reusable Elements with value override', function () {
           const fixturePath = path.join(rootFixturePath, 'parameter-value-override');
+
+          specifySingleElements(fixturePath);
 
           specify('should override value field in Parameter Object', async function () {
             const rootFilePath = path.join(fixturePath, 'root.json');
@@ -53,6 +87,8 @@ describe('dereference', function () {
 
         context('given Reusable Elements in Step Object onSuccess', function () {
           const fixturePath = path.join(rootFixturePath, 'step-success-actions');
+
+          specifySingleElements(fixturePath);
 
           specify('should dereference', async function () {
             const rootFilePath = path.join(fixturePath, 'root.json');
@@ -153,6 +189,20 @@ describe('dereference', function () {
               assert.instanceOf(error, UnresolvableReferenceError);
             }
           });
+
+          specify(
+            'should throw UnresolvableReferenceError for a single element',
+            async function () {
+              const rootFilePath = path.join(fixturePath, 'root.json');
+
+              try {
+                await dereferenceSingleElement(rootFilePath, '/workflows/0/steps/0');
+                assert.fail('should throw UnresolvableReferenceError');
+              } catch (error: unknown) {
+                assert.instanceOf(error, UnresolvableReferenceError);
+              }
+            },
+          );
         });
 
         context('given Reusable Elements with invalid runtime expression', function () {
