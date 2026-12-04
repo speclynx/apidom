@@ -20,6 +20,8 @@ import { loadJsonFile } from '../../../../helpers.ts';
 import { dereferenceWorkflow } from '../helpers.ts';
 import * as url from '../../../../../src/util/url.ts';
 import DereferenceError from '../../../../../src/errors/DereferenceError.ts';
+import File from '../../../../../src/File.ts';
+import FileResolver from '../../../../../src/resolve/resolvers/file/index-node.ts';
 import UnresolvableReferenceError from '../../../../../src/errors/UnresolvableReferenceError.ts';
 import MaximumDereferenceDepthError from '../../../../../src/errors/MaximumDereferenceDepthError.ts';
 import MaximumResolveDepthError from '../../../../../src/errors/MaximumResolveDepthError.ts';
@@ -288,6 +290,30 @@ describe('dereference', function () {
 
             assert.deepEqual(toValue(actual), expected);
           });
+
+          specify(
+            'should dereference given resolver configured by resolverOpts',
+            async function () {
+              class SuffixResolver extends FileResolver {
+                public suffixes?: string[];
+
+                canRead(file: File): boolean {
+                  return this.suffixes!.some((suffix) => file.uri.endsWith(suffix));
+                }
+              }
+              const rootFilePath = path.join(fixturePath, 'root.json');
+              const actual = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                resolve: {
+                  resolvers: [new SuffixResolver()],
+                  resolverOpts: { suffixes: ['.json'] },
+                },
+              });
+              const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+              assert.deepEqual(toValue(actual), expected);
+            },
+          );
 
           specify('should apply semantics to external fragment', async function () {
             const rootFilePath = path.join(fixturePath, 'root.json');
