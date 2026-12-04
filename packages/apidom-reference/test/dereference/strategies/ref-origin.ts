@@ -63,8 +63,25 @@ const strategies: Record<string, { mediaType: string; root: string; cases: Case[
       ],
       // a reference that never reaches a value has no content to point at
       ['schema-object/indirect-internal-circular', '/components/schemas/User', 'root.json'],
-      // not resolved by JSON Pointer
-      ['schema-object/$anchor-external', '/components/schemas/User/properties/profile', 'ex.json'],
+      [
+        'schema-object/$anchor-external',
+        '/components/schemas/User/properties/profile',
+        'ex.json',
+        '/$defs/UserProfile',
+      ],
+      [
+        'schema-object/$ref-urn-pointer',
+        '/components/schemas/User/properties/profile',
+        'root.json',
+        '/components/schemas/UserProfile/properties/avatar',
+      ],
+      // located within a Response Object of another document
+      [
+        'response-object/external-schema-id',
+        '/paths/~1pets/get/responses/200/content/application~1json/schema',
+        'responses/ok.json',
+        '/content/application~1json/schema/$defs/Inner',
+      ],
       // resolved against an `$id` base by retrieving the URL
       [
         'schema-object/$id-uri-enclosing',
@@ -135,6 +152,18 @@ const strategies: Record<string, { mediaType: string; root: string; cases: Case[
     mediaType: arazzo1MediaTypes.latest('json'),
     root: 'root.json',
     cases: [
+      [
+        'json-schema-object/$anchor-external',
+        '/components/inputs/User/properties/profile',
+        'ex.json',
+        '/$defs/UserProfile',
+      ],
+      [
+        'json-schema-object/$ref-urn-pointer',
+        '/components/inputs/User/properties/profile',
+        'root.json',
+        '/components/inputs/UserProfile/properties/avatar',
+      ],
       [
         'json-schema-object/external-indirections',
         '/components/inputs/Indirection',

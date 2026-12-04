@@ -176,13 +176,17 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
   protected index$ids(element: Element): void {
     if (this.schema$idIndex.has(element)) return;
 
-    const entries: { schema: SchemaElement; $ids: string[] }[] = [];
+    const entries: { schema: SchemaElement; $ids: string[]; jsonPointer: string }[] = [];
     traverse(element, {
       enter: (path: Path<Element>) => {
         if (this.isTranscluded(path.node)) {
           path.skip();
         } else if (isJSONSchemaElementWith$id(path.node)) {
-          entries.push({ schema: path.node as SchemaElement, $ids: collectSchema$ids(path) });
+          entries.push({
+            schema: path.node as SchemaElement,
+            $ids: collectSchema$ids(path),
+            jsonPointer: path.formatPath(),
+          });
         }
       },
     });
@@ -627,7 +631,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
       let referencedElement: Element;
       // $ids of the schemas enclosing the referenced element within its document
       let ancestorSchema$ids: string[];
-      // known when the reference is resolved by JSON Pointer against its document
+      // JSON Pointer to the referenced element within its document, if known
       let jsonPointer: string | undefined;
 
       try {
@@ -654,12 +658,17 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
           // leaves in effect, which then also prefixes the located schema's chain
           const fragmentAsSchema = this.toSchemaDocument(fragmentElement);
           this.index$ids(fragmentAsSchema);
-          ({ element: referencedElement, ancestorSchema$ids } = uriLocate(
-            selector,
-            fragmentAsSchema,
-            { baseURI: rootBaseURI, index: this.schema$idIndex },
-          ));
+          ({
+            element: referencedElement,
+            ancestorSchema$ids,
+            jsonPointer,
+          } = uriLocate(selector, fragmentAsSchema, {
+            baseURI: rootBaseURI,
+            index: this.schema$idIndex,
+          }));
           ancestorSchema$ids = [...this.ancestorSchema$ids, ...ancestorSchema$ids];
+          jsonPointer =
+            this.sourcePointer === undefined ? undefined : `${this.sourcePointer}${jsonPointer}`;
         } catch (error) {
           if (
             !(error instanceof EvaluationJsonSchemaUriError) ||
@@ -671,11 +680,14 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
           // is already document-relative and takes no prefix
           const documentAsSchema = this.toSchemaDocument(documentElement);
           this.index$ids(documentAsSchema);
-          ({ element: referencedElement, ancestorSchema$ids } = uriLocate(
-            selector,
-            documentAsSchema,
-            { baseURI: reference.uri, index: this.schema$idIndex },
-          ));
+          ({
+            element: referencedElement,
+            ancestorSchema$ids,
+            jsonPointer,
+          } = uriLocate(selector, documentAsSchema, {
+            baseURI: reference.uri,
+            index: this.schema$idIndex,
+          }));
         }
 
         // ignore resolving internal Schema Objects: the target is in the current document
@@ -707,7 +719,11 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
 
             reference = await this.toReference(url.unsanitize($refBaseURI));
             const selector = uriToAnchor($refBaseURI);
-            ({ element: referencedElement, ancestorSchema$ids } = $anchorLocate(
+            ({
+              element: referencedElement,
+              ancestorSchema$ids,
+              jsonPointer,
+            } = $anchorLocate(
               selector,
               this.toSchemaDocument((reference.value as ParseResultElement).result as Element),
             ));

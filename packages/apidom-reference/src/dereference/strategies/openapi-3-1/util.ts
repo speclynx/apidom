@@ -29,6 +29,8 @@ import * as url from '../../../util/url.ts';
 export interface SchemaLocation {
   readonly element: Element;
   readonly ancestorSchema$ids: string[];
+  // JSON Pointer to the element within the search root
+  readonly jsonPointer: string;
 }
 
 /**

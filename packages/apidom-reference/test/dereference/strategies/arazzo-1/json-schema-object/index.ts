@@ -854,6 +854,27 @@ describe('dereference', function () {
           },
         );
 
+        context(
+          'given JSON Schema Objects with the same $anchor in a transcluded schema',
+          function () {
+            const fixturePath = path.join(rootFixturePath, '$anchor-transcluded');
+
+            specify('should find the one within the document', async function () {
+              const rootFilePath = path.join(fixturePath, 'root.json');
+              const dereferenced = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const schema = evaluate<Element>(dereferenced, '/0/components/inputs/Reference');
+
+              assert.deepEqual(toValue(schema), { $anchor: 'name', type: 'string' });
+              assert.strictEqual(
+                schema.meta.get('ref-origin-pointer'),
+                '/components/inputs/Name/$defs/Name',
+              );
+            });
+          },
+        );
+
         context('given JSON Schema Objects with not found $anchor', function () {
           const fixturePath = path.join(rootFixturePath, '$anchor-not-found');
 

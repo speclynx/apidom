@@ -27,7 +27,10 @@ import { locate as jsonPointerLocate } from './json-pointer.ts';
  * dereference strategies only replace `$ref`-bearing schemas.
  * @public
  */
-export type Schema$idIndex = WeakMap<Element, { schema: JSONSchemaElement; $ids: string[] }[]>;
+export type Schema$idIndex = WeakMap<
+  Element,
+  { schema: JSONSchemaElement; $ids: string[]; jsonPointer: string }[]
+>;
 
 /**
  * @public
@@ -46,6 +49,7 @@ const indexSchema$ids = (element: Element) =>
   filter(element, (path) => isJSONSchemaElementWith$id(path.node)).map((path) => ({
     schema: path.node as JSONSchemaElement,
     $ids: collectSchema$ids(path),
+    jsonPointer: path.formatPath(),
   }));
 
 /**
@@ -87,6 +91,8 @@ export const locate = <T extends Element>(
   return {
     element: fragmentLocation.element,
     ancestorSchema$ids: [...entry.$ids.slice(0, -1), ...fragmentLocation.ancestorSchema$ids],
+    // pointer to the schema with the $id, followed by the one from there to the element
+    jsonPointer: entry.jsonPointer + fragmentLocation.jsonPointer,
   };
 };
 

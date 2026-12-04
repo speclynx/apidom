@@ -176,13 +176,17 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
   protected index$ids(element: Element): void {
     if (this.schema$idIndex.has(element)) return;
 
-    const entries: { schema: JSONSchemaElement; $ids: string[] }[] = [];
+    const entries: { schema: JSONSchemaElement; $ids: string[]; jsonPointer: string }[] = [];
     traverse(element, {
       enter: (path: Path<Element>) => {
         if (this.isTranscluded(path.node)) {
           path.skip();
         } else if (isJSONSchemaElementWith$id(path.node)) {
-          entries.push({ schema: path.node as JSONSchemaElement, $ids: collectSchema$ids(path) });
+          entries.push({
+            schema: path.node as JSONSchemaElement,
+            $ids: collectSchema$ids(path),
+            jsonPointer: path.formatPath(),
+          });
         }
       },
     });
@@ -346,7 +350,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
       let referencedElement: Element;
       // $ids of the schemas enclosing the referenced element within its document
       let ancestorSchema$ids: string[];
-      // known when the reference is resolved by JSON Pointer against its document
+      // JSON Pointer to the referenced element within its document, if known
       let jsonPointer: string | undefined;
 
       try {
@@ -373,16 +377,18 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
           schemaBaseURI !== rootBaseURI && schemaBaseURI === url.stripHash($refBaseURI);
         const isFragmentSearched = isWithin$id && !isDocumentRoot;
         if (isFragmentSearched) this.index$ids(rootNode);
-        ({ element: referencedElement, ancestorSchema$ids } = uriLocate(
-          selector,
-          isFragmentSearched ? rootNode : referenceAsSchema,
-          {
-            baseURI: isDocumentRoot || isFragmentSearched ? rootBaseURI : baseURI,
-            index: this.schema$idIndex,
-          },
-        ));
+        ({
+          element: referencedElement,
+          ancestorSchema$ids,
+          jsonPointer,
+        } = uriLocate(selector, isFragmentSearched ? rootNode : referenceAsSchema, {
+          baseURI: isDocumentRoot || isFragmentSearched ? rootBaseURI : baseURI,
+          index: this.schema$idIndex,
+        }));
         if (isDocumentRoot || isFragmentSearched) {
           ancestorSchema$ids = [...this.ancestorSchema$ids, ...ancestorSchema$ids];
+          jsonPointer =
+            this.sourcePointer === undefined ? undefined : `${this.sourcePointer}${jsonPointer}`;
         }
 
         // ignore resolving internal Schema Objects: the target is in the current document
@@ -422,10 +428,11 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
             const referenceAsSchema = this.toJSONSchemaDocument(
               (reference.value as ParseResultElement).result as Element,
             );
-            ({ element: referencedElement, ancestorSchema$ids } = $anchorLocate(
-              selector,
-              referenceAsSchema,
-            ));
+            ({
+              element: referencedElement,
+              ancestorSchema$ids,
+              jsonPointer,
+            } = $anchorLocate(selector, referenceAsSchema));
           } else {
             // we're assuming here that we're dealing with JSON Pointer here
             retrievalURI = this.toBaseURI($refBaseURI);

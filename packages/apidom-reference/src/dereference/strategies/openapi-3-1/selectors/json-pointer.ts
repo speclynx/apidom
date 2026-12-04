@@ -21,5 +21,6 @@ export const locate = <T extends Element>(element: T, jsonPointer: JSONPointer):
   return {
     element: result,
     ancestorSchema$ids: schema$idsOf(trace.steps!.map((step) => step.input)),
+    jsonPointer,
   };
 };
