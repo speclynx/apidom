@@ -1,4 +1,5 @@
 import type { NamespacePlugin } from '@speclynx/apidom-datamodel';
+import { LinkDescriptionElement } from '@speclynx/apidom-ns-json-schema-2020-12';
 
 import ArazzoElement from './elements/Arazzo.ts';
 import ArazzoSpecification1Element from './elements/ArazzoSpecification1.ts';
@@ -42,6 +43,7 @@ const arazzo1: NamespacePlugin = {
     base.register('successAction', SuccessActionElement);
     base.register('workflow', WorkflowElement);
     base.register('JSONSchema', JSONSchemaElement);
+    base.register('linkDescription', LinkDescriptionElement);
 
     return base;
   },

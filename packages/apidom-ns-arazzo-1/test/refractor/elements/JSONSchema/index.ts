@@ -1,10 +1,14 @@
 import { assert, expect } from 'chai';
 import { assocPath } from 'ramda';
-import { Element, ObjectElement } from '@speclynx/apidom-datamodel';
+import { Element, Namespace, ObjectElement } from '@speclynx/apidom-datamodel';
 import { Path } from '@speclynx/apidom-traverse';
 import { sexprs, toValue } from '@speclynx/apidom-core';
 
-import { refractJSONSchema, specificationObj, JSONSchemaElement } from '../../../../src/index.ts';
+import arazzo1, {
+  refractJSONSchema,
+  specificationObj,
+  JSONSchemaElement,
+} from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -124,6 +128,34 @@ describe('refractor', function () {
 
           assert.isTrue((schemaElement.get('items') as Element).meta.hasKey('custom'));
           assert.isTrue((schemaElement.get('not') as Element).meta.hasKey('custom'));
+        });
+      });
+
+      context('given links keyword', function () {
+        specify('should refract to semantic ApiDOM tree', function () {
+          const schemaElement = refractJSONSchema({
+            links: [
+              {
+                rel: 'self',
+                href: '/x',
+                targetSchema: {},
+                hrefSchema: {},
+                headerSchema: {},
+                submissionSchema: {},
+              },
+            ],
+          });
+
+          expect(sexprs(schemaElement)).toMatchSnapshot();
+        });
+
+        specify('should survive serialization', function () {
+          const namespace = new Namespace().use(arazzo1);
+          const schemaElement = refractJSONSchema({ links: [{ rel: 'self', href: '/x' }] });
+          const serialized = namespace.toRefract(schemaElement);
+          const deserialized = namespace.fromRefract({ ...serialized });
+
+          assert.deepEqual(toValue(deserialized), toValue(schemaElement));
         });
       });
 
