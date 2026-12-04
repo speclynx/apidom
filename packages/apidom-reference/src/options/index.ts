@@ -41,7 +41,7 @@ export interface ReferenceDereferenceOptions {
   refSet: null | ReferenceSet;
   maxDepth: number;
   circular: 'ignore' | 'replace' | 'error';
-  circularReplacer: (ref: RefElement) => unknown;
+  circularReplacer: (ref: RefElement, options: { referencingElement: Element }) => unknown;
   immutable: boolean;
   continueOnError: boolean | ((error: UnresolvableReferenceError) => void);
   /**
@@ -229,6 +229,7 @@ const defaultOptions: ReferenceOptions = {
     /**
      * This function is used to replace circular references when `circular` option is set to "replace".
      * By default, it's an identity function. It means that circular references are replaced with RefElement.
+     * `referencingElement` in its second argument is the element with the circular reference.
      */
     circularReplacer: identity,
     /**
