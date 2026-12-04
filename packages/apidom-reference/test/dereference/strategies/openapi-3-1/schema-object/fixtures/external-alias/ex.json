@@ -1,0 +1,12 @@
+{
+  "properties": {
+    "alias": {
+      "$ref": "#/$defs/Integer"
+    }
+  },
+  "$defs": {
+    "Integer": {
+      "type": "integer"
+    }
+  }
+}

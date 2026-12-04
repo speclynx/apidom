@@ -621,8 +621,6 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
       const rootBaseURI = resolveSchema$ids(retrievalURI, this.ancestorSchema$ids);
       const schemaBaseURI = resolveSchemaBaseURI(rootBaseURI, path);
       const $refBaseURI = resolveSchema$refField(schemaBaseURI, referencingElement)!;
-      let isInternalReference = url.stripHash(this.reference.uri) === $refBaseURI;
-      let isExternalReference = !isInternalReference;
 
       // determining reference, proper evaluation and selection mechanism
       let referencedElement: Element;
@@ -634,7 +632,10 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
       try {
         // we're dealing with canonical URI or URL with possible fragment
         retrievalURI = this.toBaseURI($refBaseURI);
-        const selector = $refBaseURI;
+        // ignored internal references are only recognized, not evaluated
+        const isInternalIgnored =
+          !this.options.resolve.internal && !this.options.dereference.runByResolve;
+        const selector = isInternalIgnored ? url.stripHash($refBaseURI) : $refBaseURI;
         // the fragment being traversed is searched before the whole document: a
         // fragment referenced from another document (a Response, Parameter, Path
         // Item, ...) is refracted with its own semantics, so the Schema Objects it
@@ -676,13 +677,8 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
           ));
         }
 
-        // ignore resolving internal Schema Objects
-        if (!this.options.resolve.internal && isInternalReference) {
-          // skip traversing this schema element but traverse all it's child elements
-          return;
-        }
-        // ignore resolving external Schema Objects
-        if (!this.options.resolve.external && isExternalReference) {
+        // ignore resolving internal Schema Objects: the target is in the current document
+        if (isInternalIgnored) {
           // skip traversing this schema element but traverse all it's child elements
           return;
         }
@@ -694,8 +690,8 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
         if (error instanceof EvaluationJsonSchemaUriError) {
           if (isAnchor(uriToAnchor($refBaseURI))) {
             // we're dealing with JSON Schema $anchor here
-            isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
-            isExternalReference = !isInternalReference;
+            const isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
+            const isExternalReference = !isInternalReference;
 
             // ignore resolving internal Schema Objects
             if (!this.options.resolve.internal && isInternalReference) {
@@ -717,8 +713,8 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
           } else {
             // we're assuming here that we're dealing with JSON Pointer here
             retrievalURI = this.toBaseURI($refBaseURI);
-            isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
-            isExternalReference = !isInternalReference;
+            const isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
+            const isExternalReference = !isInternalReference;
 
             // ignore resolving internal Schema Objects
             if (!this.options.resolve.internal && isInternalReference) {
@@ -773,6 +769,8 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             }
 
             if (!isSchemaElement(target)) return target;
+            // the target is itself an ignored internal reference: keep the one leading to it
+            if (!this.options.resolve.internal && isStringElement(target.$ref)) return element;
 
             /**
              * Creating a new version of Schema Object by merging fields from referenced Schema Object with referencing one.

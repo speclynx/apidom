@@ -1,0 +1,27 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "Number": {
+        "$id": "https://example.com/number",
+        "type": "number"
+      },
+      "ById": {
+        "$ref": "https://example.com/number"
+      },
+      "Broken": {
+        "$id": "https://example.com/broken",
+        "type": "object",
+        "properties": {
+          "missing": {
+            "$ref": "#/$defs/missing"
+          }
+        }
+      }
+    }
+  }
+}
