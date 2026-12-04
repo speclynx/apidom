@@ -1,0 +1,18 @@
+{
+  "$defs": {
+    "Embedded": {
+      "$id": "urn:example:embedded",
+      "type": "object",
+      "$defs": {
+        "Name": {
+          "$anchor": "name",
+          "type": "boolean"
+        }
+      }
+    },
+    "Name": {
+      "$anchor": "name",
+      "type": "integer"
+    }
+  }
+}

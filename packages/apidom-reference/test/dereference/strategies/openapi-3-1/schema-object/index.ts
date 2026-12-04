@@ -1073,6 +1073,23 @@ describe('dereference', function () {
           });
         });
 
+        context(
+          'given Schema Objects with the same $anchor in a schema with its own $id',
+          function () {
+            const fixturePath = path.join(rootFixturePath, '$anchor-embedded');
+
+            specify('should dereference', async function () {
+              const rootFilePath = path.join(fixturePath, 'root.json');
+              const actual = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+              assert.deepEqual(toValue(actual), expected);
+            });
+          },
+        );
+
         context('given Schema Objects with not found $anchor', function () {
           const fixturePath = path.join(rootFixturePath, '$anchor-not-found');
 
