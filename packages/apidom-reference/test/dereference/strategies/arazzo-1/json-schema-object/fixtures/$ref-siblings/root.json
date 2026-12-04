@@ -1,0 +1,77 @@
+{
+  "arazzo": "1.0.1",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [],
+  "workflows": [],
+  "components": {
+    "inputs": {
+      "Paging": {
+        "type": "object",
+        "required": [
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "default": 50
+          }
+        }
+      },
+      "Validation": {
+        "$ref": "#/components/inputs/Paging",
+        "required": [
+          "extra"
+        ],
+        "properties": {
+          "extra": {
+            "type": "string"
+          }
+        }
+      },
+      "Annotations": {
+        "$ref": "#/components/inputs/Paging",
+        "description": "paging"
+      },
+      "AllOf": {
+        "$ref": "#/components/inputs/Paging",
+        "allOf": [
+          {
+            "minProperties": 1
+          }
+        ]
+      },
+      "Never": false,
+      "Boolean": {
+        "$ref": "#/components/inputs/Never",
+        "type": "string"
+      },
+      "Chain": {
+        "$ref": "#/components/inputs/Validation",
+        "minProperties": 2
+      },
+      "Pointer": {
+        "$ref": "#/components/inputs/AllOf/allOf/0"
+      },
+      "Malformed": {
+        "$ref": "#/components/inputs/Paging",
+        "allOf": 5
+      },
+      "Dynamic": {
+        "$ref": "#/components/inputs/Anchor",
+        "$dynamicRef": "#b"
+      },
+      "Anchor": {
+        "$dynamicRef": "#a",
+        "type": "string"
+      },
+      "Extension": {
+        "$ref": "#/components/inputs/Paging",
+        "x-note": "n",
+        "$comment": "c"
+      }
+    }
+  }
+}

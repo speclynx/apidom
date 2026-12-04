@@ -1,0 +1,75 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "Paging": {
+        "type": "object",
+        "required": [
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "default": 50
+          }
+        }
+      },
+      "Validation": {
+        "$ref": "#/components/schemas/Paging",
+        "required": [
+          "extra"
+        ],
+        "properties": {
+          "extra": {
+            "type": "string"
+          }
+        }
+      },
+      "Annotations": {
+        "$ref": "#/components/schemas/Paging",
+        "description": "paging"
+      },
+      "AllOf": {
+        "$ref": "#/components/schemas/Paging",
+        "allOf": [
+          {
+            "minProperties": 1
+          }
+        ]
+      },
+      "Never": false,
+      "Boolean": {
+        "$ref": "#/components/schemas/Never",
+        "type": "string"
+      },
+      "Chain": {
+        "$ref": "#/components/schemas/Validation",
+        "minProperties": 2
+      },
+      "Pointer": {
+        "$ref": "#/components/schemas/AllOf/allOf/0"
+      },
+      "Malformed": {
+        "$ref": "#/components/schemas/Paging",
+        "allOf": 5
+      },
+      "Dynamic": {
+        "$ref": "#/components/schemas/Anchor",
+        "$dynamicRef": "#b"
+      },
+      "Anchor": {
+        "$dynamicRef": "#a",
+        "type": "string"
+      },
+      "Extension": {
+        "$ref": "#/components/schemas/Paging",
+        "x-note": "n",
+        "$comment": "c"
+      }
+    }
+  }
+}

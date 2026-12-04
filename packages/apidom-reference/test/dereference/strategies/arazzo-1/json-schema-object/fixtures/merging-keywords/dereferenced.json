@@ -18,11 +18,15 @@
         "inputs": {
           "type": "object",
           "description": "workflow inputs",
-          "properties": {
-            "name": {
-              "type": "string"
+          "allOf": [
+            {
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
             }
-          }
+          ]
         },
         "steps": [
           {

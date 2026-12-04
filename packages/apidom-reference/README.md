@@ -2164,6 +2164,11 @@ the component itself keeps its own type. Reusable Objects and `$ref`s nested wit
 (e.g. Parameter references in the `parameters` of a component Success or Failure Action), and the `value` field
 of a Reusable Object overrides the `value` of the Parameter it references.
 
+Keywords next to a `$ref` apply along with the referenced schema: `{ "$ref": "...", "required": ["id"] }` dereferences
+to `{ "required": ["id"], "allOf": [<referenced schema>] }`. When they're only annotations (e.g. `description`,
+`default`), core keywords (e.g. `$defs`) or extensions, they're merged into the referenced schema instead and take
+precedence, unless it's a boolean schema.
+
 Every referenced structure is dereferenced once per type and shared by all the references reading it as that type,
 and each unresolvable reference is reported once. `dereference.maxDepth` limits the number of references followed
 in a row, Reusable Objects and `$ref`s alike. A reference leading back to a structure that's still being
@@ -2505,6 +2510,11 @@ Supported media types:
 ##### [openapi-3-1](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/dereference/strategies/openapi-3-1)
 
 Dereference strategy for dereferencing [OpenApi 3.1.x](https://spec.openapis.org/oas/v3.1.2.html) definitions.
+
+Keywords next to a `$ref` apply along with the referenced schema: `{ "$ref": "...", "required": ["id"] }` dereferences
+to `{ "required": ["id"], "allOf": [<referenced schema>] }`. When they're only annotations (e.g. `description`,
+`default`), core keywords (e.g. `$defs`) or extensions, they're merged into the referenced schema instead and take
+precedence, unless it's a boolean schema.
 
 Supported media types:
 
