@@ -65,9 +65,14 @@ export const locate = <T extends Element>(
   }
 
   // search for the schema whose canonical URI matches
-  const entry = index
-    .get(element)!
-    .find(({ $ids }) => resolveSchema$ids(baseURI, $ids) === uriStrippedHash);
+  const entry = index.get(element)!.find(({ $ids }) => {
+    try {
+      return resolveSchema$ids(baseURI, $ids) === uriStrippedHash;
+    } catch {
+      // an invalid $id identifies no schema
+      return false;
+    }
+  });
 
   if (isUndefined(entry)) {
     throw new EvaluationJsonSchemaUriError(`Evaluation failed on URI: "${uri}"`);

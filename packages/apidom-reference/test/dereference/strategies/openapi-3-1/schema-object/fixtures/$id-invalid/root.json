@@ -1,0 +1,26 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "Invalid": {
+        "$id": "urn:example:a",
+        "$defs": {
+          "Z": {
+            "$id": "relative",
+            "type": "string"
+          }
+        }
+      },
+      "A": {
+        "$ref": "#/components/schemas/B"
+      },
+      "B": {
+        "type": "integer"
+      }
+    }
+  }
+}
