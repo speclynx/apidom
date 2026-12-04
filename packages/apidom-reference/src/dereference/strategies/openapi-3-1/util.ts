@@ -32,10 +32,13 @@ export interface SchemaLocation {
 }
 
 /**
- * Whether the element is a JSON Schema element declaring a `$id`.
+ * Whether the element is a JSON Schema element declaring a `$id`. One that is only
+ * a fragment doesn't identify the schema apart from the one enclosing it.
  */
 export const isJSONSchemaElementWith$id = (element: unknown): element is JSONSchemaElement =>
-  isJSONSchemaElement(element) && isStringElement(element.$id);
+  isJSONSchemaElement(element) &&
+  isStringElement(element.$id) &&
+  url.stripHash(toValue(element.$id) as string) !== '';
 
 /**
  * `$id`s declared by the JSON Schema elements among `nodes`, in order.
@@ -70,11 +73,17 @@ export const detachedRootSchema$ids = (root: Element | undefined): string[] => {
 
 /**
  * Resolves a chain of `$id`s (outermost first) against `baseURI`, each `$id`
- * refining the base the next one resolves against.
+ * refining the base the next one resolves against. One that can't be resolved is ignored.
  */
 export const resolveSchema$ids = (baseURI: string, $ids: readonly string[]): string =>
   reduce(
-    (acc: string, $id: string): string => url.resolve(acc, url.sanitize(url.stripHash($id))),
+    (acc: string, $id: string): string => {
+      try {
+        return url.resolve(acc, url.sanitize(url.stripHash($id)));
+      } catch {
+        return acc;
+      }
+    },
     baseURI,
     $ids,
   );
@@ -103,14 +112,14 @@ export const resolveSchema$refField = (
 
   const $ref = toValue(schemaElement.$ref) as string;
   const hash = url.getHash($ref);
-  const $refBaseURI = resolveSchema$ids(schemaBaseURI, [$ref]);
+  const $refBaseURI = url.resolve(schemaBaseURI, url.sanitize(url.stripHash($ref)));
 
   return `${$refBaseURI}${hash === '#' ? '' : hash}`;
 };
 
 /**
  * Resolves the `$id` of the schema against `baseURI`, the base URI in effect
- * where the schema sits, or returns `undefined` when the schema declares no string `$id`.
+ * where the schema sits, or returns `undefined` when the schema declares no valid `$id`.
  *
  * @public
  */
@@ -118,11 +127,15 @@ export const resolveSchema$idField = (
   baseURI: string,
   schemaElement: JSONSchemaElement,
 ): string | undefined => {
-  if (!isStringElement(schemaElement.$id)) {
+  if (!isJSONSchemaElementWith$id(schemaElement)) {
     return undefined;
   }
 
-  return resolveSchema$ids(baseURI, [toValue(schemaElement.$id) as string]);
+  try {
+    return url.resolve(baseURI, url.sanitize(url.stripHash(toValue(schemaElement.$id) as string)));
+  } catch {
+    return undefined;
+  }
 };
 
 /**

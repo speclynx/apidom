@@ -29,6 +29,26 @@ describe('bundle', function () {
   context('strategies', function () {
     context('openapi-3-1', function () {
       context('Schema Object', function () {
+        context('given external document with invalid $id', function () {
+          specify('should identify it by its URL', async function () {
+            const bundled = await bundle(path.join(rootFixturePath, 'id-invalid', 'root.json'), {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+
+            assert.deepEqual(toValue(evaluate(bundled.result as Element, '/components/schemas')), {
+              A: { $ref: './ex.json#/$defs/B' },
+              ex: {
+                $id: 'ex.json',
+                $defs: {
+                  B: { type: 'boolean' },
+                  C: { $ref: '#/$defs/B' },
+                  D: { $ref: './ex.json#/$defs/B' },
+                },
+              },
+            });
+          });
+        });
+
         context('given $id containing URN and $ref containing fragment only', function () {
           specify('should leave the document unchanged', async function () {
             const options = { parse: { mediaType: mediaTypes.latest('json') } };

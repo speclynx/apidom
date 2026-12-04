@@ -10,6 +10,7 @@ import {
   isJSONSchemaElementWith$id,
   collectSchema$ids,
   resolveSchema$ids,
+  resolveSchema$idField,
   type SchemaLocation,
 } from '../util.ts';
 import { isAnchor, uriToAnchor, locate as $anchorLocate } from './$anchor.ts';
@@ -65,14 +66,13 @@ export const locate = <T extends Element>(
   }
 
   // search for the schema whose canonical URI matches
-  const entry = index.get(element)!.find(({ $ids }) => {
-    try {
-      return resolveSchema$ids(baseURI, $ids) === uriStrippedHash;
-    } catch {
-      // an invalid $id identifies no schema
-      return false;
-    }
-  });
+  const entry = index
+    .get(element)!
+    .find(
+      ({ schema, $ids }) =>
+        resolveSchema$idField(resolveSchema$ids(baseURI, $ids.slice(0, -1)), schema) ===
+        uriStrippedHash,
+    );
 
   if (isUndefined(entry)) {
     throw new EvaluationJsonSchemaUriError(`Evaluation failed on URI: "${uri}"`);

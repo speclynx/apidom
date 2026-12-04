@@ -505,9 +505,8 @@ class Arazzo1BundleVisitor {
       const resourceRoot = maybeRefractToJSONSchemaElement(
         (schemaReference.value as ParseResultElement).result as Element,
       ) as JSONSchemaElement;
-      const resourceBaseURI =
-        resolveSchema$idField(url.stripHash(schemaReference.uri), resourceRoot) ??
-        url.stripHash(schemaReference.uri);
+      const resource$id = resolveSchema$idField(url.stripHash(schemaReference.uri), resourceRoot);
+      const resourceBaseURI = resource$id ?? url.stripHash(schemaReference.uri);
 
       const field = cf.inputs.name;
       const canonicalKey = `${field}\t${resourceBaseURI}`;
@@ -563,7 +562,7 @@ class Arazzo1BundleVisitor {
       // after the nested traversal so a reader deriving a schema's base from live
       // $ids (see #540) never resolves the resource's own $refs against the entry
       // document.
-      if (!isStringElement(bundledElement.$id)) {
+      if (resource$id === undefined) {
         bundledElement.set('$id', url.relative(this.entryBaseURI, resourceBaseURI));
       }
 

@@ -1,0 +1,14 @@
+{
+  "$id": "http://[",
+  "$defs": {
+    "B": {
+      "type": "boolean"
+    },
+    "C": {
+      "$ref": "#/$defs/B"
+    },
+    "D": {
+      "$ref": "./ex.json#/$defs/B"
+    }
+  }
+}

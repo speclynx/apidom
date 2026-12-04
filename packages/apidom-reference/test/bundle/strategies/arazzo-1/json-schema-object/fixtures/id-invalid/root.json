@@ -1,0 +1,16 @@
+{
+  "arazzo": "1.0.1",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [],
+  "workflows": [],
+  "components": {
+    "inputs": {
+      "A": {
+        "$ref": "./ex.json#/$defs/B"
+      }
+    }
+  }
+}
