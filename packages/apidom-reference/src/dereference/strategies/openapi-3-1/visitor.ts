@@ -723,7 +723,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
          * SchemaElement($id=URL) was not found, so we're going to try to resolve
          * the URL and assume the returned response is a JSON Schema.
          */
-        if (isURL && error instanceof EvaluationJsonSchemaUriError) {
+        if (error instanceof EvaluationJsonSchemaUriError) {
           if (isAnchor(uriToAnchor($refBaseURI))) {
             // we're dealing with JSON Schema $anchor here
             isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;

@@ -421,7 +421,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
          * JSONSchemaElement($id=URL) was not found, so we're going to try to resolve
          * the URL and assume the returned response is a JSON Schema.
          */
-        if (isURL && error instanceof EvaluationJsonSchemaUriError) {
+        if (error instanceof EvaluationJsonSchemaUriError) {
           if (isAnchor(uriToAnchor($refBaseURI))) {
             // we're dealing with JSON Schema $anchor here
             isInternalReference = this.baseURI === retrievalURI;

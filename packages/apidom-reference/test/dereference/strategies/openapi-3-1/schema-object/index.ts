@@ -7,13 +7,13 @@ import { isSchemaElement, mediaTypes, SchemaElement } from '@speclynx/apidom-ns-
 import { evaluate } from '@speclynx/apidom-json-pointer';
 import { fileURLToPath } from 'node:url';
 
-import { dereference, parse, Reference, ReferenceSet } from '../../../../../src/index.ts';
+import { dereference, parse, Reference, ReferenceSet, resolve } from '../../../../../src/index.ts';
 import UnresolvableReferenceError from '../../../../../src/errors/UnresolvableReferenceError.ts';
 import MaximumDereferenceDepthError from '../../../../../src/errors/MaximumDereferenceDepthError.ts';
 import MaximumResolveDepthError from '../../../../../src/errors/MaximumResolveDepthError.ts';
 import ResolveError from '../../../../../src/errors/ResolveError.ts';
 import EvaluationJsonSchema$anchorError from '../../../../../src/errors/EvaluationJsonSchema$anchorError.ts';
-import EvaluationJsonSchemaUriError from '../../../../../src/errors/EvaluationJsonSchemaUriError.ts';
+import UnmatchedResolverError from '../../../../../src/errors/UnmatchedResolverError.ts';
 import { loadFile, loadJsonFile } from '../../../../helpers.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -30,6 +30,20 @@ describe('dereference', function () {
             const rootFilePath = path.join(fixturePath, 'root.json');
             const actual = await dereference(rootFilePath, {
               parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+
+          specify('should dereference resolved documents without resolvers', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const parseOptions = { mediaType: mediaTypes.latest('json') };
+            const refSet = await resolve(rootFilePath, { parse: parseOptions });
+            const actual = await dereference(rootFilePath, {
+              parse: parseOptions,
+              resolve: { resolvers: [] },
+              dereference: { refSet },
             });
             const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
 
@@ -582,7 +596,7 @@ describe('dereference', function () {
             } catch (error: any) {
               assert.instanceOf(error, UnresolvableReferenceError);
               // @ts-ignore
-              assert.instanceOf(error.cause, EvaluationJsonSchemaUriError);
+              assert.instanceOf(error.cause, UnmatchedResolverError);
             }
           });
         });
@@ -790,7 +804,7 @@ describe('dereference', function () {
               } catch (error: any) {
                 assert.instanceOf(error, UnresolvableReferenceError);
                 // @ts-ignore
-                assert.instanceOf(error.cause, EvaluationJsonSchemaUriError);
+                assert.instanceOf(error.cause, UnmatchedResolverError);
               }
             });
           },

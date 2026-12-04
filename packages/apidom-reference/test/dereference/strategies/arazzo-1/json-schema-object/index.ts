@@ -14,6 +14,7 @@ import {
   parse,
   Reference,
   ReferenceSet,
+  resolve,
 } from '../../../../../src/index.ts';
 import { loadJsonFile } from '../../../../helpers.ts';
 import { dereferenceWorkflow } from '../helpers.ts';
@@ -268,6 +269,20 @@ describe('dereference', function () {
             const rootFilePath = path.join(fixturePath, 'root.json');
             const actual = await dereference(rootFilePath, {
               parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+
+          specify('should dereference resolved documents without resolvers', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const parseOptions = { mediaType: mediaTypes.latest('json') };
+            const refSet = await resolve(rootFilePath, { parse: parseOptions });
+            const actual = await dereference(rootFilePath, {
+              parse: parseOptions,
+              resolve: { resolvers: [] },
+              dereference: { refSet },
             });
             const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
 
