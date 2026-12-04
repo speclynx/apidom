@@ -275,7 +275,9 @@ export const cwd = (): string => {
  * @public
  */
 export const resolve = (from: string, to: string): string => {
-  const resolvedUrl = new URL(to, new URL(from, 'resolve://'));
+  // new URL('', 'urn:example:a') throws, new URL('#', 'urn:example:a') doesn't
+  const resolvedUrl = new URL(to === '' ? '#' : to, new URL(from, 'resolve://'));
+  if (to === '') resolvedUrl.hash = '';
 
   if (resolvedUrl.protocol === 'resolve:') {
     // `from` is a relative URL; a network-path reference (`//host/path`) keeps its authority

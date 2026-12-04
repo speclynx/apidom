@@ -459,6 +459,22 @@ describe('dereference', function () {
           });
         });
 
+        context(
+          'given JSON Schema Objects with $id containing URN and $ref containing fragment only',
+          function () {
+            const fixturePath = path.join(rootFixturePath, '$id-urn-fragment');
+
+            specify('should dereference', async function () {
+              const actual = await dereference(path.join(fixturePath, 'root.json'), {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+              assert.deepEqual(toValue(actual), expected);
+            });
+          },
+        );
+
         context('given JSON Schema Objects with advanced internal cycles', function () {
           const fixturePath = path.join(rootFixturePath, 'cycle-internal-advanced');
 

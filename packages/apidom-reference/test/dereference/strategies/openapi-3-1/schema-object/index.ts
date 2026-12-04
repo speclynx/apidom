@@ -332,6 +332,22 @@ describe('dereference', function () {
           });
         });
 
+        context(
+          'given Schema Objects with $id containing URN and $ref containing fragment only',
+          function () {
+            const fixturePath = path.join(rootFixturePath, '$id-urn-fragment');
+
+            specify('should dereference', async function () {
+              const actual = await dereference(path.join(fixturePath, 'root.json'), {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+              assert.deepEqual(toValue(actual), expected);
+            });
+          },
+        );
+
         context('given Schema Objects pointing externally only', function () {
           const fixturePath = path.join(rootFixturePath, 'external-only');
 
