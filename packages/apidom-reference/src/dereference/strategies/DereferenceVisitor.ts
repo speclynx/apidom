@@ -14,6 +14,7 @@ import {
   cloneDeep,
   cloneShallow,
   isObjectElement,
+  isStringElement,
 } from '@speclynx/apidom-datamodel';
 import { toYAML, toGeneric } from '@speclynx/apidom-core';
 import { ApiDOMStructuredError } from '@speclynx/apidom-error';
@@ -731,9 +732,9 @@ abstract class DereferenceVisitor<TContext = unknown> {
    */
   protected toTranscludedElement(referencingElement: Element, transclusion: Transclusion): Element {
     let target = transclusion.target.element;
+    const { aliasField } = transclusion;
     // an alias whose reference never reaches a value
     if (transclusion.target.unresolved) {
-      const { aliasField } = transclusion;
       if (aliasField === undefined || !isObjectElement(target)) return referencingElement;
       target = cloneShallow(target);
       (target as ObjectElement).remove(aliasField);
@@ -746,6 +747,15 @@ abstract class DereferenceVisitor<TContext = unknown> {
         this.options.dereference.strategyOpts[this.strategyName]?.circularReplacer ??
         this.options.dereference.circularReplacer;
       return replacer(refElement, { referencingElement });
+    } else if (
+      aliasField !== undefined &&
+      // not what circularReplacer returned
+      target.element === referencingElement.element &&
+      isObjectElement(target) &&
+      isStringElement(target.get(aliasField))
+    ) {
+      // the reference of the target wasn't followed: keep the one leading to it
+      return referencingElement;
     }
 
     const transcludedElement = transclusion.toTranscludedElement(referencingElement, target);
