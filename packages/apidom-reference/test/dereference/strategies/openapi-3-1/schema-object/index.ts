@@ -348,6 +348,19 @@ describe('dereference', function () {
           },
         );
 
+        context('given unrelated schema with invalid $id', function () {
+          const fixturePath = path.join(rootFixturePath, '$id-invalid');
+
+          specify('should dereference', async function () {
+            const actual = await dereference(path.join(fixturePath, 'root.json'), {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+        });
+
         context('given Schema Objects pointing externally only', function () {
           const fixturePath = path.join(rootFixturePath, 'external-only');
 
