@@ -1,11 +1,11 @@
 import { trimCharsStart, isUndefined } from 'ramda-adjunct';
 import { Element } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
-import { find } from '@speclynx/apidom-traverse';
+import { find, type Path } from '@speclynx/apidom-traverse';
 import { isJSONSchemaElement } from '@speclynx/apidom-ns-json-schema-2020-12';
 
 import { getHash } from '../../../../util/url.ts';
-import { schema$idsOf, type SchemaLocation } from '../util.ts';
+import { isJSONSchemaElementWith$id, schema$idsOf, type SchemaLocation } from '../util.ts';
 import EvaluationJsonSchema$anchorError from '../../../../errors/EvaluationJsonSchema$anchorError.ts';
 import InvalidJsonSchema$anchorError from '../../../../errors/InvalidJsonSchema$anchorError.ts';
 
@@ -49,11 +49,13 @@ export const parse = (anchor: string): string => {
 export const locate = <T extends Element>(anchor: string, element: T): SchemaLocation => {
   const token = parse(anchor);
 
-  const resultPath = find(
-    element,
-    // @ts-ignore
-    (path) => isJSONSchemaElement(path.node) && toValue(path.node.$anchor) === token,
-  );
+  const has$anchor = ({ node }: Path<Element>) =>
+    isJSONSchemaElement(node) && toValue(node.$anchor) === token;
+  // an $anchor within a schema with its own $id belongs to that schema
+  const isEmbedded = (path: Path<Element>) =>
+    [path.node, ...path.getAncestorNodes()].slice(0, -1).some(isJSONSchemaElementWith$id);
+  const resultPath =
+    find(element, (path) => has$anchor(path) && !isEmbedded(path)) ?? find(element, has$anchor);
 
   if (isUndefined(resultPath)) {
     throw new EvaluationJsonSchema$anchorError(`Evaluation failed on token: "${token}"`);

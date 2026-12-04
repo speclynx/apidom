@@ -1,0 +1,49 @@
+[
+  {
+    "arazzo": "1.0.1",
+    "info": {
+      "title": "Test",
+      "version": "1.0.0"
+    },
+    "sourceDescriptions": [],
+    "workflows": [],
+    "components": {
+      "inputs": {
+        "Embedded": {
+          "$id": "urn:example:embedded",
+          "type": "object",
+          "$defs": {
+            "Name": {
+              "$anchor": "name",
+              "type": "boolean"
+            },
+            "Only": {
+              "$anchor": "embedded-only",
+              "type": "null"
+            }
+          }
+        },
+        "Name": {
+          "$anchor": "name",
+          "type": "string"
+        },
+        "Internal": {
+          "$anchor": "name",
+          "type": "string"
+        },
+        "External": {
+          "$anchor": "name",
+          "type": "integer"
+        },
+        "Urn": {
+          "$anchor": "name",
+          "type": "boolean"
+        },
+        "EmbeddedOnly": {
+          "$anchor": "embedded-only",
+          "type": "null"
+        }
+      }
+    }
+  }
+]
