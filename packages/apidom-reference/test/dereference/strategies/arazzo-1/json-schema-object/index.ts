@@ -502,6 +502,28 @@ describe('dereference', function () {
                 assert.deepEqual(toValue(actual), expected);
               },
             );
+
+            specify(
+              `should dereference a single element given $self containing ${kind.toUpperCase()}`,
+              async function () {
+                const uri = path.join(fixturePath, `${kind}.json`);
+                const options = { mediaType: mediaTypes.latest('json') };
+                const parseResult = await parse(uri, { parse: options });
+                const [{ components }] = loadJsonFile(
+                  path.join(fixturePath, `${kind}-dereferenced.json`),
+                );
+
+                for (const name of Object.keys(components.inputs)) {
+                  const pointer = `/components/inputs/${name}`;
+                  const actual = await dereferenceApiDOM(
+                    evaluate<Element>(parseResult.api!, pointer),
+                    { parse: options, resolve: { baseURI: `${uri}#${pointer}` } },
+                  );
+
+                  assert.deepEqual(toValue(actual), components.inputs[name]);
+                }
+              },
+            );
           });
         });
 
