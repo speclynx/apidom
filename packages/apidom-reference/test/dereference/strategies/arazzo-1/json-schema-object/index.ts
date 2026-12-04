@@ -475,6 +475,52 @@ describe('dereference', function () {
           },
         );
 
+        context('given document retrieved from file system and absolute $self', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-absolute');
+
+          specify('should dereference given baseURI with fragment', async function () {
+            const uri = path.join(fixturePath, 'url.json');
+            const options = { mediaType: mediaTypes.latest('json') };
+            const actual = await dereferenceApiDOM(await parse(uri, { parse: options }), {
+              parse: options,
+              resolve: { baseURI: `${uri}#/` },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'url-dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+
+          ['url', 'urn'].forEach((kind) => {
+            specify(
+              `should dereference given $self containing ${kind.toUpperCase()}`,
+              async function () {
+                const actual = await dereference(path.join(fixturePath, `${kind}.json`), {
+                  parse: { mediaType: mediaTypes.latest('json') },
+                });
+                const expected = loadJsonFile(path.join(fixturePath, `${kind}-dereferenced.json`));
+
+                assert.deepEqual(toValue(actual), expected);
+              },
+            );
+          });
+        });
+
+        context('given external documents sharing the same $self', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-shared');
+
+          specify(
+            'should dereference internal references within their own document',
+            async function () {
+              const actual = await dereference(path.join(fixturePath, 'root.json'), {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+              assert.deepEqual(toValue(actual), expected);
+            },
+          );
+        });
+
         context('given JSON Schema Objects with advanced internal cycles', function () {
           const fixturePath = path.join(rootFixturePath, 'cycle-internal-advanced');
 
