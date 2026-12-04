@@ -693,7 +693,6 @@ abstract class DereferenceVisitor<TContext = unknown> {
     transclusion: Transclusion,
   ): Element {
     const transcludedElement = this.toTranscludedElement(referencingElement, transclusion);
-    if (transcludedElement === referencingElement) return element;
     if (transcludedElement.constructor !== element.constructor) return transcludedElement;
     element.element = transcludedElement.element;
     element.content = transcludedElement.content;
@@ -721,7 +720,7 @@ abstract class DereferenceVisitor<TContext = unknown> {
       const replacer =
         this.options.dereference.strategyOpts[this.strategyName]?.circularReplacer ??
         this.options.dereference.circularReplacer;
-      return replacer(refElement);
+      return replacer(refElement, { referencingElement });
     }
 
     const transcludedElement = transclusion.toTranscludedElement(referencingElement, target);

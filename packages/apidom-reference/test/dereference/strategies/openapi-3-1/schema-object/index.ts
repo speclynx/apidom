@@ -1,7 +1,7 @@
 import path from 'node:path';
 import util from 'node:util';
 import { assert } from 'chai';
-import { ArrayElement, Element } from '@speclynx/apidom-datamodel';
+import { ArrayElement, Element, ObjectElement } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { isSchemaElement, mediaTypes, SchemaElement } from '@speclynx/apidom-ns-openapi-3-1';
 import { evaluate } from '@speclynx/apidom-json-pointer';
@@ -196,6 +196,38 @@ describe('dereference', function () {
               evaluate(dereferenced, `${parent}/allOf/0/properties/parent`),
             );
           });
+        });
+
+        context('given Schema Objects with keywords next to circular $ref', function () {
+          const fixturePath = path.join(rootFixturePath, 'cycle-siblings');
+
+          for (const name of ['Tree/properties/child', 'Ring']) {
+            specify(
+              `should pass the referencing schema to circularReplacer: ${name}`,
+              async function () {
+                const rootFilePath = path.join(fixturePath, 'root.json');
+                const dereferenced = await dereference(rootFilePath, {
+                  parse: { mediaType: mediaTypes.latest('json') },
+                  dereference: {
+                    circular: 'replace',
+                    circularReplacer: (
+                      _ref: Element,
+                      { referencingElement }: { referencingElement: ObjectElement },
+                    ) => {
+                      referencingElement.remove('$ref');
+                      referencingElement.set('x-circular', true);
+                      return referencingElement;
+                    },
+                  },
+                });
+
+                assert.deepEqual(toValue(evaluate(dereferenced, `/0/components/schemas/${name}`)), {
+                  description: 'next to $ref',
+                  'x-circular': true,
+                });
+              },
+            );
+          }
         });
 
         context('given Schema Objects with advanced internal cycles', function () {

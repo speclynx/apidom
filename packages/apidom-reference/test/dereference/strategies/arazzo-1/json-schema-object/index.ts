@@ -3,7 +3,7 @@ import { assert } from 'chai';
 import sinon from 'sinon';
 import { identity } from 'ramda';
 import { toValue } from '@speclynx/apidom-core';
-import { ArrayElement, Element, isRefElement } from '@speclynx/apidom-datamodel';
+import { ArrayElement, Element, ObjectElement, isRefElement } from '@speclynx/apidom-datamodel';
 import { isJSONSchemaElement, isParameterElement, mediaTypes } from '@speclynx/apidom-ns-arazzo-1';
 import { evaluate } from '@speclynx/apidom-json-pointer';
 import { fileURLToPath } from 'node:url';
@@ -627,6 +627,38 @@ describe('dereference', function () {
               evaluate(dereferenced, `${parent}/allOf/0/properties/parent`),
             );
           });
+        });
+
+        context('given JSON Schema Objects with keywords next to circular $ref', function () {
+          const fixturePath = path.join(rootFixturePath, 'cycle-siblings');
+
+          for (const name of ['Tree/properties/child', 'Ring']) {
+            specify(
+              `should pass the referencing schema to circularReplacer: ${name}`,
+              async function () {
+                const rootFilePath = path.join(fixturePath, 'root.json');
+                const dereferenced = await dereference(rootFilePath, {
+                  parse: { mediaType: mediaTypes.latest('json') },
+                  dereference: {
+                    circular: 'replace',
+                    circularReplacer: (
+                      _ref: Element,
+                      { referencingElement }: { referencingElement: ObjectElement },
+                    ) => {
+                      referencingElement.remove('$ref');
+                      referencingElement.set('x-circular', true);
+                      return referencingElement;
+                    },
+                  },
+                });
+
+                assert.deepEqual(toValue(evaluate(dereferenced, `/0/components/inputs/${name}`)), {
+                  description: 'next to $ref',
+                  'x-circular': true,
+                });
+              },
+            );
+          }
         });
 
         context('given JSON Schema Objects with advanced internal cycles', function () {

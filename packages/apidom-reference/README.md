@@ -2175,7 +2175,8 @@ in a row, Reusable Objects and `$ref`s alike. A reference leading back to a stru
 dereferenced is a circular reference and is handled per the `dereference.circular` option: `ignore` creates
 a cyclic structure, `error` fails with an `UnresolvableReferenceError` and `replace` substitutes a `RefElement`
 processed by the `circularReplacer` (`dereference.strategyOpts['arazzo-1'].circularReplacer` takes precedence over
-`dereference.circularReplacer`). Parsed Arazzo documents form circular references through JSON Schema `$ref`s;
+`dereference.circularReplacer`). The replacer gets the element with the reference as `referencingElement` in its second
+argument, e.g. to keep the keywords next to a `$ref`. Parsed Arazzo documents form circular references through JSON Schema `$ref`s;
 Reusable Objects, read as their expected types, don't lead back to the components holding them, but are handled
 the same way when they do.
 

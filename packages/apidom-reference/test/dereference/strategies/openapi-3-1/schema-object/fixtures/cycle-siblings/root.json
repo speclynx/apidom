@@ -1,0 +1,27 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "Tree": {
+        "type": "object",
+        "properties": {
+          "child": {
+            "$ref": "#/components/schemas/Tree",
+            "description": "next to $ref"
+          }
+        }
+      },
+      "Ring": {
+        "$ref": "#/components/schemas/Link",
+        "description": "next to $ref"
+      },
+      "Link": {
+        "$ref": "#/components/schemas/Ring"
+      }
+    }
+  }
+}
