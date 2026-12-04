@@ -1,0 +1,160 @@
+[
+  {
+    "openapi": "3.1.2",
+    "info": {
+      "title": "Test",
+      "version": "1.0.0"
+    },
+    "components": {
+      "schemas": {
+        "Paging": {
+          "type": "object",
+          "required": [
+            "limit"
+          ],
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        },
+        "Validation": {
+          "required": [
+            "extra"
+          ],
+          "properties": {
+            "extra": {
+              "type": "string"
+            }
+          },
+          "allOf": [
+            {
+              "type": "object",
+              "required": [
+                "limit"
+              ],
+              "properties": {
+                "limit": {
+                  "type": "integer",
+                  "default": 50
+                }
+              }
+            }
+          ]
+        },
+        "Annotations": {
+          "type": "object",
+          "required": [
+            "limit"
+          ],
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "default": 50
+            }
+          },
+          "description": "paging"
+        },
+        "AllOf": {
+          "allOf": [
+            {
+              "minProperties": 1
+            },
+            {
+              "type": "object",
+              "required": [
+                "limit"
+              ],
+              "properties": {
+                "limit": {
+                  "type": "integer",
+                  "default": 50
+                }
+              }
+            }
+          ]
+        },
+        "Never": false,
+        "Boolean": {
+          "type": "string",
+          "allOf": [
+            false
+          ]
+        },
+        "Chain": {
+          "minProperties": 2,
+          "allOf": [
+            {
+              "required": [
+                "extra"
+              ],
+              "properties": {
+                "extra": {
+                  "type": "string"
+                }
+              },
+              "allOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "limit"
+                  ],
+                  "properties": {
+                    "limit": {
+                      "type": "integer",
+                      "default": 50
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "Pointer": {
+          "minProperties": 1
+        },
+        "Malformed": {
+          "type": "object",
+          "required": [
+            "limit"
+          ],
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "default": 50
+            }
+          },
+          "allOf": 5
+        },
+        "Dynamic": {
+          "$dynamicRef": "#b",
+          "allOf": [
+            {
+              "$dynamicRef": "#a",
+              "type": "string"
+            }
+          ]
+        },
+        "Anchor": {
+          "$dynamicRef": "#a",
+          "type": "string"
+        },
+        "Extension": {
+          "type": "object",
+          "required": [
+            "limit"
+          ],
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "default": 50
+            }
+          },
+          "x-note": "n",
+          "$comment": "c"
+        }
+      }
+    }
+  }
+]

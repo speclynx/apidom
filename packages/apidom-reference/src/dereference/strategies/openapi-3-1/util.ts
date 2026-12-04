@@ -1,9 +1,22 @@
 import { reduce } from 'ramda';
 import { isString } from 'ramda-adjunct';
-import { Element, isPrimitiveElement, isStringElement } from '@speclynx/apidom-datamodel';
+import {
+  ArrayElement,
+  Element,
+  MemberElement,
+  SourceMapElement,
+  cloneShallow,
+  isArrayElement,
+  isPrimitiveElement,
+  isStringElement,
+} from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import type { Path } from '@speclynx/apidom-traverse';
-import { isJSONSchemaElement, JSONSchemaElement } from '@speclynx/apidom-ns-json-schema-2020-12';
+import {
+  isBooleanJSONSchemaElement,
+  isJSONSchemaElement,
+  JSONSchemaElement,
+} from '@speclynx/apidom-ns-json-schema-2020-12';
 import { refractSchema } from '@speclynx/apidom-ns-openapi-3-1';
 
 import * as url from '../../../util/url.ts';
@@ -139,4 +152,73 @@ export const maybeRefractToSchemaElement = <T extends Element>(element: T) => {
   }
 
   return element;
+};
+
+const annotationKeywords = [
+  'title',
+  'description',
+  'default',
+  'deprecated',
+  'readOnly',
+  'writeOnly',
+  'examples',
+  'contentEncoding',
+  'contentMediaType',
+  'contentSchema',
+  // OpenAPI
+  'example',
+  'externalDocs',
+  'discriminator',
+  'xml',
+];
+
+const isAnnotation = (keyword: string): boolean =>
+  !['$dynamicRef', '$recursiveRef'].includes(keyword) &&
+  (/^(\$|x-)/.test(keyword) || annotationKeywords.includes(keyword));
+
+/**
+ * Combines a referenced schema with the keywords next to the `$ref` leading to it. Both apply
+ * to an instance, so the referenced schema is added to `allOf` of those keywords. If they're
+ * only annotations, core keywords (e.g. `$defs`) or extensions, they're merged into it instead.
+ */
+export const combineSchema$refSiblings = (
+  referencingElement: Element,
+  referencedElement: Element,
+): Element => {
+  const isSchema = isJSONSchemaElement(referencedElement);
+  if (!isSchema && !isBooleanJSONSchemaElement(referencedElement)) return referencedElement;
+
+  const schemaElement = cloneShallow(referencingElement as JSONSchemaElement);
+  schemaElement.remove('$ref');
+  const allOf = schemaElement.get('allOf') ?? new ArrayElement();
+
+  if ((schemaElement.keys() as string[]).every(isAnnotation) || !isArrayElement(allOf)) {
+    if (!isSchema) return referencedElement;
+    schemaElement.forEach((value: Element, key: Element, member: Element) => {
+      referencedElement.remove(toValue(key) as string);
+      (referencedElement.content as Element[]).push(member);
+    });
+    return referencedElement;
+  }
+
+  // appended, so JSON Pointers to the existing items stay valid
+  const allOfElement = cloneShallow(allOf);
+  (allOfElement.content as Element[]).push(referencedElement);
+  if (!allOfElement.classes.includes('json-schema-allOf')) {
+    allOfElement.classes.push('json-schema-allOf');
+  }
+  schemaElement.remove('allOf');
+  (schemaElement.content as Element[]).push(new MemberElement('allOf', allOfElement));
+  // it's not a reference anymore
+  schemaElement.classes = schemaElement.classes.filter((name) => name !== 'reference-element');
+  schemaElement.meta.remove('referenced-element');
+  // tools locate the referenced schema by these, as with any other transcluded schema
+  for (const name of ['ref-fields', 'ref-type', 'ref-origin', 'ref-origin-pointer']) {
+    if (referencedElement.meta.hasKey(name)) {
+      schemaElement.meta.set(name, referencedElement.meta.get(name));
+    }
+  }
+  SourceMapElement.transfer(referencedElement, schemaElement);
+
+  return schemaElement;
 };

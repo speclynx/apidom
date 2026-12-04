@@ -77,6 +77,14 @@ export interface TransclusionSpec {
    */
   readonly toTranscludedElement: (referencingElement: Element, target: Element) => Element;
   /**
+   * Combines the transcluded element with the rest of the referencing element,
+   * for references that apply along with the fields next to them.
+   */
+  readonly toCombinedElement?: (
+    referencingElement: Element,
+    transcludedElement: Element,
+  ) => Element;
+  /**
    * Field holding the reference of an alias, for references merging their target with
    * the fields next to them (e.g. `$ref`): a target that is an alias whose reference never
    * reaches a value is merged without that field, so only the fields along the chain remain.
@@ -695,24 +703,24 @@ abstract class DereferenceVisitor<TContext = unknown> {
 
     const transcludedElement = transclusion.toTranscludedElement(referencingElement, target);
     const { origin } = transclusion;
+    if (transcludedElement === referencingElement) return referencingElement;
     // an element used as it is isn't annotated, and a transcluded target (a chain of references)
     // is defined where its own annotation says, which the element cloned from it carries
     if (
-      origin === undefined ||
-      transcludedElement === target ||
-      transcludedElement === referencingElement ||
-      (!target.isMetaEmpty && target.meta.hasKey('ref-type'))
+      origin !== undefined &&
+      transcludedElement !== target &&
+      (target.isMetaEmpty || !target.meta.hasKey('ref-type'))
     ) {
-      return transcludedElement;
+      transcludedElement.meta.set('ref-origin', origin.uri);
+      // an alias whose reference never reaches a value has no content to point at
+      if (origin.jsonPointer !== undefined && !transclusion.target.unresolved) {
+        transcludedElement.meta.set('ref-origin-pointer', origin.jsonPointer);
+      }
     }
 
-    transcludedElement.meta.set('ref-origin', origin.uri);
-    // an alias whose reference never reaches a value has no content to point at
-    if (origin.jsonPointer !== undefined && !transclusion.target.unresolved) {
-      transcludedElement.meta.set('ref-origin-pointer', origin.jsonPointer);
-    }
-
-    return transcludedElement;
+    return (
+      transclusion.toCombinedElement?.(referencingElement, transcludedElement) ?? transcludedElement
+    );
   }
 
   /**

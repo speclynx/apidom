@@ -4,10 +4,25 @@
     "components": {
       "schemas": {
         "User": {
-          "type": "object"
+          "type": "object",
+          "allOf": [
+            {
+              "type": "object",
+              "allOf": [
+                {
+                  "type": "object"
+                }
+              ]
+            }
+          ]
         },
         "UserProfile": {
-          "type": "object"
+          "type": "object",
+          "allOf": [
+            {
+              "type": "object"
+            }
+          ]
         }
       }
     }

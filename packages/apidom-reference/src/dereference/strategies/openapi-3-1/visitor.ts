@@ -44,6 +44,7 @@ import * as url from '../../../util/url.ts';
 import Reference from '../../../Reference.ts';
 import {
   isJSONSchemaElementWith$id,
+  combineSchema$refSiblings,
   collectSchema$ids,
   resolveSchema$ids,
   resolveSchemaBaseURI,
@@ -772,17 +773,8 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             // the target is itself an ignored internal reference: keep the one leading to it
             if (!this.options.resolve.internal && isStringElement(target.$ref)) return element;
 
-            /**
-             * Creating a new version of Schema Object by merging fields from referenced Schema Object with referencing one.
-             */
+            // keywords next to $ref are combined with it by toCombinedElement
             const mergedElement = cloneShallow<SchemaElement>(target);
-            // existing keywords from referencing schema overrides ones from referenced schema
-            (element as SchemaElement).forEach(
-              (value: Element, keyElement: Element, item: Element) => {
-                mergedElement.remove(toValue(keyElement) as string);
-                (mergedElement.content as Element[]).push(item);
-              },
-            );
             mergedElement.remove('$ref');
             // annotate referenced element with info about original referencing element
             mergedElement.meta.set('ref-fields', { $ref });
@@ -791,6 +783,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
 
             return mergedElement;
           },
+          toCombinedElement: combineSchema$refSiblings,
           aliasField: '$ref',
           origin: { uri: origin, jsonPointer },
           circular: { uri: $refBaseURI, meta: { uri: origin, $ref }, details: { $ref } },

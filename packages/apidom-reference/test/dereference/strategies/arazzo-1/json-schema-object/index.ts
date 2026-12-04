@@ -547,6 +547,45 @@ describe('dereference', function () {
           });
         });
 
+        context('given JSON Schema Objects with keywords next to $ref', function () {
+          const fixturePath = path.join(rootFixturePath, '$ref-siblings');
+
+          specify(
+            'should keep the referenced schema within allOf unless annotations',
+            async function () {
+              const actual = await dereference(path.join(fixturePath, 'root.json'), {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+              assert.deepEqual(toValue(actual), expected);
+            },
+          );
+
+          specify('should locate the referenced schema', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const dereferenced = await dereference(rootFilePath, {
+              parse: {
+                mediaType: mediaTypes.latest('json'),
+                parserOpts: { sourceMap: true, strict: false },
+              },
+            });
+            const paging = evaluate<Element>(dereferenced, '/0/components/inputs/Paging');
+
+            for (const pointer of ['AllOf', 'AllOf/allOf/1']) {
+              const schema = evaluate<Element>(dereferenced, `/0/components/inputs/${pointer}`);
+
+              assert.isNumber(schema.startLine);
+              assert.strictEqual(schema.startLine, paging.startLine);
+              assert.strictEqual(schema.meta.get('ref-origin'), rootFilePath);
+              assert.strictEqual(
+                schema.meta.get('ref-origin-pointer'),
+                '/components/inputs/Paging',
+              );
+            }
+          });
+        });
+
         context('given JSON Schema Objects with advanced internal cycles', function () {
           const fixturePath = path.join(rootFixturePath, 'cycle-internal-advanced');
 

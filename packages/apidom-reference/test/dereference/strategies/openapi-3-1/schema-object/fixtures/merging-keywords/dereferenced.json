@@ -9,14 +9,18 @@
             "profile": {
               "type": "object",
               "description": "user profile",
-              "properties": {
-                "firstName": {
-                  "type": "string"
-                },
-                "lastName": {
-                  "type": "string"
+              "allOf": [
+                {
+                  "properties": {
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": "string"
+                    }
+                  }
                 }
-              }
+              ]
             }
           }
         },
@@ -32,11 +36,16 @@
         },
         "Order": {
           "type": "object",
-          "properties": {
-            "orderId": {
-              "type": "number"
+          "allOf": [
+            {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "number"
+                }
+              }
             }
-          }
+          ]
         }
       }
     }

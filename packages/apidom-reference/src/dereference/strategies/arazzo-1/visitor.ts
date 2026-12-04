@@ -35,6 +35,7 @@ import { locate as uriLocate, type Schema$idIndex } from './selectors/uri.ts';
 import { locate as jsonPointerLocate } from '../openapi-3-1/selectors/json-pointer.ts';
 import {
   isJSONSchemaElementWith$id,
+  combineSchema$refSiblings,
   collectSchema$ids,
   resolveSchema$ids,
   resolveSchemaBaseURI,
@@ -495,17 +496,8 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
             // the target is itself an ignored internal reference: keep the one leading to it
             if (!this.options.resolve.internal && isStringElement(target.$ref)) return element;
 
-            /**
-             * Creating a new version of JSON Schema by merging fields from referenced Schema with referencing one.
-             */
+            // keywords next to $ref are combined with it by toCombinedElement
             const mergedElement = cloneShallow<JSONSchemaElement>(target);
-            // existing keywords from referencing schema overrides ones from referenced schema
-            (element as JSONSchemaElement).forEach(
-              (value: Element, keyElement: Element, item: Element) => {
-                mergedElement.remove(toValue(keyElement) as string);
-                (mergedElement.content as Element[]).push(item);
-              },
-            );
             mergedElement.remove('$ref');
             // annotate referenced element with info about original referencing element
             mergedElement.meta.set('ref-fields', { $ref });
@@ -514,6 +506,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
 
             return mergedElement;
           },
+          toCombinedElement: combineSchema$refSiblings,
           aliasField: '$ref',
           origin: { uri: origin, jsonPointer },
           circular: { uri: $refBaseURI, meta: { uri: origin, $ref }, details: { $ref } },
