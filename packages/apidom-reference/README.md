@@ -2084,8 +2084,8 @@ and dereference it once per type. Elements transcluded in place of references ca
 They also carry the `ref-origin` meta, the URI of the document they're defined in, and the `ref-origin-pointer` meta,
 the JSON Pointer to them within that document. For a chain of references, both describe the end of the chain: where
 the transcluded content is written, not the document the first reference points into (`ref-fields` keeps the reference as written).
-`ref-origin-pointer` is only set when the reference is resolved by JSON Pointer against its document: Schema Objects
-resolved through `$id` or `$anchor` carry `ref-origin` only, and so do elements whose circular reference never reaches a value.
+Elements whose circular reference never reaches a value carry `ref-origin` only, and so may schemas referenced
+through `$id` when a single element of a document is dereferenced.
 Fields defined next to a `$ref` and merged into the transcluded element are written in the referencing document.
 The Operation Object attached to a Link Object (`operationRef`, `operationId`) and the value attached to an Example Object
 (`externalValue`) carry both metas as well; an external value is the whole document, so its pointer is empty.

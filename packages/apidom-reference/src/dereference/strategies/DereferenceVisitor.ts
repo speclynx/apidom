@@ -130,6 +130,8 @@ export interface DereferenceTarget<TContext = unknown> {
   readonly type: string;
   readonly reference: Reference;
   readonly context: TContext;
+  // JSON Pointer to the source within its document, if known
+  readonly sourcePointer?: string;
 }
 
 /**
@@ -191,6 +193,13 @@ abstract class DereferenceVisitor<TContext = unknown> {
    * Base URI of the current document for resolving relative references.
    */
   protected readonly baseURI: string;
+
+  /**
+   * JSON Pointer to the source the visitor traverses within its document, if known.
+   * A schema found at `/content` of a Response Object at `/components/responses/R`
+   * is at `/components/responses/R/content` of the document.
+   */
+  protected sourcePointer?: string;
 
   protected run: DereferenceRun;
 
@@ -289,7 +298,14 @@ abstract class DereferenceVisitor<TContext = unknown> {
     }
 
     const dereferenced = await this.dereferenceAs(
-      { source: element, type: element.element, reference: this.reference, context },
+      {
+        source: element,
+        type: element.element,
+        reference: this.reference,
+        context,
+        // a fragment marks a single element of the document
+        sourcePointer: url.stripHash(this.reference.uri) === this.reference.uri ? '' : undefined,
+      },
       0,
     );
     return dereferenced.element as T;
@@ -514,6 +530,7 @@ abstract class DereferenceVisitor<TContext = unknown> {
     visitor.refractedFrom = semantic !== source ? source : undefined;
     visitor.depth = depth;
     visitor.current = dereferenced;
+    visitor.sourcePointer = target.sourcePointer;
     // only the referenced part of an external document is traversed, so its internal
     // references have to be followed to reach the documents behind them
     if (depth > 0 && this.options.dereference.runByResolve) {
@@ -609,7 +626,12 @@ abstract class DereferenceVisitor<TContext = unknown> {
       return;
     }
 
-    const dereferenced = existing ?? (await this.dereferenceAs(target, this.depth + 1));
+    const dereferenced =
+      existing ??
+      (await this.dereferenceAs(
+        { ...target, sourcePointer: spec.origin?.jsonPointer },
+        this.depth + 1,
+      ));
     // the referencing element failed while its target was dereferenced, e.g. as a circular reference
     if (this.run.failed.has(path.node)) return;
     this.transclusions.set(referencingCopy, {

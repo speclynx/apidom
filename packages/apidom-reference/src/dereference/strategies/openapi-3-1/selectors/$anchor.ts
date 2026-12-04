@@ -51,11 +51,14 @@ export const locate = <T extends Element>(anchor: string, element: T): SchemaLoc
 
   const has$anchor = ({ node }: Path<Element>) =>
     isJSONSchemaElement(node) && toValue(node.$anchor) === token;
-  // an $anchor within a schema with its own $id belongs to that schema
-  const isEmbedded = (path: Path<Element>) =>
-    [path.node, ...path.getAncestorNodes()].slice(0, -1).some(isJSONSchemaElementWith$id);
+  // an $anchor within a schema with its own $id belongs to that schema,
+  // and one within a transcluded element is defined elsewhere
+  const isForeign = (path: Path<Element>) =>
+    [path.node, ...path.getAncestorNodes()]
+      .slice(0, -1)
+      .some((node) => isJSONSchemaElementWith$id(node) || node.meta?.hasKey('ref-type'));
   const resultPath =
-    find(element, (path) => has$anchor(path) && !isEmbedded(path)) ?? find(element, has$anchor);
+    find(element, (path) => has$anchor(path) && !isForeign(path)) ?? find(element, has$anchor);
 
   if (isUndefined(resultPath)) {
     throw new EvaluationJsonSchema$anchorError(`Evaluation failed on token: "${token}"`);
@@ -64,6 +67,7 @@ export const locate = <T extends Element>(anchor: string, element: T): SchemaLoc
   return {
     element: resultPath.node,
     ancestorSchema$ids: schema$idsOf(resultPath.getAncestorNodes().reverse()),
+    jsonPointer: resultPath.formatPath(),
   };
 };
 

@@ -1,0 +1,8 @@
+{
+  "$defs": {
+    "Name": {
+      "$anchor": "name",
+      "type": "number"
+    }
+  }
+}
