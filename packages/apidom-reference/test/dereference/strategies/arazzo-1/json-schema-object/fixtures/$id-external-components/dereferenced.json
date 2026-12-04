@@ -1,0 +1,62 @@
+[
+  {
+    "arazzo": "1.0.1",
+    "info": {
+      "title": "Test",
+      "version": "1.0.0"
+    },
+    "sourceDescriptions": [],
+    "workflows": [],
+    "components": {
+      "inputs": {
+        "A": {
+          "$id": "urn:example:ext",
+          "properties": {
+            "z": {
+              "type": "string"
+            }
+          },
+          "$defs": {
+            "Z": {
+              "type": "string"
+            }
+          }
+        },
+        "Fragment": {
+          "$id": "#fragment",
+          "properties": {
+            "z": {
+              "type": "string"
+            }
+          }
+        },
+        "First": {
+          "properties": {
+            "x": {
+              "type": "string",
+              "$id": "urn:example:p",
+              "$defs": {
+                "S": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "Second": {
+          "properties": {
+            "y": {
+              "type": "string",
+              "$id": "urn:example:p",
+              "$defs": {
+                "S": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+]
