@@ -21,6 +21,7 @@ import {
   ArazzoSpecification1Element,
   ReusableElement,
   JSONSchemaElement,
+  isArazzoSpecification1Element,
   isParameterElement,
   isJSONSchemaElement,
   isBooleanJSONSchemaElement,
@@ -327,7 +328,11 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
 
     try {
       // compute baseURI using rules around $self, $id and $ref keywords
-      let reference = await this.toReference(url.unsanitize(this.reference.uri));
+      // a lone element is dereferenced within the document it belongs to
+      const { result } = this.reference.value as ParseResultElement;
+      let reference = isArazzoSpecification1Element(result)
+        ? this.reference
+        : await this.toReference(url.unsanitize(this.reference.uri));
       let { uri: retrievalURI } = reference;
       // base URI in effect at the traversal root: the document base refined by
       // the $ids of the schemas enclosing the root when the root is a fragment
@@ -402,7 +407,9 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
               return;
             }
 
-            reference = await this.toReference(url.unsanitize($refBaseURI));
+            if (isExternalReference) {
+              reference = await this.toReference(url.unsanitize($refBaseURI));
+            }
             const selector = uriToAnchor($refBaseURI);
             const referenceAsSchema = this.toJSONSchemaDocument(
               (reference.value as ParseResultElement).result as Element,
@@ -431,7 +438,9 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
               return;
             }
 
-            reference = await this.toReference(url.unsanitize($refBaseURI));
+            if (isExternalReference) {
+              reference = await this.toReference(url.unsanitize($refBaseURI));
+            }
             jsonPointer = URIFragmentIdentifier.fromURIReference($refBaseURI);
             const referenceAsSchema = this.toJSONSchemaDocument(
               (reference.value as ParseResultElement).result as Element,

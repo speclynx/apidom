@@ -1,0 +1,20 @@
+{
+  "arazzo": "1.1.0",
+  "$self": "https://example.com/canonical.json",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [],
+  "workflows": [],
+  "components": {
+    "inputs": {
+      "Internal": {
+        "$ref": "#/components/inputs/Tag"
+      },
+      "Tag": {
+        "type": "number"
+      }
+    }
+  }
+}

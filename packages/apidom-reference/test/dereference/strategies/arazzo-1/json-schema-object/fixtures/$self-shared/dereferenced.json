@@ -1,0 +1,21 @@
+[
+  {
+    "arazzo": "1.1.0",
+    "info": {
+      "title": "Test",
+      "version": "1.0.0"
+    },
+    "sourceDescriptions": [],
+    "workflows": [],
+    "components": {
+      "inputs": {
+        "First": {
+          "type": "string"
+        },
+        "Second": {
+          "type": "number"
+        }
+      }
+    }
+  }
+]
