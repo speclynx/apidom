@@ -17,6 +17,9 @@
       },
       "Tag": {
         "type": "string"
+      },
+      "Relative": {
+        "$ref": "canonical.json#/components/inputs/Tag"
       }
     }
   }

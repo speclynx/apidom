@@ -335,9 +335,10 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
         ? this.reference
         : await this.toReference(url.unsanitize(this.reference.uri));
       let { uri: retrievalURI } = reference;
+      const baseURI = this.toDocumentBaseURI(reference);
       // base URI in effect at the traversal root: the document base refined by
       // the $ids of the schemas enclosing the root when the root is a fragment
-      const rootBaseURI = resolveSchema$ids(this.baseURI, this.ancestorSchema$ids);
+      const rootBaseURI = resolveSchema$ids(baseURI, this.ancestorSchema$ids);
       const schemaBaseURI = resolveSchemaBaseURI(rootBaseURI, path);
       const $refBaseURI = resolveSchema$refField(schemaBaseURI, referencingElement)!;
 
@@ -376,7 +377,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
           selector,
           isFragmentSearched ? rootNode : referenceAsSchema,
           {
-            baseURI: isDocumentRoot || isFragmentSearched ? rootBaseURI : this.baseURI,
+            baseURI: isDocumentRoot || isFragmentSearched ? rootBaseURI : baseURI,
             index: this.schema$idIndex,
           },
         ));
@@ -398,7 +399,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
           if (isAnchor(uriToAnchor($refBaseURI))) {
             // we're dealing with JSON Schema $anchor here
             const isInternalReference = [
-              url.stripHash(this.baseURI),
+              url.stripHash(baseURI),
               url.stripHash(this.reference.uri),
             ].includes(retrievalURI);
             const isExternalReference = !isInternalReference;
@@ -429,7 +430,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
             // we're assuming here that we're dealing with JSON Pointer here
             retrievalURI = this.toBaseURI($refBaseURI);
             const isInternalReference = [
-              url.stripHash(this.baseURI),
+              url.stripHash(baseURI),
               url.stripHash(this.reference.uri),
             ].includes(retrievalURI);
             const isExternalReference = !isInternalReference;

@@ -18,6 +18,9 @@
         },
         "Tag": {
           "type": "string"
+        },
+        "Relative": {
+          "type": "string"
         }
       }
     }
