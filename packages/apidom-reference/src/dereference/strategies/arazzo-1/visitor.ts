@@ -1,4 +1,3 @@
-import { none } from 'ramda';
 import {
   isStringElement,
   isParseResultElement,
@@ -44,8 +43,6 @@ import { resolveArazzo$selfField, identifiedBy$self } from './util.ts';
 import DereferenceVisitor from '../DereferenceVisitor.ts';
 import * as url from '../../../util/url.ts';
 import Reference from '../../../Reference.ts';
-import File from '../../../File.ts';
-import Resolver from '../../../resolve/resolvers/Resolver.ts';
 import EvaluationJsonSchemaUriError from '../../../errors/EvaluationJsonSchemaUriError.ts';
 import type { ReferenceOptions } from '../../../options/index.ts';
 
@@ -337,10 +334,6 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
       const rootBaseURI = resolveSchema$ids(this.baseURI, this.ancestorSchema$ids);
       const schemaBaseURI = resolveSchemaBaseURI(rootBaseURI, path);
       const $refBaseURI = resolveSchema$refField(schemaBaseURI, referencingElement)!;
-      const $refBaseURIStrippedHash = url.stripHash($refBaseURI);
-      const file = new File({ uri: $refBaseURIStrippedHash });
-      const isUnknownURI = none((r: Resolver) => r.canRead(file), this.options.resolve.resolvers);
-      const isURL = !isUnknownURI;
       let isInternalReference = this.baseURI === $refBaseURI;
       let isExternalReference = !isInternalReference;
 
@@ -352,69 +345,41 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
       let jsonPointer: string | undefined;
 
       try {
-        if (isUnknownURI || isURL) {
-          // we're dealing with canonical URI or URL with possible fragment
-          retrievalURI = this.toBaseURI($refBaseURI);
-          const selector = $refBaseURI;
-          const documentElement = (reference.value as ParseResultElement).result as Element;
-          const referenceAsSchema = this.toJSONSchemaDocument(documentElement);
-          this.index$ids(referenceAsSchema);
-          // a document that is itself a fragment detached from its source carries
-          // the $ids enclosing it only as `ancestorSchema$ids`: its $ids are then
-          // indexed against the base that chain leaves in effect, and the chain
-          // prefixes the one of the located schema. A visitor rooted at a
-          // fragment of a whole document indexes that document against its own base.
-          const rootNode = path.getAncestorNodes().at(-1) ?? path.node;
-          const isDocumentRoot =
-            (isParseResultElement(rootNode) ? rootNode.result : rootNode) === documentElement;
-          ({ element: referencedElement, ancestorSchema$ids } = uriLocate(
-            selector,
-            referenceAsSchema,
-            {
-              baseURI: isDocumentRoot ? rootBaseURI : this.baseURI,
-              index: this.schema$idIndex,
-            },
-          ));
-          if (isDocumentRoot) {
-            ancestorSchema$ids = [...this.ancestorSchema$ids, ...ancestorSchema$ids];
-          }
+        // we're dealing with canonical URI or URL with possible fragment
+        retrievalURI = this.toBaseURI($refBaseURI);
+        const selector = $refBaseURI;
+        const documentElement = (reference.value as ParseResultElement).result as Element;
+        const referenceAsSchema = this.toJSONSchemaDocument(documentElement);
+        this.index$ids(referenceAsSchema);
+        // a document that is itself a fragment detached from its source carries
+        // the $ids enclosing it only as `ancestorSchema$ids`: its $ids are then
+        // indexed against the base that chain leaves in effect, and the chain
+        // prefixes the one of the located schema. A visitor rooted at a
+        // fragment of a whole document indexes that document against its own base.
+        const rootNode = path.getAncestorNodes().at(-1) ?? path.node;
+        const isDocumentRoot =
+          (isParseResultElement(rootNode) ? rootNode.result : rootNode) === documentElement;
+        ({ element: referencedElement, ancestorSchema$ids } = uriLocate(
+          selector,
+          referenceAsSchema,
+          {
+            baseURI: isDocumentRoot ? rootBaseURI : this.baseURI,
+            index: this.schema$idIndex,
+          },
+        ));
+        if (isDocumentRoot) {
+          ancestorSchema$ids = [...this.ancestorSchema$ids, ...ancestorSchema$ids];
+        }
 
-          // ignore resolving internal Schema Objects
-          if (!this.options.resolve.internal && isInternalReference) {
-            // skip traversing this schema element but traverse all its child elements
-            return;
-          }
-          // ignore resolving external Schema Objects
-          if (!this.options.resolve.external && isExternalReference) {
-            // skip traversing this schema element but traverse all its child elements
-            return;
-          }
-        } else {
-          // we're assuming here that we're dealing with JSON Pointer here
-          retrievalURI = this.toBaseURI($refBaseURI);
-          isInternalReference = this.baseURI === retrievalURI;
-          isExternalReference = !isInternalReference;
-
-          // ignore resolving internal Schema Objects
-          if (!this.options.resolve.internal && isInternalReference) {
-            // skip traversing this schema element but traverse all its child elements
-            return;
-          }
-          // ignore resolving external Schema Objects
-          if (!this.options.resolve.external && isExternalReference) {
-            // skip traversing this schema element but traverse all its child elements
-            return;
-          }
-
-          reference = await this.toReference(url.unsanitize($refBaseURI));
-          const selector = URIFragmentIdentifier.fromURIReference($refBaseURI);
-          const referenceAsSchema = this.toJSONSchemaDocument(
-            (reference.value as ParseResultElement).result as Element,
-          );
-          ({ element: referencedElement, ancestorSchema$ids } = jsonPointerLocate(
-            referenceAsSchema,
-            selector,
-          ));
+        // ignore resolving internal Schema Objects
+        if (!this.options.resolve.internal && isInternalReference) {
+          // skip traversing this schema element but traverse all its child elements
+          return;
+        }
+        // ignore resolving external Schema Objects
+        if (!this.options.resolve.external && isExternalReference) {
+          // skip traversing this schema element but traverse all its child elements
+          return;
         }
       } catch (error) {
         /**
