@@ -365,15 +365,21 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
         const rootNode = path.getAncestorNodes().at(-1) ?? path.node;
         const isDocumentRoot =
           (isParseResultElement(rootNode) ? rootNode.result : rootNode) === documentElement;
+        // a $ref into the schema enclosing it by $id is searched in the traversed fragment:
+        // within its document, that schema may not be recognized (e.g. under `components`)
+        const isWithin$id =
+          schemaBaseURI !== rootBaseURI && schemaBaseURI === url.stripHash($refBaseURI);
+        const isFragmentSearched = isWithin$id && !isDocumentRoot;
+        if (isFragmentSearched) this.index$ids(rootNode);
         ({ element: referencedElement, ancestorSchema$ids } = uriLocate(
           selector,
-          referenceAsSchema,
+          isFragmentSearched ? rootNode : referenceAsSchema,
           {
-            baseURI: isDocumentRoot ? rootBaseURI : this.baseURI,
+            baseURI: isDocumentRoot || isFragmentSearched ? rootBaseURI : this.baseURI,
             index: this.schema$idIndex,
           },
         ));
-        if (isDocumentRoot) {
+        if (isDocumentRoot || isFragmentSearched) {
           ancestorSchema$ids = [...this.ancestorSchema$ids, ...ancestorSchema$ids];
         }
 

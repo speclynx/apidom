@@ -1,0 +1,52 @@
+{
+  "components": {
+    "schemas": {
+      "Ext": {
+        "$id": "urn:example:ext",
+        "properties": {
+          "z": {
+            "$ref": "#/$defs/Z"
+          }
+        },
+        "$defs": {
+          "Z": {
+            "type": "string"
+          }
+        }
+      },
+      "Fragment": {
+        "$id": "#fragment",
+        "properties": {
+          "z": {
+            "$ref": "#/components/schemas/Z"
+          }
+        }
+      },
+      "Z": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "First": {
+      "properties": {
+        "x": {
+          "$id": "urn:example:p",
+          "$ref": "#/$defs/S",
+          "$defs": {
+            "S": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "Second": {
+      "properties": {
+        "y": {
+          "$ref": "urn:example:p"
+        }
+      }
+    }
+  }
+}
