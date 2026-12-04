@@ -1,0 +1,13 @@
+{
+  "Tree": {
+    "$ref": "#/Leaf"
+  },
+  "Leaf": {
+    "type": "object",
+    "properties": {
+      "next": {
+        "$ref": "#/Tree"
+      }
+    }
+  }
+}

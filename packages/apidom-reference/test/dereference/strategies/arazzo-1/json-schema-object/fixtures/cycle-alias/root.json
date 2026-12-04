@@ -1,0 +1,68 @@
+{
+  "arazzo": "1.0.1",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [],
+  "workflows": [],
+  "components": {
+    "inputs": {
+      "Head": {
+        "$ref": "#/components/inputs/Alias"
+      },
+      "Alias": {
+        "$ref": "#/components/inputs/Node"
+      },
+      "Node": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "$ref": "#/components/inputs/Head"
+          },
+          "strict": {
+            "$ref": "#/components/inputs/Strict",
+            "minProperties": 1
+          }
+        }
+      },
+      "Sibling": {
+        "$ref": "#/components/inputs/Base",
+        "properties": {
+          "next": {
+            "$ref": "#/components/inputs/Sibling"
+          }
+        }
+      },
+      "Base": {
+        "type": "object"
+      },
+      "External": {
+        "$ref": "./ex.json#/Tree"
+      },
+      "Parent": {
+        "$ref": "#/components/inputs/Child"
+      },
+      "Child": {
+        "type": "object",
+        "properties": {
+          "parent": {
+            "$ref": "#/components/inputs/Base",
+            "minProperties": 1,
+            "allOf": [
+              {
+                "$ref": "#/components/inputs/Parent"
+              }
+            ]
+          }
+        }
+      },
+      "Strict": {
+        "$ref": "#/components/inputs/Head",
+        "required": [
+          "next"
+        ]
+      }
+    }
+  }
+}
