@@ -368,7 +368,8 @@ abstract class DereferenceVisitor<TContext = unknown> {
 
     const { continueOnError } = this.options.dereference;
     const isEntryDocument =
-      url.stripHash(this.reference.refSet?.rootRef?.uri ?? '') === this.reference.uri;
+      url.stripHash(this.reference.refSet?.rootRef?.uri ?? '') ===
+      url.stripHash(this.reference.uri);
     const uri = this.reference.uri;
     const type = referencingElement.element as string;
     const codeFrame = toYAML(referencingElement);
@@ -435,7 +436,9 @@ abstract class DereferenceVisitor<TContext = unknown> {
     if (!isEntryDocument || continueOnError === false) throw unresolvedError;
     // a referencing element is traversed again by every source containing it: its failure is reported once
     this.run.failed.add(referencingElement);
-    const failure = JSON.stringify([uri, location, refFieldName, refFieldValue]);
+    // a single element and the document it belongs to may both lead to it
+    const pointer = `${URIFragmentIdentifier.fromURIReference(uri)}${location}`;
+    const failure = JSON.stringify([url.stripHash(uri), pointer, refFieldName, refFieldValue]);
     if (this.run.reported.has(failure)) return;
     this.run.reported.add(failure);
     if (typeof continueOnError === 'function') continueOnError(unresolvedError);
