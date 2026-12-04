@@ -13,7 +13,13 @@ import {
 import { mediaTypes } from '@speclynx/apidom-ns-arazzo-1';
 import { evaluate } from '@speclynx/apidom-json-pointer';
 
-import { bundle, dereference, dereferenceApiDOM, resolve } from '../../../../../src/index.ts';
+import {
+  bundle,
+  dereference,
+  dereferenceApiDOM,
+  parse,
+  resolve,
+} from '../../../../../src/index.ts';
 import * as url from '../../../../../src/util/url.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -35,6 +41,16 @@ describe('bundle', function () {
               Tags: { type: 'array', items: { $ref: './ex.json' } },
               ex: { $id: 'ex.json', type: 'string' },
             });
+          });
+        });
+
+        context('given $id containing URN and $ref containing fragment only', function () {
+          specify('should leave the document unchanged', async function () {
+            const options = { parse: { mediaType: mediaTypes.latest('json') } };
+            const rootFilePath = path.join(rootFixturePath, 'id-urn-fragment', 'root.json');
+            const bundled = await bundle(rootFilePath, options);
+
+            assert.deepEqual(toValue(bundled), toValue(await parse(rootFilePath, options)));
           });
         });
 

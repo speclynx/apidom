@@ -265,6 +265,8 @@ describe('util', function () {
           assert.strictEqual(resolve('file:///one/two/three', '../four'), 'file:///one/four');
           assert.strictEqual(resolve('file:///one/two/three', 'file:four'), 'file:///one/two/four');
           assert.strictEqual(resolve('http://example.com/', ''), 'http://example.com/');
+          assert.strictEqual(resolve('urn:example:a', ''), 'urn:example:a');
+          assert.strictEqual(resolve('urn:example:a#b', ''), 'urn:example:a');
           assert.strictEqual(resolve('http://example.com/', '/one'), 'http://example.com/one');
           assert.strictEqual(resolve('http://example.com/one', '/two'), 'http://example.com/two');
         });

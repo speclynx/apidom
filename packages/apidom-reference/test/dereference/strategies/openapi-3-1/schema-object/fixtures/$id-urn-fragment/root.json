@@ -1,0 +1,25 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "A": {
+        "$id": "urn:example:a",
+        "type": "object",
+        "properties": {
+          "z": {
+            "$ref": "#/$defs/Z"
+          }
+        },
+        "$defs": {
+          "Z": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

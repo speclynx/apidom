@@ -1,0 +1,29 @@
+[
+  {
+    "arazzo": "1.0.1",
+    "info": {
+      "title": "Test",
+      "version": "1.0.0"
+    },
+    "sourceDescriptions": [],
+    "workflows": [],
+    "components": {
+      "inputs": {
+        "A": {
+          "$id": "urn:example:a",
+          "type": "object",
+          "properties": {
+            "z": {
+              "type": "string"
+            }
+          },
+          "$defs": {
+            "Z": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+]
