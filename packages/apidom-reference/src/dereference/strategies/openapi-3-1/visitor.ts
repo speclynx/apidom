@@ -786,8 +786,6 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             }
 
             if (!isSchemaElement(target)) return target;
-            // the target is itself an ignored internal reference: keep the one leading to it
-            if (!this.options.resolve.internal && isStringElement(target.$ref)) return element;
 
             // keywords next to $ref are combined with it by toCombinedElement
             const mergedElement = cloneShallow<SchemaElement>(target);
