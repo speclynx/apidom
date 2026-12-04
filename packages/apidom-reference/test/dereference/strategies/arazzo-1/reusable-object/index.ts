@@ -2,7 +2,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assert } from 'chai';
 import { toValue } from '@speclynx/apidom-core';
-import { includesClasses, isParseResultElement, isRefElement } from '@speclynx/apidom-datamodel';
+import {
+  Element,
+  includesClasses,
+  isParseResultElement,
+  isRefElement,
+} from '@speclynx/apidom-datamodel';
+import { evaluate } from '@speclynx/apidom-json-pointer';
 import {
   isParameterElement,
   isReusableElement,
@@ -35,6 +41,21 @@ describe('dereference', function () {
 
             assert.deepEqual(toValue(actual), expected);
           });
+
+          for (const pointer of ['/workflows/0', '/workflows/0/steps/0']) {
+            specify(`should dereference a single element at ${pointer}`, async function () {
+              const rootFilePath = path.join(fixturePath, 'root.json');
+              const options = { mediaType: mediaTypes.latest('json') };
+              const { api } = await parse(rootFilePath, { parse: options });
+              const actual = await dereferenceApiDOM(evaluate<Element>(api!, pointer), {
+                parse: options,
+                resolve: { baseURI: `${rootFilePath}#${pointer}` },
+              });
+              const whole = await dereference(rootFilePath, { parse: options });
+
+              assert.deepEqual(toValue(actual), toValue(evaluate(whole.api!, pointer)));
+            });
+          }
         });
 
         context('given Reusable Elements with value override', function () {

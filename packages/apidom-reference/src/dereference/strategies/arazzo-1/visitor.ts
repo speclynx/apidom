@@ -149,6 +149,15 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
   }
 
   /**
+   * The document being dereferenced, or the one that a single element being dereferenced belongs to.
+   */
+  protected async toDocumentReference(): Promise<Reference> {
+    return isArazzoSpecification1Element((this.reference.value as ParseResultElement).result)
+      ? this.reference
+      : this.toReference(url.unsanitize(this.reference.uri));
+  }
+
+  /**
    * A document as JSON Schema for locating schemas within it: a generic document is
    * refracted to JSON Schema once per dereference run, a semantic one is used as it is.
    */
@@ -252,10 +261,11 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
         tree.componentType,
         tree.componentName,
       ]);
+      const reference = await this.toDocumentReference();
       let referencedElement: Element;
       try {
         referencedElement = jsonPointerEvaluate<Element>(
-          (this.reference.value as ParseResultElement).result as ArazzoSpecification1Element,
+          (reference.value as ParseResultElement).result as ArazzoSpecification1Element,
           jsonPointer,
         );
       } catch {
@@ -275,7 +285,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
         {
           source: referencedElement,
           type,
-          reference: this.reference,
+          reference,
           context: { ancestorSchema$ids: [] },
         },
         {
@@ -298,7 +308,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
 
             return mergedElement;
           },
-          origin: { uri: url.stripHash(this.reference.uri), jsonPointer },
+          origin: { uri: url.stripHash(reference.uri), jsonPointer },
           circular: {
             uri: runtimeExpression,
             meta: { uri: this.reference.uri, reference: runtimeExpression },
@@ -333,11 +343,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
 
     try {
       // compute baseURI using rules around $self, $id and $ref keywords
-      // a lone element is dereferenced within the document it belongs to
-      const { result } = this.reference.value as ParseResultElement;
-      let reference = isArazzoSpecification1Element(result)
-        ? this.reference
-        : await this.toReference(url.unsanitize(this.reference.uri));
+      let reference = await this.toDocumentReference();
       let { uri: retrievalURI } = reference;
       const baseURI = this.toDocumentBaseURI(reference);
       // base URI in effect at the traversal root: the document base refined by
