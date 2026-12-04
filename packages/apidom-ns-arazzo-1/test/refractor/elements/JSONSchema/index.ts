@@ -1,7 +1,10 @@
 import { assert, expect } from 'chai';
+import { assocPath } from 'ramda';
+import { Element, ObjectElement } from '@speclynx/apidom-datamodel';
+import { Path } from '@speclynx/apidom-traverse';
 import { sexprs, toValue } from '@speclynx/apidom-core';
 
-import { refractJSONSchema } from '../../../../src/index.ts';
+import { refractJSONSchema, specificationObj, JSONSchemaElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -100,6 +103,27 @@ describe('refractor', function () {
           const referencedElementMeta = jsonSchemaElement.meta.get('referenced-element');
 
           assert.strictEqual(toValue(referencedElementMeta), 'JSONSchema');
+        });
+      });
+
+      context('given custom JSON Schema visitor', function () {
+        specify('should use it for every subschema', function () {
+          const visitorPath = ['visitors', 'document', 'objects', 'JSONSchema', '$visitor'];
+          class CustomVisitor
+            extends specificationObj.visitors.document.objects.JSONSchema.$visitor
+          {
+            ObjectElement(path: Path<ObjectElement>) {
+              super.ObjectElement(path);
+              this.element.meta.set('custom', true);
+            }
+          }
+          const schemaElement = refractJSONSchema<JSONSchemaElement>(
+            { items: {}, not: {} },
+            { specificationObj: assocPath(visitorPath, CustomVisitor, specificationObj) },
+          );
+
+          assert.isTrue((schemaElement.get('items') as Element).meta.hasKey('custom'));
+          assert.isTrue((schemaElement.get('not') as Element).meta.hasKey('custom'));
         });
       });
 

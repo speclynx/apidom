@@ -254,6 +254,18 @@ const specification = {
           $visitor: JSONSchemaVisitor,
           fixedFields: {
             ...jsonSchemaFixedFields,
+            // inherited fields holding a single schema are bound to the JSON Schema 2020-12 visitor
+            not: { $ref: '#/visitors/document/objects/JSONSchema' },
+            if: { $ref: '#/visitors/document/objects/JSONSchema' },
+            then: { $ref: '#/visitors/document/objects/JSONSchema' },
+            else: { $ref: '#/visitors/document/objects/JSONSchema' },
+            items: { $ref: '#/visitors/document/objects/JSONSchema' },
+            contains: { $ref: '#/visitors/document/objects/JSONSchema' },
+            additionalProperties: { $ref: '#/visitors/document/objects/JSONSchema' },
+            propertyNames: { $ref: '#/visitors/document/objects/JSONSchema' },
+            unevaluatedItems: { $ref: '#/visitors/document/objects/JSONSchema' },
+            unevaluatedProperties: { $ref: '#/visitors/document/objects/JSONSchema' },
+            contentSchema: { $ref: '#/visitors/document/objects/JSONSchema' },
           },
         },
       },

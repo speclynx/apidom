@@ -58,6 +58,20 @@ describe('dereference', function () {
           });
         });
 
+        context('given $ref under keywords holding a single schema', function () {
+          const fixturePath = path.join(rootFixturePath, 'single-subschema');
+
+          specify('should dereference', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+        });
+
         context('given JSON Schema Objects pointing externally only', function () {
           const fixturePath = path.join(rootFixturePath, 'external-only');
 
