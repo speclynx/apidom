@@ -35,6 +35,24 @@ describe('dereference', function () {
   context('strategies', function () {
     context('asyncapi-2', function () {
       context('Reference Object', function () {
+        context(
+          'given Reference Objects leading back to a schema that is a reference',
+          function () {
+            specify('should dereference', async function () {
+              const rootFilePath = path.join(rootFixturePath, 'cycle-alias', 'root.json');
+              const dereferenced = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const next = '/0/components/schemas/Node/properties/next';
+
+              assert.strictEqual(
+                evaluate(dereferenced, next),
+                evaluate(dereferenced, `${next}/properties/next`),
+              );
+            });
+          },
+        );
+
         context('given Reference Objects nested in a referenced fragment', function () {
           specify('should dereference them when dereferencing a fragment', async function () {
             const rootFilePath = path.join(rootFixturePath, 'nested-in-fragment', 'root.json');

@@ -1,0 +1,66 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "Head": {
+        "$ref": "#/components/schemas/Alias"
+      },
+      "Alias": {
+        "$ref": "#/components/schemas/Node"
+      },
+      "Node": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "$ref": "#/components/schemas/Head"
+          },
+          "strict": {
+            "$ref": "#/components/schemas/Strict",
+            "minProperties": 1
+          }
+        }
+      },
+      "Sibling": {
+        "$ref": "#/components/schemas/Base",
+        "properties": {
+          "next": {
+            "$ref": "#/components/schemas/Sibling"
+          }
+        }
+      },
+      "Base": {
+        "type": "object"
+      },
+      "External": {
+        "$ref": "./ex.json#/Tree"
+      },
+      "Parent": {
+        "$ref": "#/components/schemas/Child"
+      },
+      "Child": {
+        "type": "object",
+        "properties": {
+          "parent": {
+            "$ref": "#/components/schemas/Base",
+            "minProperties": 1,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Parent"
+              }
+            ]
+          }
+        }
+      },
+      "Strict": {
+        "$ref": "#/components/schemas/Head",
+        "required": [
+          "next"
+        ]
+      }
+    }
+  }
+}

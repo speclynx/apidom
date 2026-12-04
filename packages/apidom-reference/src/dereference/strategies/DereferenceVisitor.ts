@@ -17,7 +17,7 @@ import {
 } from '@speclynx/apidom-datamodel';
 import { toYAML, toGeneric } from '@speclynx/apidom-core';
 import { ApiDOMStructuredError } from '@speclynx/apidom-error';
-import { traverse, traverseAsync, type Path } from '@speclynx/apidom-traverse';
+import { mutateNode, traverse, traverseAsync, type Path } from '@speclynx/apidom-traverse';
 import { URIFragmentIdentifier } from '@speclynx/apidom-json-pointer';
 
 import UnresolvableReferenceError from '../../errors/UnresolvableReferenceError.ts';
@@ -60,10 +60,11 @@ export interface DereferencedElement {
   done: boolean;
   // longest chain of references followed within the element, for dereference.maxDepth
   height: number;
-  // the source is itself a referencing element (an alias of its target)
-  alias: boolean;
-  // an alias whose reference never reaches a value: it's kept as written
+  // the source is itself a referencing element (an alias of its target) that hasn't reached
+  // a value: it's still being dereferenced, or its references lead back to it
   unresolved: boolean;
+  // transclude what refers to an alias once it reaches a value
+  readonly pending: (() => void)[];
 }
 
 /**
@@ -115,8 +116,6 @@ export interface Transclusion extends TransclusionSpec {
   readonly target: DereferencedElement;
   // the reference leads back to an element still being dereferenced
   readonly back: boolean;
-  // the referencing element is kept as it is
-  readonly keep: boolean;
   // the target is attached without being dereferenced: it follows no references
   readonly attachment: boolean;
 }
@@ -498,8 +497,8 @@ abstract class DereferenceVisitor<TContext = unknown> {
       element: isOwned ? semantic : cloneDeep(semantic, { visited: cloneMap }),
       done: false,
       height: 0,
-      alias: false,
       unresolved: false,
+      pending: [],
     };
     // a failure discards whatever got dereferenced or refracted meanwhile, as it may lead to this element
     const undoSize = this.run.undo.length;
@@ -535,11 +534,24 @@ abstract class DereferenceVisitor<TContext = unknown> {
       }
     }
     const rootTransclusion = visitor.transclusions.get(dereferenced.element);
-    dereferenced.unresolved =
-      rootTransclusion !== undefined &&
-      (rootTransclusion.keep || rootTransclusion.target.unresolved);
-    dereferenced.element = visitor.transclude(dereferenced.element);
+    visitor.transclude(dereferenced.element);
     dereferenced.done = true;
+
+    const rootTarget = rootTransclusion?.target;
+    const referencingElement = rootTransclusion && cloneShallow(dereferenced.element);
+    const transcludeRoot = () => {
+      if (referencingElement !== undefined) {
+        dereferenced.element = visitor.fill(
+          dereferenced.element,
+          referencingElement,
+          rootTransclusion!,
+        );
+      }
+      dereferenced.unresolved = rootTarget?.unresolved ?? false;
+      if (!dereferenced.unresolved) dereferenced.pending.forEach((transclude) => transclude());
+    };
+    if (rootTarget?.unresolved) rootTarget.pending.push(transcludeRoot);
+    if (!rootTarget?.unresolved || rootTarget.done) transcludeRoot();
 
     return dereferenced;
   }
@@ -556,7 +568,9 @@ abstract class DereferenceVisitor<TContext = unknown> {
     const { maxDepth } = this.options.dereference;
 
     // the source being traversed is itself a referencing element: an alias of the target
-    if (path.parentPath === null && this.current !== undefined) this.current.alias = true;
+    if (path.parentPath === null && this.current !== undefined) {
+      this.current.unresolved = this.options.dereference.circular === 'ignore';
+    }
 
     // detect maximum depth of dereferencing
     if (this.depth + 1 > maxDepth) {
@@ -583,14 +597,10 @@ abstract class DereferenceVisitor<TContext = unknown> {
       if (this.options.dereference.circular === 'error') {
         throw new ApiDOMStructuredError('Circular reference detected', spec.circular.details);
       }
-      // an alias has no value before its own reference is transcluded: the referencing element
-      // is kept, to be transcluded by an enclosing dereferenced element, if any
-      const keep = existing.alias && this.options.dereference.circular === 'ignore';
       this.transclusions.set(referencingCopy, {
         ...spec,
         target: existing,
         back: true,
-        keep,
         attachment: false,
       });
       return;
@@ -603,7 +613,6 @@ abstract class DereferenceVisitor<TContext = unknown> {
       ...spec,
       target: dereferenced,
       back: false,
-      keep: false,
       attachment: false,
     });
   }
@@ -628,9 +637,8 @@ abstract class DereferenceVisitor<TContext = unknown> {
     this.transclusions.set(referencingCopy, {
       toTranscludedElement,
       circular: { uri: '', meta: {}, details: {} },
-      target: { element, done: true, height: 0, alias: false, unresolved: false },
+      target: { element, done: true, height: 0, unresolved: false, pending: [] },
       back: false,
-      keep: false,
       attachment: true,
     });
   }
@@ -638,8 +646,8 @@ abstract class DereferenceVisitor<TContext = unknown> {
   /**
    * Transcludes every referencing element within the element with its dereferenced target.
    */
-  protected transclude(element: Element): Element {
-    if (this.transclusions.size === 0) return element;
+  protected transclude(element: Element): void {
+    if (this.transclusions.size === 0) return;
 
     // replaced on leave: nested referencing elements first, so merges see them replaced
     traverse(
@@ -649,25 +657,43 @@ abstract class DereferenceVisitor<TContext = unknown> {
           if (this.isTranscluded(path.node)) path.skip();
         },
         leave: (path: Path<Element>) => {
-          const transclusion = this.transclusions.get(path.node);
-          if (path.node !== element && transclusion !== undefined) {
-            const transcludedElement = this.toTranscludedElement(path.node, transclusion);
-            // a kept referencing element is left to be transcluded by an enclosing element
-            if (transcludedElement === path.node) return;
+          const { node, parent, key } = path;
+          const transclusion = this.transclusions.get(node);
+          if (node === element || transclusion === undefined) return;
+
+          const { target } = transclusion;
+          if (!target.unresolved) {
+            const transcludedElement = this.toTranscludedElement(node, transclusion);
             this.run.transcluded.add(transcludedElement);
             path.replaceWith(transcludedElement);
+            return;
           }
+          // filled again if the alias reaches a value later, hence from a copy
+          const referencingElement = cloneShallow(node);
+          const transclude = () => {
+            const transcludedElement = this.fill(node, referencingElement, transclusion);
+            if (transcludedElement !== node) mutateNode(parent!, key!, transcludedElement);
+            this.run.transcluded.add(transcludedElement);
+          };
+          target.pending.push(transclude);
+          if (target.done) transclude();
         },
       },
       { mutable: true },
     );
+  }
 
-    const rootTransclusion = this.transclusions.get(element);
-    if (rootTransclusion === undefined) return element;
-
-    // references leading back to the element may already be transcluded with it, so it's filled in place
-    const transcludedElement = this.toTranscludedElement(element, rootTransclusion);
-    if (transcludedElement === element) return element;
+  /**
+   * Transcludes a referencing element in place, when its type allows: it may be shared already.
+   * `referencingElement` is its copy from before it was filled.
+   */
+  protected fill(
+    element: Element,
+    referencingElement: Element,
+    transclusion: Transclusion,
+  ): Element {
+    const transcludedElement = this.toTranscludedElement(referencingElement, transclusion);
+    if (transcludedElement === referencingElement) return element;
     if (transcludedElement.constructor !== element.constructor) return transcludedElement;
     element.element = transcludedElement.element;
     element.content = transcludedElement.content;
@@ -680,9 +706,6 @@ abstract class DereferenceVisitor<TContext = unknown> {
    * The element transcluded in place of a referencing element.
    */
   protected toTranscludedElement(referencingElement: Element, transclusion: Transclusion): Element {
-    // the referencing element waits for an enclosing element to transclude it
-    if (transclusion.keep) return referencingElement;
-
     let target = transclusion.target.element;
     // an alias whose reference never reaches a value
     if (transclusion.target.unresolved) {

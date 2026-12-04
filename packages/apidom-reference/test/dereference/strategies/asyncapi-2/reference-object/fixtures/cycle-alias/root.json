@@ -1,0 +1,26 @@
+{
+  "asyncapi": "2.6.0",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "channels": {},
+  "components": {
+    "schemas": {
+      "Head": {
+        "$ref": "#/components/schemas/Alias"
+      },
+      "Alias": {
+        "$ref": "#/components/schemas/Node"
+      },
+      "Node": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "$ref": "#/components/schemas/Head"
+          }
+        }
+      }
+    }
+  }
+}

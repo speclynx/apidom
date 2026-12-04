@@ -3,7 +3,7 @@ import { assert } from 'chai';
 import sinon from 'sinon';
 import { identity } from 'ramda';
 import { toValue } from '@speclynx/apidom-core';
-import { Element, isRefElement } from '@speclynx/apidom-datamodel';
+import { ArrayElement, Element, isRefElement } from '@speclynx/apidom-datamodel';
 import { isJSONSchemaElement, isParameterElement, mediaTypes } from '@speclynx/apidom-ns-arazzo-1';
 import { evaluate } from '@speclynx/apidom-json-pointer';
 import { fileURLToPath } from 'node:url';
@@ -583,6 +583,49 @@ describe('dereference', function () {
                 '/components/inputs/Paging',
               );
             }
+          });
+        });
+
+        context('given JSON Schema Objects leading back to a schema with $ref', function () {
+          const fixturePath = path.join(rootFixturePath, 'cycle-alias');
+
+          for (const name of ['Head', 'Alias', 'Node', 'Sibling', 'External']) {
+            specify(`should dereference ${name}`, async function () {
+              const rootFilePath = path.join(fixturePath, 'root.json');
+              const dereferenced = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const next = `/0/components/inputs/${name}/properties/next`;
+
+              assert.strictEqual(
+                evaluate(dereferenced, next),
+                evaluate(dereferenced, `${next}/properties/next`),
+              );
+            });
+          }
+
+          specify('should combine keywords next to $ref once', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const dereferenced = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const strict = '/0/components/inputs/Node/properties/strict';
+
+            assert.lengthOf(evaluate<ArrayElement>(dereferenced, `${strict}/allOf`), 1);
+            assert.lengthOf(evaluate<ArrayElement>(dereferenced, `${strict}/allOf/0/allOf`), 1);
+          });
+
+          specify('should dereference within allOf next to $ref', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const dereferenced = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const parent = '/0/components/inputs/Child/properties/parent';
+
+            assert.strictEqual(
+              evaluate(dereferenced, parent),
+              evaluate(dereferenced, `${parent}/allOf/0/properties/parent`),
+            );
           });
         });
 

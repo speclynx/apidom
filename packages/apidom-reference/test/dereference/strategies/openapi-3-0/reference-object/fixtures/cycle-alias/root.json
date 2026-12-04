@@ -1,0 +1,26 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Head": {
+        "$ref": "#/components/schemas/Alias"
+      },
+      "Alias": {
+        "$ref": "#/components/schemas/Node"
+      },
+      "Node": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "$ref": "#/components/schemas/Head"
+          }
+        }
+      }
+    }
+  }
+}
