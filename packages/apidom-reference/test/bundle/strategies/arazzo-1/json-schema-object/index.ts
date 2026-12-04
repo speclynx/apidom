@@ -13,7 +13,7 @@ import {
 import { mediaTypes } from '@speclynx/apidom-ns-arazzo-1';
 import { evaluate } from '@speclynx/apidom-json-pointer';
 
-import { bundle, dereference, dereferenceApiDOM } from '../../../../../src/index.ts';
+import { bundle, dereference, dereferenceApiDOM, resolve } from '../../../../../src/index.ts';
 import * as url from '../../../../../src/util/url.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,6 +33,19 @@ describe('bundle', function () {
             });
 
             assert.isTrue(isParseResultElement(bundled));
+          });
+
+          specify('should bundle resolved documents without resolvers', async function () {
+            const parseOptions = { mediaType: mediaTypes.latest('json') };
+            const refSet = await resolve(rootFilePath, { parse: parseOptions });
+            const actual = await bundle(rootFilePath, {
+              parse: parseOptions,
+              resolve: { resolvers: [] },
+              bundle: { refSet },
+            });
+            const expected = await bundle(rootFilePath, { parse: parseOptions });
+
+            assert.deepEqual(toValue(actual), toValue(expected));
           });
 
           specify('should embed the whole external schema resource', async function () {

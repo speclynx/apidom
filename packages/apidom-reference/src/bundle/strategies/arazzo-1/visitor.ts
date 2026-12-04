@@ -1,4 +1,3 @@
-import { none } from 'ramda';
 import {
   isElement,
   isObjectElement,
@@ -32,8 +31,6 @@ import * as url from '../../../util/url.ts';
 import parse from '../../../parse/index.ts';
 import Reference from '../../../Reference.ts';
 import ReferenceSet from '../../../ReferenceSet.ts';
-import File from '../../../File.ts';
-import Resolver from '../../../resolve/resolvers/Resolver.ts';
 import {
   isAnchor,
   uriToAnchor,
@@ -428,9 +425,6 @@ class Arazzo1BundleVisitor {
       const schemaBaseURI = resolveSchemaBaseURI(this.baseURI, path);
       const $refBaseURI = resolveSchema$refField(schemaBaseURI, referencingElement)!;
       const $refBaseURIStrippedHash = url.stripHash($refBaseURI);
-      const file = new File({ uri: $refBaseURIStrippedHash });
-      const isUnknownURI = none((r: Resolver) => r.canRead(file), this.options.resolve.resolvers);
-      const isURL = !isUnknownURI;
       const isInternalReference = this.baseURI === $refBaseURIStrippedHash;
       const isExternalReference = !isInternalReference;
 
@@ -469,7 +463,7 @@ class Arazzo1BundleVisitor {
           index: this.schema$idIndex,
         });
       } catch (error) {
-        if (isURL && error instanceof EvaluationJsonSchemaUriError) {
+        if (error instanceof EvaluationJsonSchemaUriError) {
           if (isAnchor(uriToAnchor($refBaseURI))) {
             schemaReference = await this.toReference(url.unsanitize($refBaseURI));
             const selector = uriToAnchor($refBaseURI);

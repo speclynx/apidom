@@ -1,4 +1,4 @@
-import { propEq, none } from 'ramda';
+import { propEq } from 'ramda';
 import {
   isElement,
   isObjectElement,
@@ -55,8 +55,6 @@ import * as url from '../../../util/url.ts';
 import parse from '../../../parse/index.ts';
 import Reference from '../../../Reference.ts';
 import ReferenceSet from '../../../ReferenceSet.ts';
-import File from '../../../File.ts';
-import Resolver from '../../../resolve/resolvers/Resolver.ts';
 import {
   isAnchor,
   uriToAnchor,
@@ -808,9 +806,6 @@ class OpenAPI3_1BundleVisitor {
       const schemaBaseURI = resolveSchemaBaseURI(retrievalURI, path);
       const $refBaseURI = resolveSchema$refField(schemaBaseURI, referencingElement)!;
       const $refBaseURIStrippedHash = url.stripHash($refBaseURI);
-      const file = new File({ uri: $refBaseURIStrippedHash });
-      const isUnknownURI = none((r: Resolver) => r.canRead(file), this.options.resolve.resolvers);
-      const isURL = !isUnknownURI;
       const isInternalReference = url.stripHash(this.reference.uri) === $refBaseURIStrippedHash;
       const isExternalReference = !isInternalReference;
 
@@ -892,7 +887,7 @@ class OpenAPI3_1BundleVisitor {
           resourceBaseURI = $refBaseURIStrippedHash;
         }
       } catch (error) {
-        if (isURL && error instanceof EvaluationJsonSchemaUriError) {
+        if (error instanceof EvaluationJsonSchemaUriError) {
           schemaReference = await this.toReference(url.unsanitize($refBaseURI));
           const referenceAsSchema = maybeRefractToSchemaElement(
             (schemaReference.value as ParseResultElement).result as Element,
