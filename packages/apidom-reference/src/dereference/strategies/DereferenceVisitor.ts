@@ -27,6 +27,7 @@ import * as url from '../../util/url.ts';
 import parse from '../../parse/index.ts';
 import Reference from '../../Reference.ts';
 import ReferenceSet from '../../ReferenceSet.ts';
+import { merge as mergeOptions } from '../../options/util.ts';
 import type { ReferenceOptions } from '../../options/index.ts';
 
 const genericClasses = new Set<unknown>([
@@ -177,7 +178,7 @@ const relativeLocations = new WeakSet<object>();
 abstract class DereferenceVisitor<TContext = unknown> {
   protected readonly reference: Reference;
 
-  protected readonly options: ReferenceOptions;
+  protected options: ReferenceOptions;
 
   /**
    * Base URI of the current document for resolving relative references.
@@ -348,6 +349,16 @@ abstract class DereferenceVisitor<TContext = unknown> {
     refFieldValue: string,
     visitorPath: Path<Element>,
   ): void {
+    // when resolving, internal references are followed only to reach more documents:
+    // failing to follow one isn't an error
+    if (
+      this.options.dereference.runByResolve &&
+      this.depth > 0 &&
+      this.toBaseURI(refFieldValue) === url.stripHash(this.baseURI)
+    ) {
+      return;
+    }
+
     const { continueOnError } = this.options.dereference;
     const isEntryDocument =
       url.stripHash(this.reference.refSet?.rootRef?.uri ?? '') === this.reference.uri;
@@ -493,6 +504,11 @@ abstract class DereferenceVisitor<TContext = unknown> {
     visitor.refractedFrom = semantic !== source ? source : undefined;
     visitor.depth = depth;
     visitor.current = dereferenced;
+    // only the referenced part of an external document is traversed, so its internal
+    // references have to be followed to reach the documents behind them
+    if (depth > 0 && this.options.dereference.runByResolve) {
+      visitor.options = mergeOptions(visitor.options, { resolve: { internal: true } });
+    }
 
     try {
       // the handlers only record transclusions
