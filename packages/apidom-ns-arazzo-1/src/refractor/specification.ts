@@ -55,6 +55,7 @@ import FallbackVisitor from './visitors/FallbackVisitor.ts';
 
 const {
   JSONSchema: { fixedFields: jsonSchemaFixedFields },
+  LinkDescription: linkDescription,
 } = JSONSchema202012Specification.visitors.document.objects;
 
 /**
@@ -266,6 +267,16 @@ const specification = {
             unevaluatedItems: { $ref: '#/visitors/document/objects/JSONSchema' },
             unevaluatedProperties: { $ref: '#/visitors/document/objects/JSONSchema' },
             contentSchema: { $ref: '#/visitors/document/objects/JSONSchema' },
+          },
+        },
+        LinkDescription: {
+          ...linkDescription,
+          fixedFields: {
+            ...linkDescription.fixedFields,
+            targetSchema: { $ref: '#/visitors/document/objects/JSONSchema' },
+            hrefSchema: { $ref: '#/visitors/document/objects/JSONSchema' },
+            headerSchema: { $ref: '#/visitors/document/objects/JSONSchema' },
+            submissionSchema: { $ref: '#/visitors/document/objects/JSONSchema' },
           },
         },
       },

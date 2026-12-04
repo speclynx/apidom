@@ -62,6 +62,32 @@ exports[`refractor elements JSONSchemaElement given embedded JSONSchemaElements 
         (JSONSchemaElement)))))
 `;
 
+exports[`refractor elements JSONSchemaElement given links keyword should refract to semantic ApiDOM tree 1`] = `
+(JSONSchemaElement
+  (MemberElement
+    (StringElement)
+    (ArrayElement
+      (LinkDescriptionElement
+        (MemberElement
+          (StringElement)
+          (StringElement))
+        (MemberElement
+          (StringElement)
+          (StringElement))
+        (MemberElement
+          (StringElement)
+          (JSONSchemaElement))
+        (MemberElement
+          (StringElement)
+          (JSONSchemaElement))
+        (MemberElement
+          (StringElement)
+          (JSONSchemaElement))
+        (MemberElement
+          (StringElement)
+          (JSONSchemaElement))))))
+`;
+
 exports[`refractor elements JSONSchemaElement should refract to semantic ApiDOM tree 1`] = `
 (JSONSchemaElement
   (MemberElement
