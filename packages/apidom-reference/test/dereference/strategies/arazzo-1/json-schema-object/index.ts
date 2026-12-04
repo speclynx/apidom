@@ -367,6 +367,98 @@ describe('dereference', function () {
           });
         });
 
+        context('given JSON Schema Objects referencing an $id in the same document', function () {
+          specify('should dereference given external=false', async function () {
+            const fixturePath = path.join(rootFixturePath, '$ref-urn');
+            const actual = await dereference(path.join(fixturePath, 'root.json'), {
+              parse: { mediaType: mediaTypes.latest('json') },
+              resolve: { external: false },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+
+          specify('should leave references as they are given internal=false', async function () {
+            const rootFilePath = path.join(rootFixturePath, '$id-internal', 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+              resolve: { internal: false },
+            });
+
+            assert.deepEqual(toValue(actual), [loadJsonFile(rootFilePath)]);
+          });
+        });
+
+        context('given $self and $ref containing the retrieval URI of the document', function () {
+          const rootFilePath = path.join(rootFixturePath, '$self-retrieval-uri', 'root.json');
+
+          specify('should treat the reference as internal', async function () {
+            const parseOptions = { mediaType: mediaTypes.latest('json') };
+            const internalOnly = await dereference(rootFilePath, {
+              parse: parseOptions,
+              resolve: { external: false },
+            });
+            const externalOnly = await dereference(rootFilePath, {
+              parse: parseOptions,
+              resolve: { internal: false },
+            });
+            const pointer = '/0/components/inputs/ByFileName';
+
+            assert.deepEqual(toValue(evaluate(internalOnly, pointer)), { type: 'string' });
+            assert.deepEqual(toValue(evaluate(externalOnly, pointer)), {
+              $ref: './root.json#/components/inputs/Tag',
+            });
+          });
+        });
+
+        context(
+          'given external schema being an internal reference and internal=false',
+          function () {
+            specify('should leave the reference leading to it as it is', async function () {
+              const rootFilePath = path.join(rootFixturePath, 'external-alias', 'root.json');
+              const actual = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                resolve: { internal: false },
+              });
+
+              assert.deepEqual(toValue(actual), [loadJsonFile(rootFilePath)]);
+            });
+          },
+        );
+
+        context('given document reached only from a schema with $id', function () {
+          specify('should resolve the document', async function () {
+            const rootFilePath = path.join(rootFixturePath, '$id-resolve', 'root.json');
+            const refSet = await resolve(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+
+            assert.deepEqual(
+              refSet.refs.map((ref) => path.basename(ref.uri)),
+              ['root.json', 'ex.json'],
+            );
+          });
+        });
+
+        context('given JSON Schema Object and baseURI with fragment', function () {
+          const rootFilePath = path.join(rootFixturePath, 'internal-only', 'root.json');
+
+          specify('should treat internal reference as internal', async function () {
+            const parseResult = await parse(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const pointer = '/components/inputs/WorkflowInput/properties/profile';
+            const element = evaluate<Element>(parseResult.api!, pointer);
+            const dereferenced = await dereferenceApiDOM(element, {
+              parse: { mediaType: mediaTypes.latest('json') },
+              resolve: { baseURI: `${rootFilePath}#${pointer}`, external: false },
+            });
+
+            assert.isFalse((dereferenced as any).hasKey('$ref'));
+          });
+        });
+
         context('given JSON Schema Objects with advanced internal cycles', function () {
           const fixturePath = path.join(rootFixturePath, 'cycle-internal-advanced');
 

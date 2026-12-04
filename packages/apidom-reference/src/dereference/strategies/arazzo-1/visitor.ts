@@ -334,8 +334,6 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
       const rootBaseURI = resolveSchema$ids(this.baseURI, this.ancestorSchema$ids);
       const schemaBaseURI = resolveSchemaBaseURI(rootBaseURI, path);
       const $refBaseURI = resolveSchema$refField(schemaBaseURI, referencingElement)!;
-      let isInternalReference = this.baseURI === $refBaseURI;
-      let isExternalReference = !isInternalReference;
 
       // determining reference, proper evaluation and selection mechanism
       let referencedElement: Element;
@@ -347,7 +345,10 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
       try {
         // we're dealing with canonical URI or URL with possible fragment
         retrievalURI = this.toBaseURI($refBaseURI);
-        const selector = $refBaseURI;
+        // ignored internal references are only recognized, not evaluated
+        const isInternalIgnored =
+          !this.options.resolve.internal && !this.options.dereference.runByResolve;
+        const selector = isInternalIgnored ? url.stripHash($refBaseURI) : $refBaseURI;
         const documentElement = (reference.value as ParseResultElement).result as Element;
         const referenceAsSchema = this.toJSONSchemaDocument(documentElement);
         this.index$ids(referenceAsSchema);
@@ -371,13 +372,8 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
           ancestorSchema$ids = [...this.ancestorSchema$ids, ...ancestorSchema$ids];
         }
 
-        // ignore resolving internal Schema Objects
-        if (!this.options.resolve.internal && isInternalReference) {
-          // skip traversing this schema element but traverse all its child elements
-          return;
-        }
-        // ignore resolving external Schema Objects
-        if (!this.options.resolve.external && isExternalReference) {
+        // ignore resolving internal Schema Objects: the target is in the current document
+        if (isInternalIgnored) {
           // skip traversing this schema element but traverse all its child elements
           return;
         }
@@ -389,8 +385,11 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
         if (error instanceof EvaluationJsonSchemaUriError) {
           if (isAnchor(uriToAnchor($refBaseURI))) {
             // we're dealing with JSON Schema $anchor here
-            isInternalReference = this.baseURI === retrievalURI;
-            isExternalReference = !isInternalReference;
+            const isInternalReference = [
+              url.stripHash(this.baseURI),
+              url.stripHash(this.reference.uri),
+            ].includes(retrievalURI);
+            const isExternalReference = !isInternalReference;
 
             // ignore resolving internal Schema Objects
             if (!this.options.resolve.internal && isInternalReference) {
@@ -415,8 +414,11 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
           } else {
             // we're assuming here that we're dealing with JSON Pointer here
             retrievalURI = this.toBaseURI($refBaseURI);
-            isInternalReference = this.baseURI === retrievalURI;
-            isExternalReference = !isInternalReference;
+            const isInternalReference = [
+              url.stripHash(this.baseURI),
+              url.stripHash(this.reference.uri),
+            ].includes(retrievalURI);
+            const isExternalReference = !isInternalReference;
 
             // ignore resolving internal Schema Objects
             if (!this.options.resolve.internal && isInternalReference) {
@@ -475,6 +477,8 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
             }
 
             if (!isJSONSchemaElement(target)) return target;
+            // the target is itself an ignored internal reference: keep the one leading to it
+            if (!this.options.resolve.internal && isStringElement(target.$ref)) return element;
 
             /**
              * Creating a new version of JSON Schema by merging fields from referenced Schema with referencing one.

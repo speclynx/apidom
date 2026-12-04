@@ -1,0 +1,29 @@
+{
+  "arazzo": "1.1.0",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [],
+  "workflows": [],
+  "components": {
+    "inputs": {
+      "Number": {
+        "$id": "https://example.com/number",
+        "type": "number"
+      },
+      "ById": {
+        "$ref": "https://example.com/number"
+      },
+      "Broken": {
+        "$id": "https://example.com/broken",
+        "type": "object",
+        "properties": {
+          "missing": {
+            "$ref": "#/$defs/missing"
+          }
+        }
+      }
+    }
+  }
+}

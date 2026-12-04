@@ -1,0 +1,26 @@
+{
+  "arazzo": "1.0.1",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [],
+  "workflows": [],
+  "components": {
+    "inputs": {
+      "Owner": {
+        "$id": "./owner.json",
+        "properties": {
+          "a": {
+            "$ref": "#/definitions/A"
+          }
+        },
+        "definitions": {
+          "A": {
+            "$ref": "./ex.json"
+          }
+        }
+      }
+    }
+  }
+}

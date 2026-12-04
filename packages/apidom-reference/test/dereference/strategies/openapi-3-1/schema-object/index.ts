@@ -280,6 +280,58 @@ describe('dereference', function () {
           });
         });
 
+        context('given Schema Objects referencing an $id in the same document', function () {
+          specify('should dereference given external=false', async function () {
+            const fixturePath = path.join(rootFixturePath, '$ref-urn');
+            const actual = await dereference(path.join(fixturePath, 'root.json'), {
+              parse: { mediaType: mediaTypes.latest('json') },
+              resolve: { external: false },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+
+          specify('should leave references as they are given internal=false', async function () {
+            const rootFilePath = path.join(rootFixturePath, '$id-internal', 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+              resolve: { internal: false },
+            });
+
+            assert.deepEqual(toValue(actual), [loadJsonFile(rootFilePath)]);
+          });
+        });
+
+        context(
+          'given external schema being an internal reference and internal=false',
+          function () {
+            specify('should leave the reference leading to it as it is', async function () {
+              const rootFilePath = path.join(rootFixturePath, 'external-alias', 'root.json');
+              const actual = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                resolve: { internal: false },
+              });
+
+              assert.deepEqual(toValue(actual), [loadJsonFile(rootFilePath)]);
+            });
+          },
+        );
+
+        context('given document reached only from a schema with $id', function () {
+          specify('should resolve the document', async function () {
+            const rootFilePath = path.join(rootFixturePath, '$id-resolve', 'root.json');
+            const refSet = await resolve(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+
+            assert.deepEqual(
+              refSet.refs.map((ref) => path.basename(ref.uri)),
+              ['root.json', 'ex.json'],
+            );
+          });
+        });
+
         context('given Schema Objects pointing externally only', function () {
           const fixturePath = path.join(rootFixturePath, 'external-only');
 
