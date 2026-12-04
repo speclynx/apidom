@@ -168,6 +168,100 @@ describe('given empty value instead of Workflow.inputs.properties.* JSONSchemaEl
   });
 });
 
+describe('given empty values of Workflow.inputs keywords', function () {
+  it('should replace empty values with semantic elements', async function () {
+    const yamlDefinition = dedent`
+      arazzo: 1.1.0
+      workflows:
+        - inputs:
+            enum:
+            required:
+            dependentRequired:
+            contentSchema:
+            examples:
+            links:
+    `;
+    const apiDOM = await parse(yamlDefinition);
+    const arazzoElement = refractArazzoSpecification1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    }) as ArazzoSpecification1Element;
+    const keyword = (name: string) => at(arazzoElement, 'workflows', 0, 'inputs', name)!;
+
+    expect(sexprs(arazzoElement)).toMatchSnapshot();
+    expect(isJSONSchemaElement(keyword('contentSchema'))).to.be.true;
+    ['enum', 'required', 'dependentRequired', 'examples', 'links'].forEach((name) => {
+      expect(includesClasses(keyword(name), [`json-schema-${name}`]), name).to.be.true;
+    });
+  });
+});
+
+describe('given empty value in Workflow.inputs.dependentRequired', function () {
+  it('should replace empty value with array', async function () {
+    const yamlDefinition = dedent`
+      arazzo: 1.1.0
+      workflows:
+        - inputs:
+            dependentRequired:
+              petId:
+    `;
+    const apiDOM = await parse(yamlDefinition);
+    const arazzoElement = refractArazzoSpecification1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    }) as ArazzoSpecification1Element;
+    const petId = at(arazzoElement, 'workflows', 0, 'inputs', 'dependentRequired', 'petId');
+
+    expect(petId?.element).to.equal('array');
+  });
+});
+
+describe('given empty value under key named as Object.prototype member', function () {
+  it('should leave empty value as is', async function () {
+    const yamlDefinition = dedent`
+      arazzo: 1.1.0
+      workflows:
+        - inputs:
+            toString:
+            constructor:
+    `;
+    const apiDOM = await parse(yamlDefinition, { sourceMap: true });
+    const arazzoElement = refractArazzoSpecification1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    }) as ArazzoSpecification1Element;
+
+    expect(at(arazzoElement, 'workflows', 0, 'inputs', 'toString')?.element).to.equal('null');
+    expect(at(arazzoElement, 'workflows', 0, 'inputs', 'constructor')?.element).to.equal('null');
+  });
+});
+
+describe('given empty values within Workflow.inputs.links', function () {
+  it('should replace empty values with semantic elements', async function () {
+    const yamlDefinition = dedent`
+      arazzo: 1.1.0
+      workflows:
+        - inputs:
+            links:
+              -
+              - hrefSchema:
+                targetSchema:
+                submissionSchema:
+                headerSchema:
+                templatePointers:
+                templateRequired:
+                targetHints:
+    `;
+    const apiDOM = await parse(yamlDefinition);
+    const arazzoElement = refractArazzoSpecification1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    }) as ArazzoSpecification1Element;
+    const link = (...path: Array<string | number>) =>
+      at(arazzoElement, 'workflows', 0, 'inputs', 'links', ...path);
+
+    expect(sexprs(arazzoElement)).toMatchSnapshot();
+    expect(link(0)?.element).to.equal('linkDescription');
+    expect(isJSONSchemaElement(link(1, 'targetSchema'))).to.be.true;
+  });
+});
+
 describe('given empty value instead of WorkflowDependsOnElement', function () {
   it('should replace empty value with semantic element', async function () {
     const yamlDefinition = dedent`

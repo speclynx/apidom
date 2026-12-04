@@ -643,3 +643,75 @@ exports[`given empty value instead of WorkflowsElement should replace empty valu
     (StringElement)
     (ArrayElement)))
 `;
+
+exports[`given empty values of Workflow.inputs keywords should replace empty values with semantic elements 1`] = `
+(ArazzoSpecification1Element
+  (MemberElement
+    (StringElement)
+    (ArazzoElement))
+  (MemberElement
+    (StringElement)
+    (ArrayElement
+      (WorkflowElement
+        (MemberElement
+          (StringElement)
+          (JSONSchemaElement
+            (MemberElement
+              (StringElement)
+              (ArrayElement))
+            (MemberElement
+              (StringElement)
+              (ArrayElement))
+            (MemberElement
+              (StringElement)
+              (ObjectElement))
+            (MemberElement
+              (StringElement)
+              (JSONSchemaElement))
+            (MemberElement
+              (StringElement)
+              (ArrayElement))
+            (MemberElement
+              (StringElement)
+              (ArrayElement))))))))
+`;
+
+exports[`given empty values within Workflow.inputs.links should replace empty values with semantic elements 1`] = `
+(ArazzoSpecification1Element
+  (MemberElement
+    (StringElement)
+    (ArazzoElement))
+  (MemberElement
+    (StringElement)
+    (ArrayElement
+      (WorkflowElement
+        (MemberElement
+          (StringElement)
+          (JSONSchemaElement
+            (MemberElement
+              (StringElement)
+              (ArrayElement
+                (LinkDescriptionElement)
+                (LinkDescriptionElement
+                  (MemberElement
+                    (StringElement)
+                    (JSONSchemaElement))
+                  (MemberElement
+                    (StringElement)
+                    (JSONSchemaElement))
+                  (MemberElement
+                    (StringElement)
+                    (JSONSchemaElement))
+                  (MemberElement
+                    (StringElement)
+                    (JSONSchemaElement))
+                  (MemberElement
+                    (StringElement)
+                    (ObjectElement))
+                  (MemberElement
+                    (StringElement)
+                    (ArrayElement))
+                  (MemberElement
+                    (StringElement)
+                    (ObjectElement)))))))))))
+`;

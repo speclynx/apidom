@@ -14,6 +14,7 @@ import {
 } from '@speclynx/apidom-datamodel';
 import { Path, getNodeType } from '@speclynx/apidom-traverse';
 import { toValue } from '@speclynx/apidom-core';
+import { LinkDescriptionElement } from '@speclynx/apidom-ns-json-schema-2020-12';
 
 /**
  * Arazzo 1.1.0 specification elements.
@@ -214,6 +215,42 @@ const schema: Record<string, Record<string, ElementFactory>> = {
       element.classes.push('json-schema-type');
       return element;
     },
+    enum: (content, meta, attributes) => {
+      const element = new ArrayElement(content, meta, attributes);
+      element.classes.push('json-schema-enum');
+      return element;
+    },
+    required: (content, meta, attributes) => {
+      const element = new ArrayElement(content, meta, attributes);
+      element.classes.push('json-schema-required');
+      return element;
+    },
+    dependentRequired: (content, meta, attributes) => {
+      const element = new ObjectElement(content, meta, attributes);
+      element.classes.push('json-schema-dependentRequired');
+      return element;
+    },
+    contentSchema: (content, meta, attributes) => new JSONSchemaElement(content, meta, attributes),
+    examples: (content, meta, attributes) => {
+      const element = new ArrayElement(content, meta, attributes);
+      element.classes.push('json-schema-examples');
+      return element;
+    },
+    links: (content, meta, attributes) => {
+      const element = new ArrayElement(content, meta, attributes);
+      element.classes.push('json-schema-links');
+      return element;
+    },
+  },
+  LinkDescriptionElement: {
+    hrefSchema: (content, meta, attributes) => new JSONSchemaElement(content, meta, attributes),
+    targetSchema: (content, meta, attributes) => new JSONSchemaElement(content, meta, attributes),
+    submissionSchema: (content, meta, attributes) =>
+      new JSONSchemaElement(content, meta, attributes),
+    headerSchema: (content, meta, attributes) => new JSONSchemaElement(content, meta, attributes),
+    templatePointers: (content, meta, attributes) => new ObjectElement(content, meta, attributes),
+    templateRequired: (content, meta, attributes) => new ArrayElement(content, meta, attributes),
+    targetHints: (content, meta, attributes) => new ObjectElement(content, meta, attributes),
   },
   // non-concrete types handling (NCEs)
   [SourceDescriptionsElement.primaryClass]: {
@@ -285,6 +322,9 @@ const schema: Record<string, Record<string, ElementFactory>> = {
   'json-schema-dependentSchemas': {
     '[key: *]': (content, meta, attributes) => new JSONSchemaElement(content, meta, attributes),
   },
+  'json-schema-dependentRequired': {
+    '[key: *]': (content, meta, attributes) => new ArrayElement(content, meta, attributes),
+  },
   'json-schema-allOf': {
     '<*>': (content, meta, attributes) => new JSONSchemaElement(content, meta, attributes),
   },
@@ -297,6 +337,9 @@ const schema: Record<string, Record<string, ElementFactory>> = {
   'json-schema-prefixItems': {
     '<*>': (content, meta, attributes) => new JSONSchemaElement(content, meta, attributes),
   },
+  'json-schema-links': {
+    '<*>': (content, meta, attributes) => new LinkDescriptionElement(content, meta, attributes),
+  },
 };
 
 const findElementFactory = (ancestor: Element, keyName: string): ElementFactory | undefined => {
@@ -306,7 +349,9 @@ const findElementFactory = (ancestor: Element, keyName: string): ElementFactory 
 
   if (typeof keyMapping === 'undefined') return undefined;
 
-  return Object.hasOwn(keyMapping, '[key: *]') ? keyMapping['[key: *]'] : keyMapping[keyName];
+  if (Object.hasOwn(keyMapping, '[key: *]')) return keyMapping['[key: *]'];
+
+  return Object.hasOwn(keyMapping, keyName) ? keyMapping[keyName] : undefined;
 };
 
 /**
