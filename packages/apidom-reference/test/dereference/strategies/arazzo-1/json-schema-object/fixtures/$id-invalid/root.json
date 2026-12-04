@@ -13,7 +13,18 @@
         "$defs": {
           "Z": {
             "$id": "relative",
-            "type": "string"
+            "type": "string",
+            "properties": {
+              "absolute": {
+                "$ref": "urn:example:c"
+              }
+            },
+            "$defs": {
+              "Embedded": {
+                "$id": "urn:example:embedded",
+                "type": "boolean"
+              }
+            }
           }
         }
       },
@@ -22,6 +33,17 @@
       },
       "B": {
         "type": "integer"
+      },
+      "C": {
+        "$id": "urn:example:c",
+        "type": "boolean"
+      },
+      "Embedded": {
+        "$ref": "urn:example:embedded"
+      },
+      "Fragment": {
+        "$id": "#fragment",
+        "type": "boolean"
       }
     }
   }

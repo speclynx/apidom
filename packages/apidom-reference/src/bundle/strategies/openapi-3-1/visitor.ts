@@ -852,6 +852,7 @@ class OpenAPI3_1BundleVisitor {
       let schemaReference = this.reference;
       let resourceRoot: SchemaElement;
       let resourceBaseURI: string;
+      let resource$id: string | undefined;
       try {
         try {
           uriEvaluate(
@@ -884,7 +885,8 @@ class OpenAPI3_1BundleVisitor {
             documentAsSchema,
             uriEvaluateOptions,
           ) as SchemaElement;
-          resourceBaseURI = $refBaseURIStrippedHash;
+          resource$id = $refBaseURIStrippedHash;
+          resourceBaseURI = resource$id;
         }
       } catch (error) {
         if (error instanceof EvaluationJsonSchemaUriError) {
@@ -905,9 +907,8 @@ class OpenAPI3_1BundleVisitor {
           // document embeds the entire document resource once; the fragment
           // keeps resolving against the embedded $id.
           resourceRoot = referenceAsSchema as SchemaElement;
-          resourceBaseURI =
-            resolveSchema$idField(url.stripHash(schemaReference.uri), resourceRoot) ??
-            url.stripHash(schemaReference.uri);
+          resource$id = resolveSchema$idField(url.stripHash(schemaReference.uri), resourceRoot);
+          resourceBaseURI = resource$id ?? url.stripHash(schemaReference.uri);
         } else {
           throw error;
         }
@@ -933,7 +934,7 @@ class OpenAPI3_1BundleVisitor {
               $refBaseURI,
               resourceBaseURI,
               relocatedBaseURI,
-              isStringElement(resourceRoot.$id),
+              resource$id !== undefined,
             );
 
       // resource already embedded (or being embedded) — point the referencing
@@ -983,7 +984,7 @@ class OpenAPI3_1BundleVisitor {
       // after the nested traversal so a reader deriving a schema's base from live
       // $ids (see #540) never resolves the resource's own $refs against the entry
       // document.
-      if (!isStringElement(bundledElement.$id)) {
+      if (resource$id === undefined) {
         bundledElement.set('$id', url.relative(this.entryURI, resourceBaseURI));
       }
 
