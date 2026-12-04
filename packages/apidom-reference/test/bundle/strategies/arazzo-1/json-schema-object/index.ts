@@ -23,6 +23,21 @@ describe('bundle', function () {
   context('strategies', function () {
     context('arazzo-1', function () {
       context('JSON Schema Object', function () {
+        context('given external $ref under keyword holding a single schema', function () {
+          specify('should embed the external schema resource', async function () {
+            const rootFilePath = path.join(rootFixturePath, 'single-subschema', 'root.json');
+            const bundled = await bundle(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const inputs = evaluate(bundled.result as Element, '/components/inputs');
+
+            assert.deepEqual(toValue(inputs), {
+              Tags: { type: 'array', items: { $ref: './ex.json' } },
+              ex: { $id: 'ex.json', type: 'string' },
+            });
+          });
+        });
+
         context('given external Schema Object referenced by JSON Pointer', function () {
           const fixturePath = path.join(rootFixturePath, 'external-pointer');
           const rootFilePath = path.join(fixturePath, 'root.json');

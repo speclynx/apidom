@@ -37,14 +37,14 @@ exports[`refractor elements JSONSchemaElement given embedded JSONSchemaElements 
         (JSONSchemaElement
           (MemberElement
             (StringElement)
-            (JSONSchema202012Element))))))
+            (JSONSchemaElement))))))
   (MemberElement
     (StringElement)
     (ArrayElement
       (JSONSchemaElement
         (MemberElement
           (StringElement)
-          (JSONSchema202012Element)))))
+          (JSONSchemaElement)))))
   (MemberElement
     (StringElement)
     (ObjectElement
@@ -53,13 +53,13 @@ exports[`refractor elements JSONSchemaElement given embedded JSONSchemaElements 
         (JSONSchemaElement
           (MemberElement
             (StringElement)
-            (JSONSchema202012Element))))))
+            (JSONSchemaElement))))))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element
+    (JSONSchemaElement
       (MemberElement
         (StringElement)
-        (JSONSchema202012Element)))))
+        (JSONSchemaElement)))))
 `;
 
 exports[`refractor elements JSONSchemaElement should refract to semantic ApiDOM tree 1`] = `
@@ -111,16 +111,16 @@ exports[`refractor elements JSONSchemaElement should refract to semantic ApiDOM 
       (JSONSchemaElement)))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
+    (JSONSchemaElement))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
+    (JSONSchemaElement))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
+    (JSONSchemaElement))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
+    (JSONSchemaElement))
   (MemberElement
     (StringElement)
     (ObjectElement
@@ -133,16 +133,10 @@ exports[`refractor elements JSONSchemaElement should refract to semantic ApiDOM 
       (JSONSchemaElement)))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
+    (JSONSchemaElement))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
-  (MemberElement
-    (StringElement)
-    (ObjectElement
-      (MemberElement
-        (StringElement)
-        (JSONSchemaElement))))
+    (JSONSchemaElement))
   (MemberElement
     (StringElement)
     (ObjectElement
@@ -151,16 +145,22 @@ exports[`refractor elements JSONSchemaElement should refract to semantic ApiDOM 
         (JSONSchemaElement))))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
+    (ObjectElement
+      (MemberElement
+        (StringElement)
+        (JSONSchemaElement))))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
+    (JSONSchemaElement))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
+    (JSONSchemaElement))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element))
+    (JSONSchemaElement))
+  (MemberElement
+    (StringElement)
+    (JSONSchemaElement))
   (MemberElement
     (StringElement)
     (StringElement))
@@ -262,5 +262,5 @@ exports[`refractor elements JSONSchemaElement should refract to semantic ApiDOM 
     (StringElement))
   (MemberElement
     (StringElement)
-    (JSONSchema202012Element)))
+    (JSONSchemaElement)))
 `;
