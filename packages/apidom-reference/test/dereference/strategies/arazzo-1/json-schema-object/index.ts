@@ -444,6 +444,24 @@ describe('dereference', function () {
         context('given JSON Schema Object and baseURI with fragment', function () {
           const rootFilePath = path.join(rootFixturePath, 'internal-only', 'root.json');
 
+          specify('should report unresolvable reference once', async function () {
+            const uri = path.join(rootFixturePath, 'unresolvable-recursive', 'root.json');
+            const parseResult = await parse(uri, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const pointer = '/components/inputs/Tree';
+            const errors: UnresolvableReferenceError[] = [];
+            await dereferenceApiDOM(evaluate<Element>(parseResult.api!, pointer), {
+              parse: { mediaType: mediaTypes.latest('json') },
+              resolve: { baseURI: `${uri}#${pointer}` },
+              dereference: {
+                continueOnError: (error: UnresolvableReferenceError) => errors.push(error),
+              },
+            });
+
+            assert.lengthOf(errors, 1);
+          });
+
           specify('should treat internal reference as internal', async function () {
             const parseResult = await parse(rootFilePath, {
               parse: { mediaType: mediaTypes.latest('json') },
