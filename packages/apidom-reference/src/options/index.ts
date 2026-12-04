@@ -44,6 +44,11 @@ export interface ReferenceDereferenceOptions {
   circularReplacer: (ref: RefElement) => unknown;
   immutable: boolean;
   continueOnError: boolean | ((error: UnresolvableReferenceError) => void);
+  /**
+   * Dereferencing is run by `resolve()`, which needs only the documents it loads.
+   * @internal
+   */
+  runByResolve?: boolean;
 }
 
 /**

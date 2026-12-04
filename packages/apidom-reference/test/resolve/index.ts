@@ -2,9 +2,10 @@ import path from 'node:path';
 import { assert } from 'chai';
 import { mediaTypes, ReferenceElement } from '@speclynx/apidom-ns-openapi-3-1';
 import { evaluate } from '@speclynx/apidom-json-pointer';
+import { toValue } from '@speclynx/apidom-core';
 import { fileURLToPath } from 'node:url';
 
-import { resolve, resolveApiDOM, parse } from '../../src/index.ts';
+import { dereference, resolve, resolveApiDOM, parse } from '../../src/index.ts';
 import FileResolver from '../../src/resolve/resolvers/file/index-node.ts';
 import UnmatchedResolveStrategyError from '../../src/errors/UnmatchedResolveStrategyError.ts';
 import ResolveError from '../../src/errors/ResolveError.ts';
@@ -24,6 +25,23 @@ const fixturePath = path.join(
 
 describe('resolve', function () {
   const rootFilePath = path.join(fixturePath, 'root.json');
+
+  context(
+    'given external document with internal reference leading to another document',
+    function () {
+      ['arazzo-1', 'asyncapi-2', 'openapi-2', 'openapi-3-0', 'openapi-3-1'].forEach((strategy) => {
+        specify(`should resolve all documents with ${strategy} strategy`, async function () {
+          const directory = path.join(__dirname, 'fixtures', 'internal-in-external');
+          const refSet = await resolve(path.join(directory, `${strategy}.json`));
+
+          assert.sameMembers(
+            refSet.refs.map((ref) => path.basename(ref.uri)),
+            [`${strategy}.json`, 'second.json', 'third.json'],
+          );
+        });
+      });
+    },
+  );
 
   context('should export functions', function () {
     context('resolve', function () {
@@ -72,6 +90,19 @@ describe('resolve', function () {
         });
       });
     });
+
+    specify(
+      'should leave the reference as is when dereferencing with internal=false',
+      async function () {
+        const uri = path.join(__dirname, 'fixtures', 'internal-in-external', 'arazzo-1.json');
+        const dereferenced = await dereference(uri, { resolve: { internal: false } });
+
+        assert.deepEqual(toValue(evaluate(dereferenced.api!, '/components/inputs/A')), {
+          type: 'object',
+          properties: { broken: { $ref: '#/missing' }, b: { $ref: '#/b' } },
+        });
+      },
+    );
   });
 
   context('given URI with dot segments', function () {

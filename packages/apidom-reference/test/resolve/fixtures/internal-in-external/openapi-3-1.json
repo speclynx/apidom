@@ -1,0 +1,14 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "t",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "A": {
+        "$ref": "./second.json#/a"
+      }
+    }
+  }
+}

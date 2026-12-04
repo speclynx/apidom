@@ -1,0 +1,21 @@
+{
+  "a": {
+    "type": "object",
+    "properties": {
+      "broken": {
+        "$ref": "#/missing"
+      },
+      "b": {
+        "$ref": "#/b"
+      }
+    }
+  },
+  "b": {
+    "type": "object",
+    "properties": {
+      "c": {
+        "$ref": "./third.json"
+      }
+    }
+  }
+}

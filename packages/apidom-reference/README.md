@@ -2845,8 +2845,8 @@ Our default dereference strategies are built on asynchronous sequential traversi
 The total time of dereferencing is the sum of `traversing` + sum of `external resolution per file`.
 By having a huge number of external dependencies in your definition file, dereferencing can get quite slow.
 Fortunately there is solution for this by running an `external resolution` first,
-and passing its result to dereferencing via an option. External resolution ignores internal references,
-so it's theoretically always faster than the dereferencing.
+and passing its result to dereferencing via an option. External resolution ignores internal references
+of the entry document, so it's theoretically always faster than the dereferencing.
 
 ```js
 import { resolve, dereference } from '@speclynx/apidom-reference';
@@ -3383,8 +3383,8 @@ await bundle('/home/user/oas.json', {
 Just like dereference, bundling time is the sum of `traversing` + sum of `external resolution per file`.
 By having a huge number of external dependencies in your definition file, bundling can get quite slow.
 The same optimization applies: run an `external resolution` first and pass its result to bundling via the
-`refSet` option. External resolution ignores internal references, so it's theoretically always faster than
-the bundling.
+`refSet` option. External resolution ignores internal references of the entry document, so it's theoretically
+always faster than the bundling.
 
 ```js
 import { resolve, bundle } from '@speclynx/apidom-reference';

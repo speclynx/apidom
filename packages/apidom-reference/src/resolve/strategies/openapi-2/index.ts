@@ -66,7 +66,7 @@ class OpenAPI2ResolveStrategy extends ResolveStrategy {
     const refSet = new ReferenceSet();
     const mergedOptions = mergeOptions(options, {
       resolve: { internal: false },
-      dereference: { refSet },
+      dereference: { refSet, runByResolve: true },
     });
 
     await dereferenceStrategy.dereference(file, mergedOptions);
