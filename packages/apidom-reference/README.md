@@ -2025,6 +2025,11 @@ resolve option needs to be provided to have a starting point for external depend
 A fragment in `baseURI` means the ApiDOM fragment is located at that fragment of the document,
 e.g. `/home/user/root.json#/components/parameters/userId`. When passing a whole document,
 give `baseURI` without a fragment.
+References within the document the fragment belongs to are resolved against the document at `baseURI`
+without the fragment, which is read unless `dereference.refSet` already contains it. To resolve them
+against a document you hold in memory, pass a `dereference.refSet` whose first reference is the ApiDOM
+fragment wrapped in a `ParseResultElement` under `baseURI`, followed by the document under `baseURI`
+without the fragment. The first reference of a `ReferenceSet` is the one that gets dereferenced.
 `baseURI` must be absolute: a file system path, a `file://` URL or an HTTP(S) URL. It defaults
 to the current working directory (the page URL in browsers). The same applies to the file passed
 to `resolve`, `dereference` or `bundle`; resolve a relative path first, e.g. with `path.resolve`.
