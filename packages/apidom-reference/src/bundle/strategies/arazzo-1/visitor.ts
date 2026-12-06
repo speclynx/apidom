@@ -17,6 +17,7 @@ import {
 } from '@speclynx/apidom-json-pointer';
 import {
   JSONSchemaElement,
+  isBooleanJSONSchemaElement,
   ComponentsElement,
   ComponentsInputsElement,
   ArazzoSpecification1Element,
@@ -552,7 +553,7 @@ class Arazzo1BundleVisitor {
         placements: this.placements,
         schema$idIndex: this.schema$idIndex,
       });
-      const bundledElement = (await traverseAsync(embeddedElement, visitor, {
+      let bundledElement = (await traverseAsync(embeddedElement, visitor, {
         mutable: true,
       })) as JSONSchemaElement;
 
@@ -563,6 +564,12 @@ class Arazzo1BundleVisitor {
       // $ids (see #540) never resolves the resource's own $refs against the entry
       // document.
       if (resource$id === undefined) {
+        // a boolean schema can't carry an $id; use its equivalent: true is {}, false is { not: {} }
+        if (isBooleanJSONSchemaElement(bundledElement)) {
+          const isTrue = toValue(bundledElement) === true;
+          bundledElement = new JSONSchemaElement();
+          if (!isTrue) bundledElement.set('not', new JSONSchemaElement());
+        }
         bundledElement.set('$id', url.relative(this.entryBaseURI, resourceBaseURI));
       }
 

@@ -26,6 +26,7 @@ import {
   ExampleElement,
   LinkElement,
   SchemaElement,
+  isBooleanJSONSchemaElement,
   ComponentsElement,
   ComponentsSchemasElement,
   ComponentsResponsesElement,
@@ -974,7 +975,7 @@ class OpenAPI3_1BundleVisitor {
         schema$idIndex: this.schema$idIndex,
         placements: this.placements,
       });
-      const bundledElement = (await traverseAsync(embeddedElement, visitor, {
+      let bundledElement = (await traverseAsync(embeddedElement, visitor, {
         mutable: true,
       })) as SchemaElement;
 
@@ -985,6 +986,12 @@ class OpenAPI3_1BundleVisitor {
       // $ids (see #540) never resolves the resource's own $refs against the entry
       // document.
       if (resource$id === undefined) {
+        // a boolean schema can't carry an $id; use its equivalent: true is {}, false is { not: {} }
+        if (isBooleanJSONSchemaElement(bundledElement)) {
+          const isTrue = toValue(bundledElement) === true;
+          bundledElement = new SchemaElement();
+          if (!isTrue) bundledElement.set('not', new SchemaElement());
+        }
         bundledElement.set('$id', url.relative(this.entryURI, resourceBaseURI));
       }
 

@@ -1,0 +1,20 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "A": {
+        "$ref": "./ex.json"
+      },
+      "B": {
+        "$ref": "./ex-false.json"
+      },
+      "C": {
+        "$ref": "./ex-yaml.yaml"
+      }
+    }
+  }
+}
