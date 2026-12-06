@@ -10,7 +10,7 @@ import {
   includesClasses,
   isParseResultElement,
 } from '@speclynx/apidom-datamodel';
-import { mediaTypes } from '@speclynx/apidom-ns-arazzo-1';
+import { mediaTypes, isJSONSchemaElement } from '@speclynx/apidom-ns-arazzo-1';
 import { evaluate } from '@speclynx/apidom-json-pointer';
 
 import {
@@ -61,6 +61,32 @@ describe('bundle', function () {
                 },
               },
             });
+          });
+        });
+
+        context('given external boolean schema', function () {
+          specify('should embed its equivalent object schema', async function () {
+            const bundled = await bundle(
+              path.join(rootFixturePath, 'boolean-schema', 'root.json'),
+              {
+                parse: { mediaType: mediaTypes.latest('json') },
+              },
+            );
+
+            const components = evaluate(bundled.result as Element, '/components/inputs');
+
+            assert.deepEqual(toValue(components), {
+              A: { $ref: './ex.json' },
+              B: { $ref: './ex-false.json' },
+              C: { $ref: './ex-yaml.yaml' },
+              ex: { $id: 'ex.json' },
+              'ex-false': { $id: 'ex-false.json', not: {} },
+              'ex-yaml': { $id: 'ex-yaml.yaml' },
+            });
+            assert.isTrue(isJSONSchemaElement(evaluate(components, '/ex')));
+            assert.isTrue(isJSONSchemaElement(evaluate(components, '/ex-false')));
+            assert.isTrue(isJSONSchemaElement(evaluate(components, '/ex-false/not')));
+            assert.isTrue(isJSONSchemaElement(evaluate(components, '/ex-yaml')));
           });
         });
 
