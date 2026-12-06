@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.2.0](https://github.com/speclynx/apidom/compare/v7.1.1...v7.2.0) (2026-12-06)
+
+### Bug Fixes
+
+- **ns-arazzo-1:** refract single subschemas to Arazzo JSON Schema ([#839](https://github.com/speclynx/apidom/issues/839)) ([7268900](https://github.com/speclynx/apidom/commit/72689007d7817aee662fa5cc63c1e5ec185b4710)), closes [#833](https://github.com/speclynx/apidom/issues/833)
+- **ns-arazzo-1:** replace all empty JSON Schema keyword values ([#846](https://github.com/speclynx/apidom/issues/846)) ([8740cff](https://github.com/speclynx/apidom/commit/8740cffcfac4408616e38980cc71395ea5930cf4)), closes [#842](https://github.com/speclynx/apidom/issues/842)
+- **ns-arazzo-1:** support links keyword in JSON Schema ([#844](https://github.com/speclynx/apidom/issues/844)) ([591eac5](https://github.com/speclynx/apidom/commit/591eac578b1d89516d74f7b6d77da792443b1888)), closes [#838](https://github.com/speclynx/apidom/issues/838)
+
 ## [7.1.1](https://github.com/speclynx/apidom/compare/v7.1.0...v7.1.1) (2026-11-26)
 
 ### Bug Fixes

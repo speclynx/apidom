@@ -3,6 +3,38 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.2.0](https://github.com/speclynx/apidom/compare/v7.1.1...v7.2.0) (2026-12-06)
+
+### Bug Fixes
+
+- **ns-arazzo-1:** refract single subschemas to Arazzo JSON Schema ([#839](https://github.com/speclynx/apidom/issues/839)) ([7268900](https://github.com/speclynx/apidom/commit/72689007d7817aee662fa5cc63c1e5ec185b4710)), closes [#833](https://github.com/speclynx/apidom/issues/833)
+- **ns-arazzo-1:** replace all empty JSON Schema keyword values ([#846](https://github.com/speclynx/apidom/issues/846)) ([8740cff](https://github.com/speclynx/apidom/commit/8740cffcfac4408616e38980cc71395ea5930cf4)), closes [#842](https://github.com/speclynx/apidom/issues/842)
+- **ns-arazzo-1:** support links keyword in JSON Schema ([#844](https://github.com/speclynx/apidom/issues/844)) ([591eac5](https://github.com/speclynx/apidom/commit/591eac578b1d89516d74f7b6d77da792443b1888)), closes [#838](https://github.com/speclynx/apidom/issues/838)
+- **reference:** apply $self when dereferencing a single element ([#879](https://github.com/speclynx/apidom/issues/879)) ([80e9985](https://github.com/speclynx/apidom/commit/80e9985802e5f207c8262565fb2f84e6d27b1a49)), closes [#860](https://github.com/speclynx/apidom/issues/860)
+- **reference:** apply continueOnError given baseURI with fragment ([#886](https://github.com/speclynx/apidom/issues/886)) ([215a84b](https://github.com/speclynx/apidom/commit/215a84b911ecac8db8b3e01cab870d416cb009db)), closes [#750](https://github.com/speclynx/apidom/issues/750)
+- **reference:** classify schema references by where they lead ([#852](https://github.com/speclynx/apidom/issues/852)) ([c1ed729](https://github.com/speclynx/apidom/commit/c1ed7295dea673953bbea527391d7953cb15557f)), closes [#362](https://github.com/speclynx/apidom/issues/362)
+- **reference:** dereference Arazzo documents with absolute $self ([#859](https://github.com/speclynx/apidom/issues/859)) ([2d7cae7](https://github.com/speclynx/apidom/commit/2d7cae76094d29740516cfddd7dc86606b009616))
+- **reference:** dereference cycles leading back to an alias ([#875](https://github.com/speclynx/apidom/issues/875)) ([702237c](https://github.com/speclynx/apidom/commit/702237ca9ff69686362c5a9431740fbee04bad72)), closes [#790](https://github.com/speclynx/apidom/issues/790)
+- **reference:** dereference OpenAPI 3.1 schemas reached from Arazzo ([#829](https://github.com/speclynx/apidom/issues/829)) ([d5a5377](https://github.com/speclynx/apidom/commit/d5a5377fbc820f0ed35be25633705160abb5f5a3)), closes [#826](https://github.com/speclynx/apidom/issues/826)
+- **reference:** embed external boolean schema as its object form ([#900](https://github.com/speclynx/apidom/issues/900)) ([86ba6b1](https://github.com/speclynx/apidom/commit/86ba6b1e65849bb492fb6a14843856f615845f5d)), closes [#884](https://github.com/speclynx/apidom/issues/884)
+- **reference:** find $id of external schemas in Arazzo ([#868](https://github.com/speclynx/apidom/issues/868)) ([d28edfe](https://github.com/speclynx/apidom/commit/d28edfe1c9d53c9a029cd24174477bc39b010a11)), closes [#857](https://github.com/speclynx/apidom/issues/857)
+- **reference:** find Reusable Objects of a single element ([#892](https://github.com/speclynx/apidom/issues/892)) ([fabc596](https://github.com/speclynx/apidom/commit/fabc5966cabfde44116fab9c34f58a374b4cd991)), closes [#880](https://github.com/speclynx/apidom/issues/880)
+- **reference:** ignore invalid $id when looking up schemas ([#862](https://github.com/speclynx/apidom/issues/862)) ([89c467c](https://github.com/speclynx/apidom/commit/89c467ce2ce3ff83fa97ce4e59ecf5fab87c8954)), closes [#856](https://github.com/speclynx/apidom/issues/856)
+- **reference:** keep $anchor within schemas with their own $id ([#877](https://github.com/speclynx/apidom/issues/877)) ([3d33a5d](https://github.com/speclynx/apidom/commit/3d33a5da10697d21442cf62f7fd8b4794f8f604a)), closes [#866](https://github.com/speclynx/apidom/issues/866)
+- **reference:** keep $ref leading to a reference that isn't followed ([#889](https://github.com/speclynx/apidom/issues/889)) ([5270f78](https://github.com/speclynx/apidom/commit/5270f7883965a20f2bf6ca3394e3bfd6e3314c3d)), closes [#873](https://github.com/speclynx/apidom/issues/873) [#854](https://github.com/speclynx/apidom/issues/854)
+- **reference:** keep referenced schema next to $ref keywords ([#871](https://github.com/speclynx/apidom/issues/871)) ([ec8a148](https://github.com/speclynx/apidom/commit/ec8a148dabcc388a5893c25744d2df922d002bbb)), closes [#828](https://github.com/speclynx/apidom/issues/828)
+- **reference:** pass referencing element to circularReplacer ([#878](https://github.com/speclynx/apidom/issues/878)) ([863bc1a](https://github.com/speclynx/apidom/commit/863bc1acf864917bbd051c9f98837db9ddbb763f)), closes [#827](https://github.com/speclynx/apidom/issues/827)
+- **reference:** remove resolver check from schema dereferencing ([#836](https://github.com/speclynx/apidom/issues/836)) ([e0bf3f4](https://github.com/speclynx/apidom/commit/e0bf3f43131caa155141a75f4d31d00eee51f463)), closes [#362](https://github.com/speclynx/apidom/issues/362)
+- **reference:** resolve documents behind internal references ([#849](https://github.com/speclynx/apidom/issues/849)) ([1ab7280](https://github.com/speclynx/apidom/commit/1ab7280cf583824bcf0dbbb13ca7aa50f046f4c5)), closes [#837](https://github.com/speclynx/apidom/issues/837)
+- **reference:** resolve fragments in schemas with URN as $id ([#855](https://github.com/speclynx/apidom/issues/855)) ([e60c97d](https://github.com/speclynx/apidom/commit/e60c97d72cfc6fb27fd9005de9b6165275222e8b)), closes [#853](https://github.com/speclynx/apidom/issues/853)
+- **reference:** resolve references around schemas with invalid $id ([#882](https://github.com/speclynx/apidom/issues/882)) ([b546ab8](https://github.com/speclynx/apidom/commit/b546ab80ff6bacdb965687f48f8eda2ef81953f6)), closes [#867](https://github.com/speclynx/apidom/issues/867)
+- **reference:** resolve schema refs regardless of resolvers ([#834](https://github.com/speclynx/apidom/issues/834)) ([f30b75a](https://github.com/speclynx/apidom/commit/f30b75a2d3ec65190a992b90676554939c712b3c)), closes [#554](https://github.com/speclynx/apidom/issues/554)
+- **reference:** undo transclusions of references that fail ([#891](https://github.com/speclynx/apidom/issues/891)) ([d0d183e](https://github.com/speclynx/apidom/commit/d0d183e4d58125e3a18a297269c5a3b3670be511)), closes [#876](https://github.com/speclynx/apidom/issues/876)
+
+### Features
+
+- **reference:** set ref-origin-pointer for $id and $anchor ([#888](https://github.com/speclynx/apidom/issues/888)) ([264f984](https://github.com/speclynx/apidom/commit/264f984daa2271b8289562544048eb11547093b2)), closes [#791](https://github.com/speclynx/apidom/issues/791)
+
 ## [7.1.1](https://github.com/speclynx/apidom/compare/v7.1.0...v7.1.1) (2026-11-26)
 
 ### Bug Fixes
