@@ -45,12 +45,14 @@ class SpecificationVisitor extends Visitor {
     specObj,
     passingOptionsNames,
     openApiGenericElement,
+    sourceContext,
     openApiSemanticElement,
     ...rest
   }: SpecificationVisitorOptions) {
     super({ ...rest });
     this.specObj = specObj;
     this.openApiGenericElement = openApiGenericElement;
+    this.sourceContext = sourceContext;
     this.openApiSemanticElement = openApiSemanticElement;
 
     if (Array.isArray(passingOptionsNames)) {
