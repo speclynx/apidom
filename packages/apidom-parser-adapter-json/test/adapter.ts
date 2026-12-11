@@ -23,6 +23,61 @@ describe('adapter', function () {
     });
   });
 
+  context('given rootField option', function () {
+    const rootField = { key: 'openapi', pattern: /"openapi"\s*:\s*"3\.1\.\d+"/ };
+
+    for (const strict of [false, true]) {
+      context(`given strict=${strict}`, function () {
+        specify('should detect matching field of the root object', async function () {
+          const source = '{"info": {}, "openapi": "3.1.0"}';
+
+          assert.isTrue(await adapter.detect(source, { strict, rootField }));
+        });
+
+        specify('should not detect field with a value not matching', async function () {
+          assert.isFalse(await adapter.detect('{"openapi": "3.0.0"}', { strict, rootField }));
+          assert.isFalse(await adapter.detect('{"openapi": 3.1}', { strict, rootField }));
+        });
+
+        specify('should not detect matching field of a nested object', async function () {
+          const source = '{"openapi": "3.0.0", "example": {"openapi": "3.1.0"}}';
+
+          assert.isFalse(await adapter.detect(source, { strict, rootField }));
+        });
+
+        specify('should detect by the last of duplicate keys', async function () {
+          const source = '{"openapi": "3.1.0", "openapi": "3.0.0"}';
+
+          assert.isFalse(await adapter.detect(source, { strict, rootField }));
+        });
+
+        specify('should detect field written with escapes', async function () {
+          const source = '{"\\u006fpenapi": "3.1.\\u0030"}';
+
+          assert.isTrue(await adapter.detect(source, { strict, rootField }));
+        });
+
+        specify('should not detect when the root is not an object', async function () {
+          const index = { key: '0', pattern: /"0":"3\.1\.0"/ };
+
+          assert.isFalse(await adapter.detect('["3.1.0"]', { strict, rootField: index }));
+
+          assert.isFalse(await adapter.detect('[{"openapi": "3.1.0"}]', { strict, rootField }));
+          assert.isFalse(await adapter.detect('"openapi"', { strict, rootField }));
+        });
+      });
+    }
+  });
+
+  context('given rootField option and JSON with syntax errors', function () {
+    specify('should detect as without the option', async function () {
+      const rootField = { key: 'openapi', pattern: /"openapi"\s*:\s*"3\.1\.\d+"/ };
+      const source = '{"openapi": "3.1.0" "info": {}}';
+
+      assert.isTrue(await adapter.detect(source, { rootField }));
+    });
+  });
+
   it('should parse', async function () {
     const parseResult = await adapter.parse(spec, {
       sourceMap: true,

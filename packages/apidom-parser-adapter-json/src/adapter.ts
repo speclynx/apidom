@@ -29,6 +29,12 @@ export const detectionRegExp = treeSitter.detectionRegExp;
  */
 export interface ParseDetectOptions {
   strict?: boolean;
+  /**
+   * Field the root object must hold to be detected: a string value under the `key`,
+   * with the `pattern` matching the field serialized as compact JSON (e.g. `{"openapi":"3.1.0"}`).
+   * The `pattern` must not be global or sticky.
+   */
+  rootField?: { key: string; pattern: RegExp };
 }
 
 /**
@@ -36,12 +42,12 @@ export interface ParseDetectOptions {
  */
 export const detect = async (
   source: string,
-  { strict = false }: ParseDetectOptions = {},
+  { strict = false, rootField }: ParseDetectOptions = {},
 ): Promise<boolean> => {
   if (strict) {
-    return native.detect(source);
+    return native.detect(source, { rootField });
   }
-  return treeSitter.detect(source);
+  return treeSitter.detect(source, { rootField });
 };
 
 /**

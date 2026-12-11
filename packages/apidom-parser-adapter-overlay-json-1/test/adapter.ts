@@ -40,6 +40,31 @@ describe('adapter', function () {
     });
   });
 
+  context('given version field outside of the root object', function () {
+    const nested = '{"overlay": "2.0.0", "x": {"overlay": "1.0.0"}}';
+    const wrapped = '[{"overlay": "1.0.0"}]';
+
+    specify('should not detect', async function () {
+      assert.isFalse(await adapter.detect(nested));
+      assert.isFalse(await adapter.detect(wrapped));
+    });
+
+    specify('should not detect in strict mode', async function () {
+      assert.isFalse(await adapter.detect(nested, { strict: true }));
+      assert.isFalse(await adapter.detect(wrapped, { strict: true }));
+    });
+  });
+
+  context('given strict mode', function () {
+    specify('should detect proper media type', async function () {
+      assert.isTrue(await adapter.detect('{"overlay": "1.0.0"}', { strict: true }));
+    });
+
+    specify('should not detect invalid JSON', async function () {
+      assert.isFalse(await adapter.detect('{"overlay": "1.0.0"', { strict: true }));
+    });
+  });
+
   context('given definition in YAML 1.2 format', function () {
     specify('should detect proper media type', async function () {
       assert.isFalse(await adapter.detect(yamlSpec));

@@ -22,7 +22,12 @@ export const detectionRegExp = /"openapi"\s*:\s*"(?<version_json>3\.1\.(?:[1-9]\
 export const detect: typeof detectJSON = async (
   source: string,
   options: ParseDetectOptions = {},
-): Promise<boolean> => detectionRegExp.test(source) && (await detectJSON(source, options));
+): Promise<boolean> =>
+  detectionRegExp.test(source) &&
+  (await detectJSON(source, {
+    ...options,
+    rootField: { key: 'openapi', pattern: detectionRegExp },
+  }));
 
 /**
  * @public

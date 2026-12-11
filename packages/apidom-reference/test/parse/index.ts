@@ -188,6 +188,24 @@ describe('parse', function () {
     });
   });
 
+  context('given a version field nested below the root object', function () {
+    // an example holds "openapi": "3.0.0", which must not make this OpenAPI 3.1 document a 3.0 one
+    const uri = path.join(__dirname, 'fixtures', 'openapi-3-1-with-nested-3-0-field.json');
+
+    specify('should detect the file by the version field of its root object', async function () {
+      const parseResult = await parse(uri, defaultOptions);
+
+      assert.strictEqual(parseResult.api?.element, 'openApi3_1');
+    });
+
+    specify('should detect the file given a JSON media type', async function () {
+      const options = mergeOptions(defaultOptions, { parse: { mediaType: 'application/json' } });
+      const parseResult = await parse(uri, options);
+
+      assert.strictEqual(parseResult.api?.element, 'openApi3_1');
+    });
+  });
+
   context('given a JSON media type', function () {
     // the JSON parser lists it, but the configured order puts the OpenAPI parsers first
     const uri = path.join(__dirname, 'fixtures', 'sample-openapi-3-1-api.json');
