@@ -48,10 +48,14 @@ export const resolveSpecification = <T extends ResolvedSpecification = ResolvedS
         const resolved = path(pointer.split('/'), root);
         // merge extra properties (e.g. alias) from the $ref object into the resolved value
         const { $ref: _, ...rest } = val as Record<string, unknown>;
-        if (Object.keys(rest).length > 0 && isPlainObject(resolved)) {
+        if (Object.keys(rest).length === 0) {
+          return resolved;
+        }
+        if (isPlainObject(resolved)) {
           return { ...(resolved as Record<string, unknown>), ...rest };
         }
-        return resolved;
+        // a visitor can't carry them: it's referenced as $visitor instead
+        return { $visitor: resolved, ...rest };
       }
       if (isPlainObject(val)) {
         return traverse(val as Record<string, unknown>, root, newPath);
