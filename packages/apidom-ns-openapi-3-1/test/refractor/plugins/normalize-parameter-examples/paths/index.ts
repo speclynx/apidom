@@ -50,6 +50,62 @@ describe('refractor', function () {
         });
       });
 
+      context('given Parameter Object examples define dataValue field', function () {
+        specify('should override Schema Object example and examples fields', async function () {
+          const yamlDefinition = dedent`
+            openapi: 3.2.0
+            paths:
+              /:
+                parameters:
+                  - name: param1
+                    in: query
+                    schema:
+                      type: string
+                      example: old
+                      examples: [old]
+                    examples:
+                      example1:
+                        dataValue: new
+          `;
+          const apiDOM = await parse(yamlDefinition);
+          const openApiElement = refractOpenApi3_1(apiDOM.result, {
+            plugins: [refractorPluginNormalizeParameterExamples()],
+          });
+          const value = toValue(openApiElement) as any;
+
+          expect(value.paths['/'].parameters[0].schema.example).to.equal('new');
+          expect(value.paths['/'].parameters[0].schema.examples).to.deep.equal(['new']);
+        });
+      });
+
+      context('given Parameter Object examples define serializedValue field only', function () {
+        specify('should not use serializedValue field', async function () {
+          const yamlDefinition = dedent`
+            openapi: 3.2.0
+            paths:
+              /:
+                parameters:
+                  - name: param1
+                    in: query
+                    schema:
+                      type: string
+                      example: old
+                      examples: [old]
+                    examples:
+                      example1:
+                        serializedValue: new
+          `;
+          const apiDOM = await parse(yamlDefinition);
+          const openApiElement = refractOpenApi3_1(apiDOM.result, {
+            plugins: [refractorPluginNormalizeParameterExamples()],
+          });
+          const value = toValue(openApiElement) as any;
+
+          expect(value.paths['/'].parameters[0].schema.example).to.be.undefined;
+          expect(value.paths['/'].parameters[0].schema.examples).to.deep.equal([null]);
+        });
+      });
+
       context('given Parameter Object defines examples field', function () {
         context('and Schema Object defines examples field', function () {
           specify('should override Schema Object examples field', async function () {

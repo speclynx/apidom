@@ -89,7 +89,7 @@ const plugin =
             ) {
               // @ts-ignore
               const examples = parameterElement.examples.map((example: ExampleElement) => {
-                return cloneDeep.safe(example.value);
+                return cloneDeep.safe(example.value ?? example.dataValue);
               });
 
               if (typeof parameterElement.schema.examples !== 'undefined') {
