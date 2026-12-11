@@ -64,6 +64,38 @@ describe('fixedFields', function () {
     });
   });
 
+  context('given version option', function () {
+    class TestElement extends ObjectElement {
+      static fixedFields = [{ name: 'title' }, { name: 'summary', since: '3.2.0' }];
+    }
+
+    specify('should leave out fields introduced in a later version', function () {
+      const result = fixedFields(TestElement, { version: '3.1.1' });
+
+      assert.deepEqual(result, [{ name: 'title' }]);
+    });
+
+    specify('should include fields introduced in that version', function () {
+      const result = fixedFields(TestElement, { version: '3.2.0' });
+
+      assert.deepEqual(result, [{ name: 'title' }, { name: 'summary', since: '3.2.0' }]);
+    });
+
+    specify('should compare versions numerically', function () {
+      const result = fixedFields(TestElement, { indexed: true, version: '3.10.0' });
+
+      assert.isTrue(Object.hasOwn(result, 'summary'));
+    });
+
+    specify('should compare leading digits of version parts', function () {
+      const preRelease = fixedFields(TestElement, { indexed: true, version: '3.2.0-rc.1' });
+      const build = fixedFields(TestElement, { indexed: true, version: '3.2.0+build' });
+
+      assert.isTrue(Object.hasOwn(preRelease, 'summary'));
+      assert.isTrue(Object.hasOwn(build, 'summary'));
+    });
+  });
+
   context('given Element instance with fixedFields', function () {
     class TestElement extends ObjectElement {
       static fixedFields = [{ name: 'name' }, { name: 'url' }];

@@ -784,3 +784,18 @@ if (Object.hasOwn(fieldsIndex, 'description')) {
   // field exists
 }
 ```
+
+#### version option
+
+A fixed field can declare the version of the specification that introduced it (`since`).
+Use the `version` option to get only the fields an object has in that version:
+
+```js
+import { fixedFields } from '@speclynx/apidom-core';
+import { ResponseElement } from '@speclynx/apidom-ns-openapi-3-1';
+
+Object.hasOwn(fixedFields(ResponseElement, { indexed: true, version: '3.1.2' }), 'summary'); // => false
+Object.hasOwn(fixedFields(ResponseElement, { indexed: true, version: '3.2.0' }), 'summary'); // => true
+```
+
+Versions are compared number by number, so `3.10.0` is greater than `3.2.0`.
