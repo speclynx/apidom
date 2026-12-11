@@ -44,9 +44,9 @@ export const detect = async (
       .find((node) => node.type === 'document')
       ?.namedChildren.find((node) => node.type === 'block_node' || node.type === 'flow_node')
       ?.namedChildren.find((node) => node.type === 'block_mapping' || node.type === 'flow_mapping')
-      ?.namedChildren.findLast(
-        (pair) => stringContent(pair.childForFieldName('key')) === rootField.key,
-      )
+      ?.namedChildren.slice()
+      .reverse()
+      .find((pair) => stringContent(pair.childForFieldName('key')) === rootField.key)
       ?.childForFieldName('value');
     const content = stringContent(value);
 

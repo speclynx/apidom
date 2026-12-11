@@ -34,7 +34,9 @@ export const detect = async (
 
     // the last of duplicate keys wins, as in JSON.parse
     const value = cst.rootNode.firstNamedChild?.namedChildren
-      .findLast((pair) => {
+      .slice()
+      .reverse()
+      .find((pair) => {
         const key = pair.childForFieldName('key');
         return key !== null && JSON.parse(key.text) === rootField.key;
       })
