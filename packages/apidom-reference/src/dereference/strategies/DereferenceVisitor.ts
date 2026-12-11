@@ -193,7 +193,7 @@ abstract class DereferenceVisitor<TContext = unknown> {
   /**
    * Base URI of the current document for resolving relative references.
    */
-  protected readonly baseURI: string;
+  protected baseURI: string;
 
   /**
    * JSON Pointer to the source the visitor traverses within its document, if known.

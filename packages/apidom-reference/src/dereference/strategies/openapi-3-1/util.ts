@@ -10,14 +10,19 @@ import {
   isPrimitiveElement,
   isStringElement,
 } from '@speclynx/apidom-datamodel';
-import { toValue } from '@speclynx/apidom-core';
+import { toValue, fixedFields } from '@speclynx/apidom-core';
+import { ApiDOMStructuredError } from '@speclynx/apidom-error';
 import type { Path } from '@speclynx/apidom-traverse';
 import {
   isBooleanJSONSchemaElement,
   isJSONSchemaElement,
   JSONSchemaElement,
 } from '@speclynx/apidom-ns-json-schema-2020-12';
-import { refractSchema } from '@speclynx/apidom-ns-openapi-3-1';
+import {
+  refractSchema,
+  isOpenApi3_1Element,
+  OpenApi3_1Element,
+} from '@speclynx/apidom-ns-openapi-3-1';
 
 import * as url from '../../../util/url.ts';
 
@@ -137,6 +142,52 @@ export const resolveSchema$idField = (
     return url.resolve(baseURI, url.sanitize(url.stripHash(toValue(schemaElement.$id) as string)));
   } catch {
     return undefined;
+  }
+};
+
+/**
+ * Computes the base URI of an OpenAPI document.
+ *
+ * When the OpenAPI Object of an OpenAPI 3.2 document carries a `$self` field, it
+ * establishes the document's identity and the base URI for resolving relative
+ * references. `$self` may itself be relative, in which case it's resolved against
+ * the retrieval URI. Any fragment is stripped, as `$self` MUST NOT contain one.
+ * Otherwise (`$self` absent, not a field of the document's OpenAPI version, or `element` not
+ * an OpenAPI document), the retrieval URI is the base URI.
+ * Throws when `$self` can't be resolved: it isn't a URI reference, so the document is invalid.
+ *
+ * @public
+ */
+export const resolveOpenAPI$selfField = (retrievalURI: string, element: unknown): string => {
+  if (!isOpenApi3_1Element(element)) {
+    return retrievalURI;
+  }
+
+  const version = toValue(element.openapi);
+  if (!isString(version)) {
+    return retrievalURI;
+  }
+
+  const fields = fixedFields(OpenApi3_1Element, { indexed: true, version });
+  if (!Object.hasOwn(fields, '$self')) {
+    return retrievalURI;
+  }
+
+  const $self = toValue(element.$self);
+  if (!isString($self) || $self === '') {
+    return retrievalURI;
+  }
+
+  try {
+    return url.resolve(retrievalURI, url.sanitize(url.stripHash($self)));
+  } catch (error) {
+    throw new ApiDOMStructuredError(
+      `Invalid $self "${$self}" of "${url.stripHash(retrievalURI)}"`,
+      {
+        cause: error,
+        $self,
+      },
+    );
   }
 };
 

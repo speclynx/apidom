@@ -1,0 +1,12 @@
+{
+  "openapi": "3.2.0",
+  "$self": "urn:example:api",
+  "components": {
+    "schemas": {
+      "X": {
+        "$id": "https://example.com/schemas/x",
+        "$ref": "ext.json#/Bad"
+      }
+    }
+  }
+}

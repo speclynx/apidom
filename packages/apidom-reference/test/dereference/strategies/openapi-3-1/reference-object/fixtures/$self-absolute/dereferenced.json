@@ -1,0 +1,30 @@
+[
+  {
+    "openapi": "3.2.0",
+    "$self": "https://example.com/api/openapi.json",
+    "components": {
+      "parameters": {
+        "Internal": {
+          "name": "tag",
+          "in": "query"
+        },
+        "ByIdentity": {
+          "name": "tag",
+          "in": "query"
+        },
+        "Relative": {
+          "name": "tag",
+          "in": "query"
+        },
+        "External": {
+          "name": "foo",
+          "in": "query"
+        },
+        "Tag": {
+          "name": "tag",
+          "in": "query"
+        }
+      }
+    }
+  }
+]

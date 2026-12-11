@@ -2,7 +2,7 @@ import path from 'node:path';
 import { assert } from 'chai';
 import { ParseResultElement, Element } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
-import { isParameterElement, mediaTypes } from '@speclynx/apidom-ns-openapi-3-1';
+import { isParameterElement, mediaTypes, refract } from '@speclynx/apidom-ns-openapi-3-1';
 import { evaluate } from '@speclynx/apidom-json-pointer';
 import { fileURLToPath } from 'node:url';
 
@@ -199,6 +199,76 @@ describe('dereference', function () {
           });
         });
 
+        context('given single Reference Object to Response Object', function () {
+          const parseOptions = { mediaType: mediaTypes.latest('json') };
+          const pointer = '/paths/~1a/get/responses/200';
+
+          const dereferenceSingle = async (fixture: string) => {
+            const uri = path.join(rootFixturePath, fixture, 'root.json');
+            const parseResult = await parse(uri, { parse: parseOptions });
+            return dereferenceApiDOM(evaluate<Element>(parseResult.api!, pointer), {
+              parse: parseOptions,
+              resolve: { baseURI: `${uri}#${pointer}` },
+            });
+          };
+
+          specify('should not override summary in OpenAPI 3.1 document', async function () {
+            const actual = await dereferenceSingle('response-summary-3-1');
+
+            assert.deepEqual(toValue(actual), { description: 'ok' });
+          });
+
+          specify('should override summary in OpenAPI 3.2 document', async function () {
+            const actual = await dereferenceSingle('response-summary-3-2');
+
+            assert.deepEqual(toValue(actual), { description: 'ok', summary: 'ref summary' });
+          });
+
+          context('given its document cannot be read', function () {
+            // Reference Object to an external Response, outside of any readable document
+            const dereferenceDetached = (mediaType: string) => {
+              const element = refract(
+                { $ref: '../response-summary-external/ext.json#/Target', summary: 'ref summary' },
+                { element: 'reference' },
+              );
+              element.meta.set('referenced-element', 'response');
+              return dereferenceApiDOM(element, {
+                parse: { mediaType },
+                resolve: { baseURI: path.join(rootFixturePath, 'missing', 'root.json#/x') },
+              });
+            };
+
+            specify('should not override summary in OpenAPI 3.1 media type', async function () {
+              const actual = await dereferenceDetached(mediaTypes.findBy('3.1.1', 'json'));
+
+              assert.deepEqual(toValue(actual), { description: 'ok' });
+            });
+
+            specify('should override summary in OpenAPI 3.2 media type', async function () {
+              const actual = await dereferenceDetached(mediaTypes.findBy('3.2.1', 'json'));
+
+              assert.deepEqual(toValue(actual), { description: 'ok', summary: 'ref summary' });
+            });
+          });
+        });
+
+        context('given OpenAPI document with non-string openapi field', function () {
+          specify('should take the version from the media type', async function () {
+            const rootFilePath = path.join(
+              rootFixturePath,
+              'response-summary-numeric',
+              'root.json',
+            );
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.findBy('3.1.1', 'json') },
+            });
+
+            assert.deepEqual(toValue(evaluate(actual, '/0/paths/~1a/get/responses/200')), {
+              description: 'ok',
+            });
+          });
+        });
+
         context('given external Reference Object to Response Object with summary', function () {
           const fixturePath = path.join(rootFixturePath, 'response-summary-external');
 
@@ -227,6 +297,379 @@ describe('dereference', function () {
               });
             },
           );
+        });
+
+        context('given OpenAPI 3.2 document with relative $self', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-base-uri');
+
+          specify('should resolve relative $ref against $self', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+
+          specify('should annotate transcluded element with retrieval URI', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const dereferenced = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const fragment = evaluate<Element>(dereferenced, '/0/components/parameters/external');
+
+            assert.strictEqual(toValue(fragment.meta.get('ref-origin')), rootFilePath);
+          });
+        });
+
+        context('given OpenAPI 3.1 document with $self', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-3-1-ignored');
+
+          specify('should ignore $self', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+        });
+
+        context('given $self and $ref containing the retrieval URI of the document', function () {
+          const rootFilePath = path.join(rootFixturePath, '$self-retrieval-uri', 'root.json');
+
+          specify('should treat the reference as internal', async function () {
+            const parseOptions = { mediaType: mediaTypes.latest('json') };
+            const internalOnly = await dereference(rootFilePath, {
+              parse: parseOptions,
+              resolve: { external: false },
+            });
+            const externalOnly = await dereference(rootFilePath, {
+              parse: parseOptions,
+              resolve: { internal: false },
+            });
+            const tag = { name: 'tag', in: 'query' };
+
+            assert.deepEqual(
+              toValue(evaluate(internalOnly, '/0/components/parameters/ByFileName')),
+              tag,
+            );
+            assert.deepEqual(
+              toValue(evaluate(internalOnly, '/0/components/parameters/BySelf')),
+              tag,
+            );
+            assert.deepEqual(
+              toValue(evaluate(externalOnly, '/0/components/parameters/ByFileName')),
+              { $ref: './root.json#/components/parameters/Tag' },
+            );
+            assert.deepEqual(toValue(evaluate(externalOnly, '/0/components/parameters/BySelf')), {
+              $ref: './canonical.json#/components/parameters/Tag',
+            });
+          });
+        });
+
+        context('given external documents sharing the same $self', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-shared');
+
+          specify(
+            'should dereference internal references within their own document',
+            async function () {
+              const actual = await dereference(path.join(fixturePath, 'root.json'), {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+              assert.deepEqual(toValue(actual), expected);
+            },
+          );
+        });
+
+        context('given OpenAPI 3.2 document with absolute $self', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-absolute');
+          const uri = path.join(fixturePath, 'root.json');
+          const parseOptions = { mediaType: mediaTypes.latest('json') };
+
+          // the external document is provided under the URI it resolves to against $self
+          const toForeignReference = async () =>
+            new Reference({
+              uri: 'https://example.com/api/shared/foo.json',
+              value: await parse(path.join(fixturePath, 'foo.json'), {
+                parse: { mediaType: 'application/json' },
+              }),
+            });
+
+          specify('should resolve $ref against $self', async function () {
+            const refSet = new ReferenceSet();
+            refSet
+              .add(new Reference({ uri, value: await parse(uri, { parse: parseOptions }) }))
+              .add(await toForeignReference());
+            const actual = await dereference(uri, {
+              parse: parseOptions,
+              dereference: { refSet },
+              resolve: { resolvers: [] },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+
+          specify('should dereference a single element given its document', async function () {
+            const parseResult = await parse(uri, { parse: parseOptions });
+            const [{ components }] = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            for (const name of ['Internal', 'ByIdentity', 'Relative', 'External']) {
+              const pointer = `/components/parameters/${name}`;
+              const element = evaluate<Element>(parseResult.api!, pointer);
+              const refSet = new ReferenceSet();
+              // the single element is added first to create rootRef
+              refSet
+                .add(
+                  new Reference({
+                    uri: `${uri}#${pointer}`,
+                    value: new ParseResultElement([element]),
+                  }),
+                )
+                .add(new Reference({ uri, value: parseResult }))
+                .add(await toForeignReference());
+              const actual = await dereferenceApiDOM(element, {
+                parse: parseOptions,
+                resolve: { baseURI: `${uri}#${pointer}`, resolvers: [] },
+                dereference: { refSet },
+              });
+
+              assert.deepEqual(toValue(actual), components.parameters[name]);
+            }
+          });
+
+          specify(
+            'should not read anything for a single element given its document',
+            async function () {
+              const parseResult = await parse(uri, { parse: parseOptions });
+              const pointer = '/components/parameters/Internal';
+              const element = evaluate<Element>(parseResult.api!, pointer);
+              const refSet = new ReferenceSet();
+              refSet
+                .add(
+                  new Reference({
+                    uri: `${uri}#${pointer}`,
+                    value: new ParseResultElement([element]),
+                  }),
+                )
+                .add(new Reference({ uri, value: parseResult }));
+              const reads: string[] = [];
+              const recordingResolver = {
+                name: 'recording',
+                canRead: () => true,
+                read: async (file: { uri: string }) => {
+                  reads.push(file.uri);
+                  throw new Error('not readable');
+                },
+              };
+              await dereferenceApiDOM(element, {
+                parse: parseOptions,
+                resolve: { baseURI: `${uri}#${pointer}`, resolvers: [recordingResolver as any] },
+                dereference: { refSet },
+              });
+
+              assert.deepEqual(reads, []);
+            },
+          );
+        });
+
+        context('given OpenAPI 3.2 document with invalid $self', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-unresolvable');
+          const parseOptions = { mediaType: mediaTypes.latest('json') };
+          const $selfs = ['http://', '%', 'http://[bad'];
+
+          // the document with the given $self is provided as already parsed
+          const toReferenceSet = async ($self: string, entry?: string) => {
+            const uri = path.join(fixturePath, 'root.json');
+            const parseResult = await parse(uri, { parse: parseOptions });
+            (parseResult.api as any).set('$self', $self);
+            const refSet = new ReferenceSet();
+            if (entry !== undefined) {
+              refSet.add(
+                new Reference({ uri: entry, value: await parse(entry, { parse: parseOptions }) }),
+              );
+            }
+            return refSet.add(new Reference({ uri, value: parseResult }));
+          };
+
+          specify('should fail single element of a document with invalid $self', async function () {
+            const uri = path.join(fixturePath, 'root.json');
+            const pointer = '/components/parameters/Internal';
+            const parseResult = await parse(uri, { parse: parseOptions });
+            try {
+              await dereferenceApiDOM(evaluate<Element>(parseResult.api!, pointer), {
+                parse: parseOptions,
+                resolve: { baseURI: `${uri}#${pointer}` },
+              });
+              assert.fail('should throw DereferenceError');
+            } catch (error: any) {
+              assert.instanceOf(error, DereferenceError);
+              assert.strictEqual(
+                (error.cause as Error).message,
+                `Invalid $self "http://[bad" of "${uri}"`,
+              );
+            }
+          });
+
+          $selfs.forEach(($self) => {
+            specify(`should fail with invalid $self "${$self}"`, async function () {
+              const uri = path.join(fixturePath, 'root.json');
+              try {
+                await dereference(uri, {
+                  parse: parseOptions,
+                  dereference: { refSet: await toReferenceSet($self), continueOnError: true },
+                });
+                assert.fail('should throw DereferenceError');
+              } catch (error: any) {
+                assert.instanceOf(error, DereferenceError);
+                assert.strictEqual(
+                  (error.cause as Error).message,
+                  `Invalid $self "${$self}" of "${uri}"`,
+                );
+              }
+            });
+
+            specify(
+              `should report reference to a document with invalid $self "${$self}"`,
+              async function () {
+                const uri = path.join(fixturePath, 'root.json');
+                const entry = path.join(fixturePath, 'entry.json');
+                const errors: UnresolvableReferenceError[] = [];
+                const actual = await dereference(entry, {
+                  parse: parseOptions,
+                  dereference: {
+                    refSet: await toReferenceSet($self, entry),
+                    continueOnError: (error: UnresolvableReferenceError) => errors.push(error),
+                  },
+                });
+
+                assert.deepEqual(
+                  errors.map((error: any) => [error.refFieldValue, error.cause.message]),
+                  [
+                    [
+                      './root.json#/components/parameters/Tag',
+                      `Invalid $self "${$self}" of "${uri}"`,
+                    ],
+                  ],
+                );
+                assert.deepEqual(toValue((actual.api as any).components.parameters), {
+                  Referenced: { $ref: './root.json#/components/parameters/Tag' },
+                  External: { name: 'external', in: 'query' },
+                });
+              },
+            );
+          });
+        });
+
+        context('given OpenAPI 3.2 document with opaque $self', function () {
+          const rootFilePath = path.join(rootFixturePath, '$self-opaque', 'root.json');
+
+          specify(
+            'should report relative $ref that cannot be resolved against $self',
+            async function () {
+              const errors: UnresolvableReferenceError[] = [];
+              const actual = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                dereference: {
+                  continueOnError: (error: UnresolvableReferenceError) => errors.push(error),
+                },
+              });
+
+              assert.deepEqual(
+                errors.map((error: any) => error.refFieldValue),
+                ['./ex.json#/parameters/external'],
+              );
+              assert.deepEqual(toValue((actual.api as any).components.parameters), {
+                Internal: { name: 'tag', in: 'query' },
+                ByIdentity: { name: 'tag', in: 'query' },
+                Relative: { $ref: './ex.json#/parameters/external' },
+                Tag: { name: 'tag', in: 'query' },
+              });
+            },
+          );
+        });
+
+        context(
+          'given single element of OpenAPI 3.2 document not in the reference set',
+          function () {
+            const parseOptions = { mediaType: mediaTypes.latest('json') };
+            const pointer = '/paths/~1p';
+
+            specify('should resolve references by $self to the document', async function () {
+              const uri = path.join(rootFixturePath, '$self-single-element', 'root.json');
+              const parseResult = await parse(uri, { parse: parseOptions });
+              const actual = await dereferenceApiDOM(evaluate<Element>(parseResult.api!, pointer), {
+                parse: parseOptions,
+                resolve: { baseURI: `${uri}#${pointer}` },
+              });
+
+              assert.deepEqual(toValue(actual), {
+                parameters: [
+                  { name: 'tag', in: 'query' },
+                  { name: 'x', in: 'query', schema: { type: 'string' } },
+                ],
+              });
+            });
+
+            specify('should resolve all its references against $self', async function () {
+              const uri = path.join(rootFixturePath, '$self-single-element-base', 'root.json');
+              const parseResult = await parse(uri, { parse: parseOptions });
+              const actual = await dereferenceApiDOM(evaluate<Element>(parseResult.api!, pointer), {
+                parse: parseOptions,
+                resolve: { baseURI: `${uri}#${pointer}` },
+              });
+
+              assert.deepEqual(toValue(actual), {
+                parameters: [
+                  { name: 'transitive-self', in: 'query' },
+                  { name: 'direct-self', in: 'query' },
+                  { name: 'x', in: 'query', schema: { type: 'string', title: 'self' } },
+                ],
+              });
+            });
+
+            specify(
+              'should resolve its references against the retrieval URI when the document cannot be loaded',
+              async function () {
+                const uri = path.join(rootFixturePath, '$self-single-element-base', 'missing.json');
+                const parseResult = await parse(
+                  path.join(rootFixturePath, '$self-single-element-base', 'root.json'),
+                  { parse: parseOptions },
+                );
+                const actual = await dereferenceApiDOM(
+                  evaluate<Element>(parseResult.api!, `${pointer}/parameters/1`),
+                  { parse: parseOptions, resolve: { baseURI: `${uri}#${pointer}/parameters/1` } },
+                );
+
+                assert.deepEqual(toValue(actual), { name: 'direct-retrieval', in: 'query' });
+              },
+            );
+          },
+        );
+
+        context('given OpenAPI 3.2 document with $self and maxDepth of resolution', function () {
+          const rootFilePath = path.join(rootFixturePath, '$self-max-depth', 'root.json');
+
+          specify('should throw error for its internal references', async function () {
+            try {
+              await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                resolve: { maxDepth: 1 },
+              });
+              assert.fail('should throw MaximumResolveDepthError');
+            } catch (error: any) {
+              assert.instanceOf(error, UnresolvableReferenceError);
+              assert.instanceOf(error.cause, MaximumResolveDepthError);
+              // @ts-ignore
+              assert.strictEqual(error.refFieldValue, '#/components/parameters/Q');
+              assert.match(error.cause.message, /fixtures\/\$self-max-depth\/ex.json"$/);
+            }
+          });
         });
 
         context('given Reference Objects with internal cycles', function () {
@@ -571,6 +1014,32 @@ describe('dereference', function () {
               errors.map((error: any) => [error.location, error.trace[0].location]),
               [['/components/responses/r/headers/h', '/paths/~1p/get/responses/200']],
             );
+          });
+        });
+
+        context('given Reference Object with malformed URI', function () {
+          const rootFilePath = path.join(rootFixturePath, 'malformed-uri', 'root.json');
+
+          specify('should throw error', async function () {
+            try {
+              await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              assert.fail('should throw UnresolvableReferenceError');
+            } catch (e) {
+              assert.instanceOf(e, UnresolvableReferenceError);
+            }
+          });
+
+          specify('should report error to continueOnError callback', async function () {
+            const errors: Error[] = [];
+            await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+              dereference: { continueOnError: (error: Error) => errors.push(error) },
+            });
+
+            assert.lengthOf(errors, 1);
+            assert.instanceOf(errors[0], UnresolvableReferenceError);
           });
         });
 

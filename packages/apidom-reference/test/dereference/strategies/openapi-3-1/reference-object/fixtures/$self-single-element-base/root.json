@@ -1,0 +1,30 @@
+{
+  "openapi": "3.2.0",
+  "$self": "./real/root.json",
+  "paths": {
+    "/p": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Tag"
+        },
+        {
+          "$ref": "./direct.json#/P"
+        },
+        {
+          "name": "x",
+          "in": "query",
+          "schema": {
+            "$ref": "./schema.json#/S"
+          }
+        }
+      ]
+    }
+  },
+  "components": {
+    "parameters": {
+      "Tag": {
+        "$ref": "./transitive.json#/P"
+      }
+    }
+  }
+}

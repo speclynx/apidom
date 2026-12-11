@@ -1,0 +1,15 @@
+{
+  "openapi": "3.2.0",
+  "$self": "./canonical.json",
+  "components": {
+    "parameters": {
+      "P": {
+        "$ref": "#/components/parameters/Q"
+      },
+      "Q": {
+        "name": "q",
+        "in": "query"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "openapi": "3.2.0",
+    "$self": "./nested/root.json",
+    "paths": {
+      "/path1": {
+        "summary": "path item summary",
+        "get": {}
+      }
+    }
+  }
+]

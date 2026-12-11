@@ -1,0 +1,18 @@
+{
+  "openapi": "3.2.0",
+  "$self": "./canonical.json",
+  "components": {
+    "parameters": {
+      "Tag": {
+        "name": "tag",
+        "in": "query"
+      },
+      "ByFileName": {
+        "$ref": "./root.json#/components/parameters/Tag"
+      },
+      "BySelf": {
+        "$ref": "./canonical.json#/components/parameters/Tag"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "P": {
+    "name": "direct-self",
+    "in": "query"
+  }
+}

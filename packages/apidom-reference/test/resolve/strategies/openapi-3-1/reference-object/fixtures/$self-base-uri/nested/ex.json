@@ -1,0 +1,8 @@
+{
+  "parameters": {
+    "external": {
+      "name": "external",
+      "in": "query"
+    }
+  }
+}

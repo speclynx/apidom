@@ -1806,6 +1806,8 @@ Supported media types:
 ##### [openapi-3-1](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/resolve/strategies/openapi-3-1)
 
 External resolution strategy for understanding and resolving external dependencies of [OpenAPI 3.2.x](https://spec.openapis.org/oas/v3.2.1.html) and [OpenAPI 3.1.x](https://spec.openapis.org/oas/v3.1.2.html) definitions.
+It resolves references as the `openapi-3-1` dereference strategy does: in OpenAPI 3.2.x documents,
+relative references resolve against the OpenAPI Object's `$self` field when present.
 
 Supported media types:
 
@@ -2180,6 +2182,8 @@ Relative references (JSON Schema `$ref` keywords and Source Description URLs) ar
 base URI. Per Arazzo 1.1.0, the base URI is the Arazzo Object's `$self` field when present (itself resolved
 against the retrieval URI when relative), otherwise the retrieval URI. A reference whose URI matches the `$self`
 of an already loaded Arazzo document resolves to that document by identity, without fetching it again.
+A loaded document is trusted to identify itself through `$self`, so descriptions that include documents from
+untrusted sources can have references to other URIs redirected to those documents.
 
 With `dereference.immutable` (the default) the dereferenced documents aren't edited: the result is a new tree.
 With `dereference.immutable: false` the documents are dereferenced in place and the dereferenced
@@ -2548,6 +2552,11 @@ Supported media types:
 ##### [openapi-3-1](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/dereference/strategies/openapi-3-1)
 
 Dereference strategy for dereferencing [OpenAPI 3.2.x](https://spec.openapis.org/oas/v3.2.1.html) and [OpenAPI 3.1.x](https://spec.openapis.org/oas/v3.1.2.html) definitions.
+
+Relative references are resolved against the document's base URI: in OpenAPI 3.2.x, the OpenAPI Object's `$self`
+field when present, otherwise the retrieval URI. A reference matching the `$self` of a loaded document resolves to
+that document without fetching it, so an untrusted document can redirect references to itself. A `$self` that can't
+be resolved makes the document invalid.
 
 Keywords next to a `$ref` apply along with the referenced schema: `{ "$ref": "...", "required": ["id"] }` dereferences
 to `{ "required": ["id"], "allOf": [<referenced schema>] }`. When they're only annotations (e.g. `description`,

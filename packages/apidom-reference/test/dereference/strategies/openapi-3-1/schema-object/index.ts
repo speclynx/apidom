@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { dereference, parse, Reference, ReferenceSet, resolve } from '../../../../../src/index.ts';
 import File from '../../../../../src/File.ts';
+import JSONParser from '../../../../../src/parse/parsers/json/index.ts';
 import FileResolver from '../../../../../src/resolve/resolvers/file/index-node.ts';
 import UnresolvableReferenceError from '../../../../../src/errors/UnresolvableReferenceError.ts';
 import MaximumDereferenceDepthError from '../../../../../src/errors/MaximumDereferenceDepthError.ts';
@@ -720,6 +721,147 @@ describe('dereference', function () {
             });
           },
         );
+
+        context('given OpenAPI 3.2 documents identified by $self', function () {
+          // documents are provided with their retrieval URIs: nothing is fetched
+          const dereferenceProvided = async (
+            fixture: string,
+            rootURI: string,
+            sharedURI: string,
+          ) => {
+            const parseOptions = { mediaType: mediaTypes.latest('json') };
+            const refSet = new ReferenceSet();
+            for (const [uri, file] of [
+              [rootURI, 'openapi.json'],
+              [sharedURI, 'foo.json'],
+            ]) {
+              const parseResult = await parse(path.join(rootFixturePath, fixture, file), {
+                parse: parseOptions,
+              });
+              refSet.add(new Reference({ uri, value: parseResult }));
+            }
+            const dereferenced = await dereference(rootURI, {
+              parse: parseOptions,
+              resolve: { resolvers: [] },
+              dereference: { refSet },
+            });
+            return toValue(evaluate(dereferenced, '/0/paths/~1foo/get/requestBody'));
+          };
+
+          specify('should resolve references against absolute $self', async function () {
+            const actual = await dereferenceProvided(
+              '$self-identity',
+              'file:///home/someone/src/api/openapi.json',
+              'https://git.example.com/shared/blob/main/shared/foo.json',
+            );
+
+            assert.deepEqual(actual, {
+              content: {
+                'application/json': {
+                  schema: {
+                    $id: 'https://example.com/api/schemas/foo',
+                    properties: {
+                      bar: { $id: 'https://example.com/api/schemas/bar', type: 'string' },
+                    },
+                  },
+                },
+              },
+            });
+          });
+
+          specify('should resolve relative $self and $id', async function () {
+            const actual = await dereferenceProvided(
+              '$self-$id',
+              'https://staging.example.com/upload/openapi.json',
+              'https://staging.example.com/upload/foo.json',
+            );
+
+            assert.deepEqual(actual, {
+              content: {
+                'application/json': {
+                  schema: {
+                    $id: '/api/schemas/foo',
+                    properties: { bar: { $id: '/api/schemas/bar', type: 'string' } },
+                  },
+                },
+              },
+            });
+          });
+
+          specify(
+            'should report failure behind $ref resolved against $id with opaque $self',
+            async function () {
+              const parseOptions = { mediaType: mediaTypes.latest('json') };
+              const rootURI = 'https://example.com/api/openapi.json';
+              const refSet = new ReferenceSet();
+              for (const [uri, file] of [
+                [rootURI, 'openapi.json'],
+                ['https://example.com/schemas/ext.json', 'ext.json'],
+              ]) {
+                const parseResult = await parse(path.join(rootFixturePath, '$self-opaque', file), {
+                  parse: parseOptions,
+                });
+                refSet.add(new Reference({ uri, value: parseResult }));
+              }
+              const errors: UnresolvableReferenceError[] = [];
+              await dereference(rootURI, {
+                parse: parseOptions,
+                resolve: { resolvers: [] },
+                dereference: {
+                  refSet,
+                  continueOnError: (error: UnresolvableReferenceError) => errors.push(error),
+                },
+              });
+
+              assert.deepEqual(
+                errors.map((error: any) => [
+                  error.refFieldValue,
+                  error.trace.map((hop: any) => hop.refFieldValue),
+                ]),
+                [['#/Missing', ['ext.json#/Bad']]],
+              );
+            },
+          );
+
+          specify(
+            'should report the location of failure behind internal $ref in generic document with $self',
+            async function () {
+              const rootURI = 'https://example.com/api/root.json';
+              const refSet = new ReferenceSet();
+              refSet.add(
+                new Reference({
+                  uri: rootURI,
+                  value: await parse(path.join(rootFixturePath, '$self-location', 'root.json'), {
+                    parse: { mediaType: mediaTypes.latest('json') },
+                  }),
+                }),
+              );
+              // parsed generically: the document isn't refracted to OpenAPI
+              const exURI = 'https://example.com/api/ex.json';
+              const exData = loadFile(path.join(rootFixturePath, '$self-location', 'ex.json'));
+              refSet.add(
+                new Reference({
+                  uri: exURI,
+                  value: await new JSONParser().parse(new File({ uri: exURI, data: exData })),
+                }),
+              );
+              const errors: UnresolvableReferenceError[] = [];
+              await dereference(rootURI, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                resolve: { resolvers: [] },
+                dereference: {
+                  refSet,
+                  continueOnError: (error: UnresolvableReferenceError) => errors.push(error),
+                },
+              });
+
+              assert.deepEqual(
+                errors.map((error: any) => error.location),
+                ['/components/schemas/T/properties/x'],
+              );
+            },
+          );
+        });
 
         context('given Schema Objects with $id keyword pointing to external files', function () {
           const fixturePath = path.join(rootFixturePath, '$id-uri-external');

@@ -1,0 +1,13 @@
+{
+  "openapi": "3.2.0",
+  "components": {
+    "parameters": {
+      "First": {
+        "$ref": "./first.json#/components/parameters/Internal"
+      },
+      "Second": {
+        "$ref": "./second.json#/components/parameters/Internal"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "openapi": "3.2.0",
+  "$self": "http://[bad",
+  "components": {
+    "parameters": {
+      "Internal": {
+        "$ref": "#/components/parameters/Tag"
+      },
+      "External": {
+        "$ref": "./ex.json#/parameters/external"
+      },
+      "Tag": {
+        "name": "tag",
+        "in": "query"
+      }
+    }
+  }
+}

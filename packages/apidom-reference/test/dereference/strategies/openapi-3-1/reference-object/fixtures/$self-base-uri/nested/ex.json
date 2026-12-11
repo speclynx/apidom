@@ -1,0 +1,7 @@
+{
+  "parameters": {
+    "external": {
+      "$ref": "./root.json#/components/parameters/internal"
+    }
+  }
+}
