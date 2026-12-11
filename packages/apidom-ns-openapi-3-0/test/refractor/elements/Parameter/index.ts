@@ -1,7 +1,7 @@
-import { expect } from 'chai';
-import { sexprs } from '@speclynx/apidom-core';
+import { assert, expect } from 'chai';
+import { fixedFields, sexprs } from '@speclynx/apidom-core';
 
-import { refractParameter } from '../../../../src/index.ts';
+import { refractParameter, ParameterElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -29,6 +29,12 @@ describe('refractor', function () {
         });
 
         expect(sexprs(parameterElement)).toMatchSnapshot();
+      });
+
+      specify('should expose style fixed field with alias', function () {
+        const { style } = fixedFields(ParameterElement, { indexed: true });
+
+        assert.strictEqual(style.alias, 'styleField');
       });
     });
   });
