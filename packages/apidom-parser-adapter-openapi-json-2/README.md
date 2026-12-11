@@ -24,10 +24,15 @@ Defines list of media types that this parser adapter recognizes.
 
 ```js
 [
+  'application/openapi;version=2.0',
   'application/vnd.oai.openapi;version=2.0',
+  'application/openapi+json;version=2.0',
   'application/vnd.oai.openapi+json;version=2.0',
 ]
 ```
+
+The `application/vnd.oai.openapi` media types are deprecated aliases of the `application/openapi` ones.
+`mediaTypes.findBy()` and `mediaTypes.latest()` keep returning the aliases.
 
 ### detect
 

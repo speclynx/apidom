@@ -34,6 +34,10 @@ export class OpenAPIMediaTypes extends MediaTypes<string> {
  * @public
  */
 const mediaTypes = new OpenAPIMediaTypes(
+  'application/openapi;version=2.0',
+  'application/openapi+json;version=2.0',
+  'application/openapi+yaml;version=2.0',
+  // deprecated aliases; they come last, as latest() returns the last media type of a format
   'application/vnd.oai.openapi;version=2.0',
   'application/vnd.oai.openapi+json;version=2.0',
   'application/vnd.oai.openapi+yaml;version=2.0',

@@ -249,6 +249,23 @@ describe('parse', function () {
     });
   });
 
+  context('given the official OpenAPI 2.0 media type', function () {
+    // the file is an OpenAPI 3.1 document, so only the media type can select the OpenAPI 2.0 parser
+    const uri = path.join(__dirname, 'fixtures', 'sample-openapi-3-1-api.json');
+
+    [
+      'application/openapi+json; version=2.0',
+      'application/vnd.oai.openapi+json;version=2.0',
+    ].forEach((mediaType) => {
+      specify(`should parse ${mediaType} with the OpenAPI 2.0 parser`, async function () {
+        const options = mergeOptions(defaultOptions, { parse: { mediaType } });
+        const parseResult = await parse(uri, options);
+
+        assert.strictEqual(parseResult.api?.element, 'swagger');
+      });
+    });
+  });
+
   context('given a JSON media type', function () {
     // the JSON parser lists it, but the configured order puts the OpenAPI parsers first
     const uri = path.join(__dirname, 'fixtures', 'sample-openapi-3-1-api.json');

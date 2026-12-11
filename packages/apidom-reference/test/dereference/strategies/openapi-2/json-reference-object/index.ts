@@ -39,6 +39,21 @@ describe('dereference', function () {
           },
         );
 
+        context('given the official OpenAPI 2.0 media type', function () {
+          specify('should dereference', async function () {
+            const rootFilePath = path.join(entryFixturePath, 'cycle-alias', 'root.json');
+            const dereferenced = await dereference(rootFilePath, {
+              parse: { mediaType: 'application/openapi+json; version=2.0' },
+            });
+            const next = '/0/definitions/Node/properties/next';
+
+            assert.strictEqual(
+              evaluate(dereferenced, next),
+              evaluate(dereferenced, `${next}/properties/next`),
+            );
+          });
+        });
+
         context('given JSONReference Objects pointing internally and externally', function () {
           const fixturePath = path.join(entryFixturePath, 'internal-external');
 
