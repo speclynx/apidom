@@ -29,4 +29,13 @@ describe('given adapter is used in parser', function () {
       assert.strictEqual(mediaType, 'application/openapi+yaml;version=3.1.2');
     });
   });
+
+  context('given version field in JSON form preceding the root one', function () {
+    specify('should find media type by the root version field', async function () {
+      const source = 'info:\n  description: |\n    "openapi": "3.1.0"\nopenapi: 3.1.1\n';
+      const mediaType = await parser.findMediaType(source);
+
+      assert.strictEqual(mediaType, 'application/openapi+yaml;version=3.1.1');
+    });
+  });
 });
