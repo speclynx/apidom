@@ -269,6 +269,35 @@ exports[`given empty value instead for OAuthFlows.deviceAuthorization should rep
                     (OAuthFlowElement)))))))))))
 `;
 
+exports[`given empty value instead for OpenAPI.components.mediaTypes should replace empty value with semantic element 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement)))))
+`;
+
+exports[`given empty value instead for OpenAPI.components.mediaTypes.* should replace empty value with semantic element 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement
+          (MemberElement
+            (StringElement)
+            (MediaTypeElement)))))))
+`;
+
 exports[`given empty value instead for OpenAPI.components.schemas should replace empty value with semantic element 1`] = `
 (OpenApi3_1Element
   (MemberElement

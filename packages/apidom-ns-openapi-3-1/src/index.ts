@@ -127,6 +127,10 @@ export type {
   ComponentsResponsesVisitorOptions,
 } from '@speclynx/apidom-ns-openapi-3-0';
 export type {
+  default as ComponentsMediaTypesVisitor,
+  MediaTypesVisitorOptions as ComponentsMediaTypesVisitorOptions,
+} from './refractor/visitors/open-api-3-1/components/MediaTypesVisitor.ts';
+export type {
   default as ComponentsPathItemsVisitor,
   PathItemsVisitorOptions as ComponentsPathItemsVisitorOptions,
 } from './refractor/visitors/open-api-3-1/components/PathItemsVisitor.ts';
@@ -184,9 +188,9 @@ export type {
   BaseExternalDocumentationVisitor,
 } from './refractor/visitors/open-api-3-1/external-documentation/index.ts';
 export type {
-  HeaderContentVisitor,
-  HeaderContentVisitorOptions,
-} from '@speclynx/apidom-ns-openapi-3-0';
+  default as HeaderContentVisitor,
+  ContentVisitorOptions as HeaderContentVisitorOptions,
+} from './refractor/visitors/open-api-3-1/header/ContentVisitor.ts';
 export type {
   HeaderExamplesVisitor,
   HeaderExamplesVisitorOptions,
@@ -296,9 +300,9 @@ export type {
   OperationTagsVisitorOptions,
 } from '@speclynx/apidom-ns-openapi-3-0';
 export type {
-  ParameterContentVisitor,
-  ParameterContentVisitorOptions,
-} from '@speclynx/apidom-ns-openapi-3-0';
+  default as ParameterContentVisitor,
+  ContentVisitorOptions as ParameterContentVisitorOptions,
+} from './refractor/visitors/open-api-3-1/parameter/ContentVisitor.ts';
 export type {
   ParameterExampleVisitor,
   ParameterExamplesVisitorOptions,
@@ -348,18 +352,18 @@ export type {
   BaseReferenceVisitor,
 } from './refractor/visitors/open-api-3-1/reference/index.ts';
 export type {
-  RequestBodyContentVisitor,
-  RequestBodyContentVisitorOptions,
-} from '@speclynx/apidom-ns-openapi-3-0';
+  default as RequestBodyContentVisitor,
+  ContentVisitorOptions as RequestBodyContentVisitorOptions,
+} from './refractor/visitors/open-api-3-1/request-body/ContentVisitor.ts';
 export type {
   default as RequestBodyVisitor,
   RequestBodyVisitorOptions,
   BaseRequestBodyVisitor,
 } from './refractor/visitors/open-api-3-1/request-body/index.ts';
 export type {
-  ResponseContentVisitor,
-  ResponseContentVisitorOptions,
-} from '@speclynx/apidom-ns-openapi-3-0';
+  default as ResponseContentVisitor,
+  ContentVisitorOptions as ResponseContentVisitorOptions,
+} from './refractor/visitors/open-api-3-1/response/ContentVisitor.ts';
 export type {
   ResponseHeadersVisitor,
   ResponseHeadersVisitorOptions,
@@ -469,7 +473,10 @@ export type {
   XmlVisitorOptions,
   BaseXMLVisitor,
 } from './refractor/visitors/open-api-3-1/xml/index.ts';
-export type { ContentVisitor, ContentVisitorOptions } from '@speclynx/apidom-ns-openapi-3-0';
+export type {
+  default as ContentVisitor,
+  ContentVisitorOptions,
+} from './refractor/visitors/open-api-3-1/ContentVisitor.ts';
 export type { ExamplesVisitor, ExamplesVisitorOptions } from '@speclynx/apidom-ns-openapi-3-0';
 export type {
   default as OpenApi3_1Visitor,
@@ -606,6 +613,7 @@ export {
   ServerVariablesElement,
   TagsElement,
 } from '@speclynx/apidom-ns-openapi-3-0';
+export { default as ComponentsMediaTypesElement } from './elements/nces/ComponentsMediaTypes.ts';
 export { default as ComponentsPathItemsElement } from './elements/nces/ComponentsPathItems.ts';
 export { default as EncodingEncodingElement } from './elements/nces/EncodingEncoding.ts';
 export { default as EncodingPrefixEncodingElement } from './elements/nces/EncodingPrefixEncoding.ts';

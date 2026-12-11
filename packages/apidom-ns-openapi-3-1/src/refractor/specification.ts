@@ -16,7 +16,9 @@ import ComponentsVisitor from './visitors/open-api-3-1/components/index.ts';
 import TagVisitor from './visitors/open-api-3-1/tag/index.ts';
 import ReferenceVisitor from './visitors/open-api-3-1/reference/index.ts';
 import ParameterVisitor from './visitors/open-api-3-1/parameter/index.ts';
+import ParameterContentVisitor from './visitors/open-api-3-1/parameter/ContentVisitor.ts';
 import HeaderVisitor from './visitors/open-api-3-1/header/index.ts';
+import HeaderContentVisitor from './visitors/open-api-3-1/header/ContentVisitor.ts';
 import SchemaVisitor from './visitors/open-api-3-1/schema/index.ts';
 import Schema$defsVisitor from './visitors/open-api-3-1/schema/$defsVisitor.ts';
 import SchemaAllOfVisitor from './visitors/open-api-3-1/schema/AllOfVisitor.ts';
@@ -30,6 +32,7 @@ import DiscriminatorVisitor from './visitors/open-api-3-1/distriminator/index.ts
 import XmlVisitor from './visitors/open-api-3-1/xml/index.ts';
 import ComponentsSchemasVisitor from './visitors/open-api-3-1/components/SchemasVisitor.ts';
 import ComponentsPathItemsVisitor from './visitors/open-api-3-1/components/PathItemsVisitor.ts';
+import ComponentsMediaTypesVisitor from './visitors/open-api-3-1/components/MediaTypesVisitor.ts';
 import ExampleVisitor from './visitors/open-api-3-1/example/index.ts';
 import ExternalDocumentationVisitor from './visitors/open-api-3-1/external-documentation/index.ts';
 import EncodingVisitor from './visitors/open-api-3-1/encoding/index.ts';
@@ -38,8 +41,10 @@ import EncodingPrefixEncodingVisitor from './visitors/open-api-3-1/encoding/Pref
 import MediaTypePrefixEncodingVisitor from './visitors/open-api-3-1/media-type/PrefixEncodingVisitor.ts';
 import PathsVisitor from './visitors/open-api-3-1/paths/index.ts';
 import RequestBodyVisitor from './visitors/open-api-3-1/request-body/index.ts';
+import RequestBodyContentVisitor from './visitors/open-api-3-1/request-body/ContentVisitor.ts';
 import CallbackVisitor from './visitors/open-api-3-1/callback/index.ts';
 import ResponseVisitor from './visitors/open-api-3-1/response/index.ts';
+import ResponseContentVisitor from './visitors/open-api-3-1/response/ContentVisitor.ts';
 import ResponsesVisitor from './visitors/open-api-3-1/responses/index.ts';
 import OperationVisitor from './visitors/open-api-3-1/operation/index.ts';
 import PathItemVisitor from './visitors/open-api-3-1/path-item/index.ts';
@@ -182,6 +187,7 @@ const specification = {
             callbacks:
               OpenApi3_0Specification.visitors.document.objects.Components.fixedFields.callbacks,
             pathItems: ComponentsPathItemsVisitor,
+            mediaTypes: ComponentsMediaTypesVisitor,
           },
         },
         Paths: {
@@ -300,8 +306,10 @@ const specification = {
               OpenApi3_0Specification.visitors.document.objects.Parameter.fixedFields.example,
             examples:
               OpenApi3_0Specification.visitors.document.objects.Parameter.fixedFields.examples,
-            content:
-              OpenApi3_0Specification.visitors.document.objects.Parameter.fixedFields.content,
+            content: {
+              $visitor: ParameterContentVisitor,
+              alias: 'contentField',
+            },
           },
         },
         RequestBody: {
@@ -310,8 +318,10 @@ const specification = {
           fixedFields: {
             description:
               OpenApi3_0Specification.visitors.document.objects.RequestBody.fixedFields.description,
-            content:
-              OpenApi3_0Specification.visitors.document.objects.RequestBody.fixedFields.content,
+            content: {
+              $visitor: RequestBodyContentVisitor,
+              alias: 'contentField',
+            },
             required:
               OpenApi3_0Specification.visitors.document.objects.RequestBody.fixedFields.required,
           },
@@ -371,7 +381,10 @@ const specification = {
             description:
               OpenApi3_0Specification.visitors.document.objects.Response.fixedFields.description,
             headers: OpenApi3_0Specification.visitors.document.objects.Response.fixedFields.headers,
-            content: OpenApi3_0Specification.visitors.document.objects.Response.fixedFields.content,
+            content: {
+              $visitor: ResponseContentVisitor,
+              alias: 'contentField',
+            },
             links: OpenApi3_0Specification.visitors.document.objects.Response.fixedFields.links,
             summary: { $ref: '#/visitors/value' },
           },
@@ -433,7 +446,10 @@ const specification = {
             },
             example: OpenApi3_0Specification.visitors.document.objects.Header.fixedFields.example,
             examples: OpenApi3_0Specification.visitors.document.objects.Header.fixedFields.examples,
-            content: OpenApi3_0Specification.visitors.document.objects.Header.fixedFields.content,
+            content: {
+              $visitor: HeaderContentVisitor,
+              alias: 'contentField',
+            },
           },
         },
         Tag: {

@@ -124,5 +124,17 @@ exports[`refractor elements ComponentsElement should refract to semantic ApiDOM 
             (StringElement))
           (MemberElement
             (StringElement)
-            (ObjectElement)))))))
+            (ObjectElement))))))
+  (MemberElement
+    (StringElement)
+    (ObjectElement
+      (MemberElement
+        (StringElement)
+        (MediaTypeElement))
+      (MemberElement
+        (StringElement)
+        (ReferenceElement
+          (MemberElement
+            (StringElement)
+            (StringElement)))))))
 `;

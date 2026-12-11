@@ -359,6 +359,44 @@ describe('given empty value instead for Encoding.itemEncoding', function () {
   });
 });
 
+describe('given empty value instead for OpenAPI.components.mediaTypes', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            mediaTypes:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+    const isComponentsMediaTypes = includesClasses(
+      (openApiElement.get('components') as ComponentsElement).get('mediaTypes')!,
+      ['components-media-types'],
+    );
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+    expect(isComponentsMediaTypes).to.be.true;
+  });
+});
+
+describe('given empty value instead for OpenAPI.components.mediaTypes.*', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            mediaTypes:
+              MediaType1:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
 describe('given OpenAPI definition with no empty values', function () {
   it('should do nothing', async function () {
     const yamlDefinition = dedent`

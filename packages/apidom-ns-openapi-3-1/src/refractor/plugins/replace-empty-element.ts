@@ -80,6 +80,7 @@ import SecurityRequirementElement from '../../elements/SecurityRequirement.ts';
 import TagElement from '../../elements/Tag.ts';
 // non-concrete Elements (NCEs)
 import ComponentsPathItemsElement from '../../elements/nces/ComponentsPathItems.ts';
+import ComponentsMediaTypesElement from '../../elements/nces/ComponentsMediaTypes.ts';
 import EncodingEncodingElement from '../../elements/nces/EncodingEncoding.ts';
 import EncodingPrefixEncodingElement from '../../elements/nces/EncodingPrefixEncoding.ts';
 import MediaTypePrefixEncodingElement from '../../elements/nces/MediaTypePrefixEncoding.ts';
@@ -353,6 +354,9 @@ const schema = {
     pathItems(...args: any[]) {
       return new ComponentsPathItemsElement(...args);
     },
+    mediaTypes(...args: any[]) {
+      return new ComponentsMediaTypesElement(...args);
+    },
   },
   SecurityRequirementElement: {
     '[key: *]': function key(...args: any[]) {
@@ -569,6 +573,11 @@ const schema = {
   [ComponentsPathItemsElement.primaryClass]: {
     '[key: *]': function key(...args: any[]) {
       return new PathItemElement(...args);
+    },
+  },
+  [ComponentsMediaTypesElement.primaryClass]: {
+    '[key: *]': function key(...args: any[]) {
+      return new MediaTypeElement(...args);
     },
   },
   [PathItemAdditionalOperationsElement.primaryClass]: {

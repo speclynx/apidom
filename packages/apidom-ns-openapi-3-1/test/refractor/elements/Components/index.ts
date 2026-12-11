@@ -1,7 +1,12 @@
 import { expect } from 'chai';
+import { includesClasses } from '@speclynx/apidom-datamodel';
 import { sexprs } from '@speclynx/apidom-core';
 
-import { refractComponents } from '../../../../src/index.ts';
+import {
+  refractComponents,
+  isMediaTypeElement,
+  isReferenceElement,
+} from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -51,9 +56,29 @@ describe('refractor', function () {
               get: {},
             },
           },
+          mediaTypes: {
+            MediaType1: {},
+            MediaType2: { $ref: '#/components/mediaTypes/MediaType1' },
+          },
         });
 
         expect(sexprs(componentsElement)).toMatchSnapshot();
+      });
+
+      specify('should decorate mediaTypes ReferenceElement with metadata', function () {
+        const mediaTypesElement = refractComponents({
+          mediaTypes: {
+            MediaType1: {},
+            MediaType2: { $ref: '#/components/mediaTypes/MediaType1' },
+          },
+        }).mediaTypes!;
+
+        expect(includesClasses(mediaTypesElement, ['components-media-types'])).to.be.true;
+        expect(isMediaTypeElement(mediaTypesElement.get('MediaType1'))).to.be.true;
+        expect(isReferenceElement(mediaTypesElement.get('MediaType2'))).to.be.true;
+        expect(mediaTypesElement.get('MediaType2')!.meta.get('referenced-element')).to.equal(
+          'mediaType',
+        );
       });
     });
   });
