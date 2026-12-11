@@ -282,6 +282,18 @@ export async function dereferenceSourceDescriptions(
     return [new ParseResultElement([annotation])];
   }
 
+  // base URI for resolving source description URLs honors Arazzo `$self` field
+  let baseURI: string;
+  try {
+    baseURI = resolveArazzo$selfField(retrievalURI, api);
+  } catch (error: unknown) {
+    const annotation = new AnnotationElement(
+      `Cannot dereference source descriptions: ${(error as Error).message}`,
+    );
+    annotation.classes.push('error');
+    return [new ParseResultElement([annotation])];
+  }
+
   // user config: strategy-specific options take precedence over global strategyOpts
   const maxDepth =
     options?.dereference?.strategyOpts?.[strategyName]?.sourceDescriptionsMaxDepth ??
@@ -310,8 +322,7 @@ export async function dereferenceSourceDescriptions(
   }
 
   const ctx: DereferenceSourceDescriptionContext = {
-    // base URI for resolving source description URLs honors Arazzo `$self` field
-    baseURI: resolveArazzo$selfField(retrievalURI, api),
+    baseURI,
     options,
     strategyName,
     currentDepth,

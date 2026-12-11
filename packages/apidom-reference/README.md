@@ -330,7 +330,7 @@ Parser-specific options take precedence over global options.
 
   Each parsed source description is added with a `'source-description'` class and metadata (`name`, `type`, `retrievalURI`).
   Only OpenAPI 2.0, OpenAPI 3.0.x, OpenAPI 3.1.x, OpenAPI 3.2.x, and Arazzo 1.x documents are accepted as source descriptions.
-  Source description URLs are resolved against the Arazzo document's base URI (its `$self` field when present, otherwise its retrieval URI).
+  Source description URLs are resolved against the Arazzo document's base URI (its `$self` field when present in Arazzo 1.1.0 and later, otherwise its retrieval URI).
 - **sourceDescriptionsMaxDepth** - Maximum recursion depth for parsing nested Arazzo source descriptions.
   Defaults to `+Infinity`. Circular references are automatically detected and skipped.
 
@@ -348,6 +348,8 @@ with an `'error'` class within the parse result:
 
 - **Max depth exceeded** - When `sourceDescriptionsMaxDepth` is reached, an error annotation is returned
   instead of the nested source descriptions
+- **Invalid `$self`** - When the Arazzo document's `$self` can't be resolved, an error annotation is returned
+  instead of the source descriptions
 - **Parse failures** - If a source description file cannot be parsed (e.g., file not found, invalid syntax),
   an error annotation is returned for that specific source description while other source descriptions
   continue to be processed
@@ -492,7 +494,7 @@ Parser-specific options take precedence over global options. See [arazzo-json-1]
 
   Each parsed source description is added with a `'source-description'` class and metadata (`name`, `type`, `retrievalURI`).
   Only OpenAPI 2.0, OpenAPI 3.0.x, OpenAPI 3.1.x, OpenAPI 3.2.x, and Arazzo 1.x documents are accepted as source descriptions.
-  Source description URLs are resolved against the Arazzo document's base URI (its `$self` field when present, otherwise its retrieval URI).
+  Source description URLs are resolved against the Arazzo document's base URI (its `$self` field when present in Arazzo 1.1.0 and later, otherwise its retrieval URI).
 - **sourceDescriptionsMaxDepth** - Maximum recursion depth for parsing nested Arazzo source descriptions.
   Defaults to `+Infinity`. Circular references are automatically detected and skipped.
 
@@ -2179,11 +2181,12 @@ Supported media types:
 Dereference strategy for dereferencing [Arazzo 1.x](https://spec.openapis.org/arazzo/latest.html) definitions.
 
 Relative references (JSON Schema `$ref` keywords and Source Description URLs) are resolved against the document's
-base URI. Per Arazzo 1.1.0, the base URI is the Arazzo Object's `$self` field when present (itself resolved
+base URI: from Arazzo 1.1.0 on, the Arazzo Object's `$self` field when present (itself resolved
 against the retrieval URI when relative), otherwise the retrieval URI. A reference whose URI matches the `$self`
 of an already loaded Arazzo document resolves to that document by identity, without fetching it again.
 A loaded document is trusted to identify itself through `$self`, so descriptions that include documents from
 untrusted sources can have references to other URIs redirected to those documents.
+A `$self` that can't be resolved makes the document invalid.
 
 With `dereference.immutable` (the default) the dereferenced documents aren't edited: the result is a new tree.
 With `dereference.immutable: false` the documents are dereferenced in place and the dereferenced
@@ -2247,7 +2250,7 @@ Strategy-specific options take precedence over global options.
 
   Each dereferenced source description is added with a `'source-description'` class and metadata (`name`, `type`, `retrievalURI`).
   Only OpenAPI 2.0, OpenAPI 3.0.x, OpenAPI 3.1.x, OpenAPI 3.2.x, and Arazzo 1.x documents are accepted as source descriptions.
-  Source description URLs are resolved against the Arazzo document's base URI (its `$self` field when present, otherwise its retrieval URI).
+  Source description URLs are resolved against the Arazzo document's base URI (its `$self` field when present in Arazzo 1.1.0 and later, otherwise its retrieval URI).
 - **sourceDescriptionsMaxDepth** - Maximum recursion depth for dereferencing nested Arazzo source descriptions.
   Defaults to `+Infinity`. Circular references are automatically detected and skipped.
 
@@ -2269,6 +2272,8 @@ with an `'error'` class within the result:
 
 - **Max depth exceeded** - When `sourceDescriptionsMaxDepth` is reached, an error annotation is returned
   instead of the nested source descriptions
+- **Invalid `$self`** - When the Arazzo document's `$self` can't be resolved, an error annotation is returned
+  instead of the source descriptions
 - **Dereference failures** - If a source description file cannot be dereferenced (e.g., file not found, invalid syntax),
   an error annotation is returned for that specific source description while other source descriptions
   continue to be processed

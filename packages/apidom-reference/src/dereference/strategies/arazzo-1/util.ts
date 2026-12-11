@@ -1,13 +1,16 @@
+import { isString } from 'ramda-adjunct';
 import {
   Element,
   ParseResultElement,
   AnnotationElement,
   isPrimitiveElement,
 } from '@speclynx/apidom-datamodel';
-import { toValue } from '@speclynx/apidom-core';
+import { toValue, fixedFields } from '@speclynx/apidom-core';
+import { ApiDOMStructuredError } from '@speclynx/apidom-error';
 import {
   refractJSONSchema,
   isArazzoSpecification1Element,
+  ArazzoSpecification1Element,
   SourceDescriptionElement,
 } from '@speclynx/apidom-ns-arazzo-1';
 import { isSwaggerElement } from '@speclynx/apidom-ns-openapi-2';
@@ -29,8 +32,10 @@ export {
  * When the Arazzo Object carries a `$self` field, it establishes the document's
  * canonical identity and the base URI for resolving relative references. `$self`
  * may itself be relative, in which case it's resolved against the retrieval URI.
- * Any fragment is stripped, as `$self` MUST NOT contain one. When `$self` is
- * absent (or `element` is not an Arazzo document), the retrieval URI is the base URI.
+ * Any fragment is stripped, as `$self` MUST NOT contain one. When `$self` is absent,
+ * not a field of the document's Arazzo version, or `element` is not an Arazzo document,
+ * the retrieval URI is the base URI.
+ * Throws when `$self` can't be resolved: it isn't a URI reference, so the document is invalid.
  *
  * @public
  */
@@ -39,12 +44,32 @@ export const resolveArazzo$selfField = (retrievalURI: string, element: unknown):
     return retrievalURI;
   }
 
-  const $self = toValue(element.$self);
-  if (typeof $self !== 'string' || $self === '') {
+  const version = toValue(element.arazzo);
+  if (!isString(version)) {
     return retrievalURI;
   }
 
-  return url.resolve(retrievalURI, url.sanitize(url.stripHash($self)));
+  const fields = fixedFields(ArazzoSpecification1Element, { indexed: true, version });
+  if (!Object.hasOwn(fields, '$self')) {
+    return retrievalURI;
+  }
+
+  const $self = toValue(element.$self);
+  if (!isString($self) || $self === '') {
+    return retrievalURI;
+  }
+
+  try {
+    return url.resolve(retrievalURI, url.sanitize(url.stripHash($self)));
+  } catch (error) {
+    throw new ApiDOMStructuredError(
+      `Invalid $self "${$self}" of "${url.stripHash(retrievalURI)}"`,
+      {
+        cause: error,
+        $self,
+      },
+    );
+  }
 };
 
 /**
@@ -52,7 +77,13 @@ export const resolveArazzo$selfField = (retrievalURI: string, element: unknown):
  * document carries a `$self` field resolving elsewhere, its identity.
  */
 export const arazzoDocumentURIs = (retrievalURI: string, element: unknown): string[] => {
-  const identity = resolveArazzo$selfField(retrievalURI, element);
+  let identity: string;
+  try {
+    identity = resolveArazzo$selfField(retrievalURI, element);
+  } catch {
+    // a document with an invalid $self has no identity
+    return [retrievalURI];
+  }
   return identity === retrievalURI ? [retrievalURI] : [retrievalURI, identity];
 };
 
@@ -113,10 +144,15 @@ export const identifiedBy$self =
   (uri: string) =>
   (reference: Reference): boolean => {
     const result = (reference.value as ParseResultElement | undefined)?.result;
-    return (
-      isArazzoSpecification1Element(result) &&
-      resolveArazzo$selfField(reference.uri, result) === uri
-    );
+    try {
+      return (
+        isArazzoSpecification1Element(result) &&
+        resolveArazzo$selfField(reference.uri, result) === uri
+      );
+    } catch {
+      // a document with an invalid $self has no identity
+      return false;
+    }
   };
 
 /**
