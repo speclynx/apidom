@@ -585,6 +585,16 @@ const schema = {
       return new MediaTypeElement(...args);
     },
   },
+  [HeaderContentElement.primaryClass]: {
+    '[key: *]': function key(...args: any[]) {
+      return new MediaTypeElement(...args);
+    },
+  },
+  [HeaderExamplesElement.primaryClass]: {
+    '[key: *]': function key(...args: any[]) {
+      return new ExampleElement(...args);
+    },
+  },
   [ResponseLinksElement.primaryClass]: {
     '[key: *]': function key(...args: any[]) {
       return new LinkElement(...args);
