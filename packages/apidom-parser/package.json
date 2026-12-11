@@ -1,6 +1,6 @@
 {
   "name": "@speclynx/apidom-parser",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "description": "Parser consumes parser adapters and provides unified API for parsing.",
   "keywords": [
     "apidom",
@@ -66,9 +66,9 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@babel/runtime-corejs3": "^8.1.4",
-    "@speclynx/apidom-core": "7.2.0",
-    "@speclynx/apidom-datamodel": "7.2.0",
-    "@speclynx/apidom-error": "7.2.0",
+    "@speclynx/apidom-core": "7.3.0",
+    "@speclynx/apidom-datamodel": "7.3.0",
+    "@speclynx/apidom-error": "7.3.0",
     "@swaggerexpert/media-types": "^1.0.3",
     "ramda": "~0.32.0",
     "ramda-adjunct": "^6.1.0"

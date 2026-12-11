@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.3.0](https://github.com/speclynx/apidom/compare/v7.2.0...v7.3.0) (2026-12-11)
+
+### Bug Fixes
+
+- **parser:** detect YAML documents by their root version field ([#905](https://github.com/speclynx/apidom/issues/905)) ([db0460b](https://github.com/speclynx/apidom/commit/db0460b5d8c13e4df77d92a146160b18584947c8)), closes [#620](https://github.com/speclynx/apidom/issues/620)
+- **parser:** keep root field detection working on Node.js 16 ([8b682f1](https://github.com/speclynx/apidom/commit/8b682f1cb6ab5150ca9a6574b38a1e029a5f6eb6)), closes [#620](https://github.com/speclynx/apidom/issues/620)
+
 # [7.2.0](https://github.com/speclynx/apidom/compare/v7.1.1...v7.2.0) (2026-12-06)
 
 **Note:** Version bump only for package @speclynx/apidom-parser-adapter-yaml-1-2

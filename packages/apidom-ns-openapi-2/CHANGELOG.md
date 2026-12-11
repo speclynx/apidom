@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.3.0](https://github.com/speclynx/apidom/compare/v7.2.0...v7.3.0) (2026-12-11)
+
+### Features
+
+- **ns-openapi-2:** add official OpenAPI 2.0 media types ([#907](https://github.com/speclynx/apidom/issues/907)) ([ba77508](https://github.com/speclynx/apidom/commit/ba7750841d346ed56f42318f3b0ac9e7d821e793))
+
 # [7.2.0](https://github.com/speclynx/apidom/compare/v7.1.1...v7.2.0) (2026-12-06)
 
 **Note:** Version bump only for package @speclynx/apidom-ns-openapi-2

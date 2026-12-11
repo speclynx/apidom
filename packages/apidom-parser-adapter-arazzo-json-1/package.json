@@ -1,6 +1,6 @@
 {
   "name": "@speclynx/apidom-parser-adapter-arazzo-json-1",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "description": "Parser adapter for parsing JSON documents into Arazzo 1.x.y namespace.",
   "keywords": [
     "apidom",
@@ -64,10 +64,10 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@babel/runtime-corejs3": "^8.1.4",
-    "@speclynx/apidom-core": "7.2.0",
-    "@speclynx/apidom-datamodel": "7.2.0",
-    "@speclynx/apidom-ns-arazzo-1": "7.2.0",
-    "@speclynx/apidom-parser-adapter-json": "7.2.0",
+    "@speclynx/apidom-core": "7.3.0",
+    "@speclynx/apidom-datamodel": "7.3.0",
+    "@speclynx/apidom-ns-arazzo-1": "7.3.0",
+    "@speclynx/apidom-parser-adapter-json": "7.3.0",
     "ramda": "~0.32.0",
     "ramda-adjunct": "^6.1.0"
   },

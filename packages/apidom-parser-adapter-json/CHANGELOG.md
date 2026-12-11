@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.3.0](https://github.com/speclynx/apidom/compare/v7.2.0...v7.3.0) (2026-12-11)
+
+### Bug Fixes
+
+- **parser:** detect JSON documents by their root version field ([#904](https://github.com/speclynx/apidom/issues/904)) ([0b6cfc4](https://github.com/speclynx/apidom/commit/0b6cfc481e9b18bee2c86b8839f7b57b722f3b8a)), closes [#620](https://github.com/speclynx/apidom/issues/620)
+- **parser:** keep root field detection working on Node.js 16 ([8b682f1](https://github.com/speclynx/apidom/commit/8b682f1cb6ab5150ca9a6574b38a1e029a5f6eb6)), closes [#620](https://github.com/speclynx/apidom/issues/620)
+
 # [7.2.0](https://github.com/speclynx/apidom/compare/v7.1.1...v7.2.0) (2026-12-06)
 
 **Note:** Version bump only for package @speclynx/apidom-parser-adapter-json

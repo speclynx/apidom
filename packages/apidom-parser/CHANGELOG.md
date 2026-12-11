@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.3.0](https://github.com/speclynx/apidom/compare/v7.2.0...v7.3.0) (2026-12-11)
+
+### Bug Fixes
+
+- **parser:** find media type by version field in the document's form ([438a437](https://github.com/speclynx/apidom/commit/438a4372f4f7be49fdc6f0e8446ce6df0645d0f8)), closes [#620](https://github.com/speclynx/apidom/issues/620)
+
 # [7.2.0](https://github.com/speclynx/apidom/compare/v7.1.1...v7.2.0) (2026-12-06)
 
 **Note:** Version bump only for package @speclynx/apidom-parser
