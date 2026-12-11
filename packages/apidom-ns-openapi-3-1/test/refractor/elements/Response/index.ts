@@ -8,6 +8,7 @@ describe('refractor', function () {
     context('ResponseElement', function () {
       specify('should refract to semantic ApiDOM tree', function () {
         const responseElement = refractResponse({
+          summary: 'response-summary',
           description: 'response-description',
           headers: {
             Header1: {},

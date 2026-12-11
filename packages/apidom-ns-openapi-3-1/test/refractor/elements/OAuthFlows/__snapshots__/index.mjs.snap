@@ -13,5 +13,8 @@ exports[`refractor elements OAuthFlowsElement should refract to semantic ApiDOM 
     (OAuthFlowElement))
   (MemberElement
     (StringElement)
+    (OAuthFlowElement))
+  (MemberElement
+    (StringElement)
     (OAuthFlowElement)))
 `;

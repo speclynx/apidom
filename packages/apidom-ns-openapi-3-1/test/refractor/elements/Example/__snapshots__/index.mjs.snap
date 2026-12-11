@@ -13,5 +13,14 @@ exports[`refractor elements ExampleElement should refract to semantic ApiDOM tre
     (NumberElement))
   (MemberElement
     (StringElement)
+    (StringElement))
+  (MemberElement
+    (StringElement)
+    (ObjectElement
+      (MemberElement
+        (StringElement)
+        (NumberElement))))
+  (MemberElement
+    (StringElement)
     (StringElement)))
 `;

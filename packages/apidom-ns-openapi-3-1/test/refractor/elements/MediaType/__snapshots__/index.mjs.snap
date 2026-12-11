@@ -7,6 +7,9 @@ exports[`refractor elements MediaTypeElement should refract to semantic ApiDOM t
     (SchemaElement))
   (MemberElement
     (StringElement)
+    (SchemaElement))
+  (MemberElement
+    (StringElement)
     (ObjectElement))
   (MemberElement
     (StringElement)

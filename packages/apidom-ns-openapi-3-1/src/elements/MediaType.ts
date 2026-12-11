@@ -13,6 +13,14 @@ class MediaType extends MediaTypeElement {
   set schema(schema: SchemaElement | undefined) {
     this.set('schema', schema);
   }
+
+  get itemSchema(): SchemaElement | undefined {
+    return this.get('itemSchema') as SchemaElement | undefined;
+  }
+
+  set itemSchema(itemSchema: SchemaElement | undefined) {
+    this.set('itemSchema', itemSchema);
+  }
 }
 
 export default MediaType;

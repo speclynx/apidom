@@ -9,6 +9,7 @@ describe('refractor', function () {
       specify('should refract to semantic ApiDOM tree', function () {
         const mediaTypeElement = refractMediaType({
           schema: {},
+          itemSchema: {},
           example: {},
           examples: {
             Example1: {},

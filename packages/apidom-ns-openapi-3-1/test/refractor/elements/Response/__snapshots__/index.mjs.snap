@@ -7,6 +7,9 @@ exports[`refractor elements ResponseElement should refract to semantic ApiDOM tr
     (StringElement))
   (MemberElement
     (StringElement)
+    (StringElement))
+  (MemberElement
+    (StringElement)
     (ObjectElement
       (MemberElement
         (StringElement)

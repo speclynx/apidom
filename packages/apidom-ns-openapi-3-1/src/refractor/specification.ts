@@ -70,6 +70,7 @@ const specification = {
               element: 'openapi',
               $visitor: OpenapiVisitor,
             },
+            $self: { $ref: '#/visitors/value' },
             info: {
               $ref: '#/visitors/document/objects/Info',
             },
@@ -139,6 +140,7 @@ const specification = {
               OpenApi3_0Specification.visitors.document.objects.Server.fixedFields.description,
             variables:
               OpenApi3_0Specification.visitors.document.objects.Server.fixedFields.variables,
+            name: { $ref: '#/visitors/value' },
           },
         },
         ServerVariable: {
@@ -319,6 +321,9 @@ const specification = {
               OpenApi3_0Specification.visitors.document.objects.MediaType.fixedFields.examples,
             encoding:
               OpenApi3_0Specification.visitors.document.objects.MediaType.fixedFields.encoding,
+            itemSchema: {
+              $ref: '#/visitors/document/objects/Schema',
+            },
           },
         },
         Encoding: {
@@ -351,6 +356,7 @@ const specification = {
             headers: OpenApi3_0Specification.visitors.document.objects.Response.fixedFields.headers,
             content: OpenApi3_0Specification.visitors.document.objects.Response.fixedFields.content,
             links: OpenApi3_0Specification.visitors.document.objects.Response.fixedFields.links,
+            summary: { $ref: '#/visitors/value' },
           },
         },
         Callback: {
@@ -367,6 +373,8 @@ const specification = {
             value: OpenApi3_0Specification.visitors.document.objects.Example.fixedFields.value,
             externalValue:
               OpenApi3_0Specification.visitors.document.objects.Example.fixedFields.externalValue,
+            dataValue: { $ref: '#/visitors/value' },
+            serializedValue: { $ref: '#/visitors/value' },
           },
         },
         Link: {
@@ -421,6 +429,12 @@ const specification = {
             externalDocs: {
               $ref: '#/visitors/document/objects/ExternalDocumentation',
             },
+            summary: { $ref: '#/visitors/value' },
+            parent: {
+              $visitor: OpenApi3_0Specification.visitors.value,
+              alias: 'parentField',
+            },
+            kind: { $ref: '#/visitors/value' },
           },
         },
         Reference: {
@@ -511,6 +525,7 @@ const specification = {
                 .propertyName,
             mapping:
               OpenApi3_0Specification.visitors.document.objects.Discriminator.fixedFields.mapping,
+            defaultMapping: { $ref: '#/visitors/value' },
           },
         },
         XML: {
@@ -522,6 +537,7 @@ const specification = {
             prefix: OpenApi3_0Specification.visitors.document.objects.XML.fixedFields.prefix,
             attribute: OpenApi3_0Specification.visitors.document.objects.XML.fixedFields.attribute,
             wrapped: OpenApi3_0Specification.visitors.document.objects.XML.fixedFields.wrapped,
+            nodeType: { $ref: '#/visitors/value' },
           },
         },
         SecurityScheme: {
@@ -545,6 +561,8 @@ const specification = {
             openIdConnectUrl:
               OpenApi3_0Specification.visitors.document.objects.SecurityScheme.fixedFields
                 .openIdConnectUrl,
+            oauth2MetadataUrl: { $ref: '#/visitors/value' },
+            deprecated: { $ref: '#/visitors/value' },
           },
         },
         OAuthFlows: {
@@ -563,6 +581,9 @@ const specification = {
             authorizationCode: {
               $ref: '#/visitors/document/objects/OAuthFlow',
             },
+            deviceAuthorization: {
+              $ref: '#/visitors/document/objects/OAuthFlow',
+            },
           },
         },
         OAuthFlow: {
@@ -577,6 +598,7 @@ const specification = {
             refreshUrl:
               OpenApi3_0Specification.visitors.document.objects.OAuthFlow.fixedFields.refreshUrl,
             scopes: OpenApi3_0Specification.visitors.document.objects.OAuthFlow.fixedFields.scopes,
+            deviceAuthorizationUrl: { $ref: '#/visitors/value' },
           },
         },
         SecurityRequirement: {

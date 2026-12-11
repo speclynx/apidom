@@ -7,6 +7,9 @@ exports[`refractor elements DiscriminatorElement should refract to semantic ApiD
     (StringElement))
   (MemberElement
     (StringElement)
+    (StringElement))
+  (MemberElement
+    (StringElement)
     (ObjectElement
       (MemberElement
         (StringElement)

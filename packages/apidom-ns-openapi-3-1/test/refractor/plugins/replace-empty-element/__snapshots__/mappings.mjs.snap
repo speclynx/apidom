@@ -54,6 +54,56 @@ exports[`given empty value instead for Header.examples.* should replace empty va
                     (ExampleElement)))))))))))
 `;
 
+exports[`given empty value instead for MediaType.itemSchema should replace empty value with semantic element 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement
+          (MemberElement
+            (StringElement)
+            (RequestBodyElement
+              (MemberElement
+                (StringElement)
+                (ObjectElement
+                  (MemberElement
+                    (StringElement)
+                    (MediaTypeElement
+                      (MemberElement
+                        (StringElement)
+                        (SchemaElement)))))))))))))
+`;
+
+exports[`given empty value instead for OAuthFlows.deviceAuthorization should replace empty value with semantic element 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement
+          (MemberElement
+            (StringElement)
+            (SecuritySchemeElement
+              (MemberElement
+                (StringElement)
+                (StringElement))
+              (MemberElement
+                (StringElement)
+                (OAuthFlowsElement
+                  (MemberElement
+                    (StringElement)
+                    (OAuthFlowElement)))))))))))
+`;
+
 exports[`given empty value instead for OpenAPI.components.schemas should replace empty value with semantic element 1`] = `
 (OpenApi3_1Element
   (MemberElement

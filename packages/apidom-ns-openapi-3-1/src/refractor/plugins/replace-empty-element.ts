@@ -251,6 +251,9 @@ const schema = {
     encoding(...args: any[]) {
       return new MediaTypeEncodingElement(...args);
     },
+    itemSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
   },
   EncodingElement: {
     headers(...args: any[]) {
@@ -471,6 +474,9 @@ const schema = {
       return new OAuthFlowElement(...args);
     },
     authorizationCode(...args: any[]) {
+      return new OAuthFlowElement(...args);
+    },
+    deviceAuthorization(...args: any[]) {
       return new OAuthFlowElement(...args);
     },
   },

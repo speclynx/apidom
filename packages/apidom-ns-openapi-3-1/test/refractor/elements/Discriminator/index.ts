@@ -9,6 +9,7 @@ describe('refractor', function () {
       specify('should refract to semantic ApiDOM tree', function () {
         const discriminatorElement = refractDiscriminator({
           propertyName: 'prop-name',
+          defaultMapping: 'string',
           mapping: {
             string: 'string',
           },
