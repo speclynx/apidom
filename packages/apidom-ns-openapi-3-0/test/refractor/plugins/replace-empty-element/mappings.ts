@@ -97,6 +97,44 @@ describe('given empty value instead for Schema.properties.*', function () {
   });
 });
 
+describe('given empty value instead for Header.content.*', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.0.4
+          components:
+            headers:
+              X-Rate:
+                content:
+                  application/json:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refract(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    }) as OpenApi3_0Element;
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for Header.examples.*', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.0.4
+          components:
+            headers:
+              X-Rate:
+                examples:
+                  foo:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refract(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    }) as OpenApi3_0Element;
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
 describe('given OpenAPI definition with no empty values', function () {
   it('should do nothing', async function () {
     const yamlDefinition = dedent`

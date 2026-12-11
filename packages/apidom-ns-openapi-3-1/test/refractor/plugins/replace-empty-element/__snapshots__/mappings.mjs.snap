@@ -10,6 +10,50 @@ exports[`given OpenAPI definition with no empty values should do nothing 1`] = `
     (JsonSchemaDialectElement)))
 `;
 
+exports[`given empty value instead for Header.content.* should replace empty value with semantic element 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement
+          (MemberElement
+            (StringElement)
+            (HeaderElement
+              (MemberElement
+                (StringElement)
+                (ObjectElement
+                  (MemberElement
+                    (StringElement)
+                    (MediaTypeElement)))))))))))
+`;
+
+exports[`given empty value instead for Header.examples.* should replace empty value with semantic element 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement
+          (MemberElement
+            (StringElement)
+            (HeaderElement
+              (MemberElement
+                (StringElement)
+                (ObjectElement
+                  (MemberElement
+                    (StringElement)
+                    (ExampleElement)))))))))))
+`;
+
 exports[`given empty value instead for OpenAPI.components.schemas should replace empty value with semantic element 1`] = `
 (OpenApi3_1Element
   (MemberElement
