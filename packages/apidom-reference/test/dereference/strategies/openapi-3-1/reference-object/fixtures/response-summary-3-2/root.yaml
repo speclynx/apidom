@@ -1,0 +1,22 @@
+openapi: 3.2.0
+paths:
+  /a:
+    get:
+      responses:
+        '200':
+          $ref: '#/components/responses/R'
+          summary: ref summary
+        '201':
+          $ref: '#/components/responses/R'
+          description: ref description
+components:
+  responses:
+    R:
+      description: ok
+  examples:
+    E:
+      summary: example summary
+      value: 1
+    ERef:
+      $ref: '#/components/examples/E'
+      summary: ref summary

@@ -74,6 +74,30 @@ describe('dereference', function () {
     });
   });
 
+  context('given OpenAPI 3.2.x document', function () {
+    const fixturePath32 = path.join(
+      __dirname,
+      'strategies',
+      'openapi-3-1',
+      'reference-object',
+      'fixtures',
+      'response-summary-3-2',
+    );
+    const expected32 = loadJsonFile(path.join(fixturePath32, 'dereferenced.json'));
+
+    specify('should detect the document in JSON format', async function () {
+      const actual = await dereference(path.join(fixturePath32, 'root.json'));
+
+      assert.deepEqual(toValue(actual), expected32);
+    });
+
+    specify('should detect the document in YAML format', async function () {
+      const actual = await dereference(path.join(fixturePath32, 'root.yaml'));
+
+      assert.deepEqual(toValue(actual), expected32);
+    });
+  });
+
   context('given provided ReferenceSet', function () {
     // the file doesn't exist, so the dereference succeeds only if the ReferenceSet is reused
     const virtualFilePath = path.join(fixturePath, 'virtual.json');

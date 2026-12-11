@@ -14,7 +14,7 @@ export { default as mediaTypes } from './media-types.ts';
 /**
  * @public
  */
-export const detectionRegExp = /"openapi"\s*:\s*"(?<version_json>3\.1\.(?:[1-9]\d*|0))"/;
+export const detectionRegExp = /"openapi"\s*:\s*"(?<version_json>3\.[12]\.(?:[1-9]\d*|0))"/;
 
 /**
  * @public

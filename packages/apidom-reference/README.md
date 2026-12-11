@@ -329,7 +329,7 @@ Parser-specific options take precedence over global options.
   - `string[]` - parse only source descriptions with matching names (e.g., `['petStore', 'paymentApi']`)
 
   Each parsed source description is added with a `'source-description'` class and metadata (`name`, `type`, `retrievalURI`).
-  Only OpenAPI 2.0, OpenAPI 3.0.x, OpenAPI 3.1.x, and Arazzo 1.x documents are accepted as source descriptions.
+  Only OpenAPI 2.0, OpenAPI 3.0.x, OpenAPI 3.1.x, OpenAPI 3.2.x, and Arazzo 1.x documents are accepted as source descriptions.
   Source description URLs are resolved against the Arazzo document's base URI (its `$self` field when present, otherwise its retrieval URI).
 - **sourceDescriptionsMaxDepth** - Maximum recursion depth for parsing nested Arazzo source descriptions.
   Defaults to `+Infinity`. Circular references are automatically detected and skipped.
@@ -491,7 +491,7 @@ Parser-specific options take precedence over global options. See [arazzo-json-1]
   - `string[]` - parse only source descriptions with matching names (e.g., `['petStore', 'paymentApi']`)
 
   Each parsed source description is added with a `'source-description'` class and metadata (`name`, `type`, `retrievalURI`).
-  Only OpenAPI 2.0, OpenAPI 3.0.x, OpenAPI 3.1.x, and Arazzo 1.x documents are accepted as source descriptions.
+  Only OpenAPI 2.0, OpenAPI 3.0.x, OpenAPI 3.1.x, OpenAPI 3.2.x, and Arazzo 1.x documents are accepted as source descriptions.
   Source description URLs are resolved against the Arazzo document's base URI (its `$self` field when present, otherwise its retrieval URI).
 - **sourceDescriptionsMaxDepth** - Maximum recursion depth for parsing nested Arazzo source descriptions.
   Defaults to `+Infinity`. Circular references are automatically detected and skipped.
@@ -1805,7 +1805,7 @@ Supported media types:
 
 ##### [openapi-3-1](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/resolve/strategies/openapi-3-1)
 
-External resolution strategy for understanding and resolving external dependencies of [OpenApi 3.1.x](https://spec.openapis.org/oas/v3.1.2.html) definitions.
+External resolution strategy for understanding and resolving external dependencies of [OpenAPI 3.2.x](https://spec.openapis.org/oas/v3.2.1.html) and [OpenAPI 3.1.x](https://spec.openapis.org/oas/v3.1.2.html) definitions.
 
 Supported media types:
 
@@ -2242,7 +2242,7 @@ Strategy-specific options take precedence over global options.
   - `string[]` - dereference only source descriptions with matching names (e.g., `['petStore', 'paymentApi']`)
 
   Each dereferenced source description is added with a `'source-description'` class and metadata (`name`, `type`, `retrievalURI`).
-  Only OpenAPI 2.0, OpenAPI 3.0.x, OpenAPI 3.1.x, and Arazzo 1.x documents are accepted as source descriptions.
+  Only OpenAPI 2.0, OpenAPI 3.0.x, OpenAPI 3.1.x, OpenAPI 3.2.x, and Arazzo 1.x documents are accepted as source descriptions.
   Source description URLs are resolved against the Arazzo document's base URI (its `$self` field when present, otherwise its retrieval URI).
 - **sourceDescriptionsMaxDepth** - Maximum recursion depth for dereferencing nested Arazzo source descriptions.
   Defaults to `+Infinity`. Circular references are automatically detected and skipped.
@@ -2547,7 +2547,7 @@ Supported media types:
 
 ##### [openapi-3-1](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/dereference/strategies/openapi-3-1)
 
-Dereference strategy for dereferencing [OpenApi 3.1.x](https://spec.openapis.org/oas/v3.1.2.html) definitions.
+Dereference strategy for dereferencing [OpenAPI 3.2.x](https://spec.openapis.org/oas/v3.2.1.html) and [OpenAPI 3.1.x](https://spec.openapis.org/oas/v3.1.2.html) definitions.
 
 Keywords next to a `$ref` apply along with the referenced schema: `{ "$ref": "...", "required": ["id"] }` dereferences
 to `{ "required": ["id"], "allOf": [<referenced schema>] }`. When they're only annotations (e.g. `description`,
@@ -3117,7 +3117,7 @@ the original.
 
 ##### [openapi-3-1](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/bundle/strategies/openapi-3-1)
 
-Bundle strategy for bundling [OpenApi 3.1.x](https://spec.openapis.org/oas/v3.1.2.html) definitions.
+Bundle strategy for bundling [OpenAPI 3.2.x](https://spec.openapis.org/oas/v3.2.1.html) and [OpenAPI 3.1.x](https://spec.openapis.org/oas/v3.1.2.html) definitions.
 
 It produces a self-contained, transferable Compound Document. **Reference Objects** are bundled exactly as
 in the `openapi-3-0` strategy: every external reference is resolved and lifted into the appropriate

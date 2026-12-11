@@ -1,7 +1,7 @@
 {
   "name": "@speclynx/apidom-parser-adapter-openapi-yaml-3-1",
   "version": "7.3.0",
-  "description": "Parser adapter for parsing YAML documents into OpenAPI 3.1.x namespace.",
+  "description": "Parser adapter for parsing YAML documents into OpenAPI 3.2.x and 3.1.x namespace.",
   "keywords": [
     "apidom",
     "api",
