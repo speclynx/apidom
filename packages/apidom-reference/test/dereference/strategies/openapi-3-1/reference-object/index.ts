@@ -171,6 +171,64 @@ describe('dereference', function () {
           });
         });
 
+        context('given Reference Objects to Response Objects in OpenAPI 3.1', function () {
+          const fixturePath = path.join(rootFixturePath, 'response-summary-3-1');
+
+          specify('should not override summary of Response Objects', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+        });
+
+        context('given Reference Objects to Response Objects in OpenAPI 3.2', function () {
+          const fixturePath = path.join(rootFixturePath, 'response-summary-3-2');
+
+          specify('should override summary of Response Objects', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+            assert.deepEqual(toValue(actual), expected);
+          });
+        });
+
+        context('given external Reference Object to Response Object with summary', function () {
+          const fixturePath = path.join(rootFixturePath, 'response-summary-external');
+
+          specify('should override summary when entry document is OpenAPI 3.2', async function () {
+            const rootFilePath = path.join(fixturePath, 'root-3-2.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+
+            assert.deepEqual(toValue(evaluate(actual, '/0/components/responses/R')), {
+              description: 'ok',
+              summary: 'ref summary',
+            });
+          });
+
+          specify(
+            'should not override summary when entry document is OpenAPI 3.1',
+            async function () {
+              const rootFilePath = path.join(fixturePath, 'root-3-1.json');
+              const actual = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+
+              assert.deepEqual(toValue(evaluate(actual, '/0/components/responses/R')), {
+                description: 'ok',
+              });
+            },
+          );
+        });
+
         context('given Reference Objects with internal cycles', function () {
           const fixturePath = path.join(rootFixturePath, 'cycle-internal');
 
