@@ -47,6 +47,27 @@ describe('adapter', function () {
     });
   });
 
+  context('given version field outside of the root mapping', function () {
+    const withinScalar = 'overlay: "2.0.0"\ndescription: |\n  "overlay": "1.0.0"\n';
+    const nested = '{"overlay": "2.0.0", "x": {"overlay": "1.0.0"}}';
+    const secondDocument = 'overlay: "2.0.0"\n---\noverlay: "1.0.0"\n';
+
+    for (const strict of [false, true]) {
+      specify(`should not detect given strict=${strict}`, async function () {
+        assert.isFalse(await adapter.detect(withinScalar, { strict }));
+        assert.isFalse(await adapter.detect(nested, { strict }));
+        assert.isFalse(await adapter.detect(secondDocument, { strict }));
+      });
+    }
+  });
+
+  context('given strict mode', function () {
+    specify('should detect proper media type', async function () {
+      assert.isTrue(await adapter.detect('overlay: "1.0.0"\n', { strict: true }));
+      assert.isTrue(await adapter.detect('{"overlay": "1.0.0"}', { strict: true }));
+    });
+  });
+
   context('given definition of unknown type', function () {
     specify('should detect proper media type', async function () {
       assert.isFalse(await adapter.detect('"openapi": "3.1.0"'));

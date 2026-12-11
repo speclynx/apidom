@@ -49,6 +49,7 @@ Detection indicates whether the provided source string is valid YAML.
 Option | Type | Default | Description
 --- | --- | --- | ---
 <a name="detect-strict"></a>`strict` | `Boolean` | `false` | Use strict detection mode ([yaml](https://www.npmjs.com/package/yaml) library).
+<a name="detect-root-field"></a>`rootField` | `{ key: String, pattern: RegExp }` | `undefined` | Detect only YAML whose root mapping holds a string value under the `key`, with the `pattern` matching the field serialized as compact JSON (e.g. `{"openapi":"3.1.0"}`). Fields nested below the root mapping, text within scalars and documents after the first one are not considered. The `pattern` must not be global or sticky. In default mode, YAML with syntax errors is detected as without this option.
 
 In default mode, detection uses tree-sitter for parsing with error recovery.
 In strict mode, detection uses the [yaml](https://www.npmjs.com/package/yaml) library which is faster.
@@ -104,6 +105,11 @@ await detect('{invalid:'); // => false
 
 // detecting (strict mode)
 await detect('prop: value', { strict: true }); // => true
+
+// detecting by a field of the root mapping
+const rootField = { key: 'openapi', pattern: /"openapi"\s*:\s*"3\.1\.\d+"/ };
+await detect('openapi: 3.1.0', { rootField }); // => true
+await detect('example:\n  openapi: 3.1.0', { rootField }); // => false
 
 // parsing (tree-sitter mode - default, with source maps)
 const parseResult = await parse('prop: value', { sourceMap: true });

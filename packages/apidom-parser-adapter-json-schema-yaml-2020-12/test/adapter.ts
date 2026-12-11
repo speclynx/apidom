@@ -30,6 +30,38 @@ describe('adapter', function () {
     });
   });
 
+  context('given version field outside of the root mapping', function () {
+    const withinScalar =
+      '$schema: "http://json-schema.org/draft-07/schema#"\ndescription: |\n  "$schema": "https://json-schema.org/draft/2020-12/schema"\n';
+    const nested =
+      '{"$schema": "http://json-schema.org/draft-07/schema#", "x": {"$schema": "https://json-schema.org/draft/2020-12/schema"}}';
+    const secondDocument =
+      '$schema: "http://json-schema.org/draft-07/schema#"\n---\n$schema: "https://json-schema.org/draft/2020-12/schema"\n';
+
+    for (const strict of [false, true]) {
+      specify(`should not detect given strict=${strict}`, async function () {
+        assert.isFalse(await adapter.detect(withinScalar, { strict }));
+        assert.isFalse(await adapter.detect(nested, { strict }));
+        assert.isFalse(await adapter.detect(secondDocument, { strict }));
+      });
+    }
+  });
+
+  context('given strict mode', function () {
+    specify('should detect proper media type', async function () {
+      assert.isTrue(
+        await adapter.detect('$schema: "https://json-schema.org/draft/2020-12/schema"\n', {
+          strict: true,
+        }),
+      );
+      assert.isTrue(
+        await adapter.detect('{"$schema": "https://json-schema.org/draft/2020-12/schema"}', {
+          strict: true,
+        }),
+      );
+    });
+  });
+
   context('given definition of unknown type', function () {
     specify('should detect proper media type', async function () {
       assert.isFalse(await adapter.detect('"asyncapi": "2.6.0"'));

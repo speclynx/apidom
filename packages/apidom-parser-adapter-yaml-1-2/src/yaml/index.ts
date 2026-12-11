@@ -1,10 +1,13 @@
-import { parseDocument } from 'yaml';
+import { parseDocument, isMap } from 'yaml';
 import { ParseResultElement, AnnotationElement, refract } from '@speclynx/apidom-datamodel';
 
 /**
  * @public
  */
-export const detect = async (source: string): Promise<boolean> => {
+export const detect = async (
+  source: string,
+  { rootField }: { rootField?: { key: string; pattern: RegExp } } = {},
+): Promise<boolean> => {
   if (source.trim().length === 0) {
     return false;
   }
@@ -12,7 +15,14 @@ export const detect = async (source: string): Promise<boolean> => {
   try {
     const document = parseDocument(source, { version: '1.2' });
     // Filter out MULTIPLE_DOCS errors (handled as warning in parse)
-    return document.errors.filter((e) => e.code !== 'MULTIPLE_DOCS').length === 0;
+    if (document.errors.some((e) => e.code !== 'MULTIPLE_DOCS')) return false;
+    if (rootField === undefined) return true;
+
+    const value = isMap(document.contents) ? document.get(rootField.key) : undefined;
+    return (
+      typeof value === 'string' &&
+      rootField.pattern.test(JSON.stringify({ [rootField.key]: value }))
+    );
   } catch {
     return false;
   }
