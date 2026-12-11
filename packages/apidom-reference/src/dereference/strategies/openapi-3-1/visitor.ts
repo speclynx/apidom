@@ -5,6 +5,8 @@ import {
   isObjectElement,
   isParseResultElement,
   isPrimitiveElement,
+  isMemberElement,
+  includesClasses,
   Element,
   BooleanElement,
   ParseResultElement,
@@ -30,6 +32,7 @@ import {
   isSchemaElement,
   isOperationElement,
   isResponseElement,
+  isMediaTypeElement,
   isOpenApi3_1Element,
   isBooleanJSONSchemaElement,
   refract,
@@ -240,6 +243,16 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
       const type =
         (toValue(referencingElement.meta.get('referenced-element')) as string | undefined) ??
         referencedElement.element;
+      // like inline ones, Media Type Objects in Parameter, Request Body and Response content
+      // are annotated with their media type
+      const contentElement = path.parentPath?.parentPath?.node as Element;
+      const mediaType =
+        isMemberElement(path.parent) &&
+        ['parameter-content', 'request-body-content', 'response-content'].some((cls) =>
+          includesClasses(contentElement, [cls]),
+        )
+          ? toValue(path.parent.key)
+          : undefined;
       await this.addTransclusion(
         path,
         { source: referencedElement, type, reference, context: { ancestorSchema$ids: [] } },
@@ -261,6 +274,10 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             });
             // annotate fragment with info about type
             mergedElement.meta.set('ref-type', element.element);
+
+            if (mediaType !== undefined && isMediaTypeElement(mergedElement)) {
+              mergedElement.meta.set('media-type', mediaType);
+            }
 
             // override description and summary (outer has higher priority then inner)
             if (isObjectElement(target) && isObjectElement(mergedElement)) {

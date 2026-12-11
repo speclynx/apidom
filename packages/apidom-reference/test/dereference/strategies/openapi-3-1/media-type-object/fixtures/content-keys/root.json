@@ -1,0 +1,33 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/a": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": { "$ref": "#/components/mediaTypes/M" },
+            "text/plain": { "$ref": "#/components/mediaTypes/M" },
+            "application/xml": { "schema": { "type": "object" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ok",
+            "headers": {
+              "X-Rate-Limit": {
+                "content": {
+                  "text/plain": { "$ref": "#/components/mediaTypes/M" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "mediaTypes": {
+      "M": { "schema": { "type": "string" } }
+    }
+  }
+}
