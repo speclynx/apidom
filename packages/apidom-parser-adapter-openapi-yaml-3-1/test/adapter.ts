@@ -19,8 +19,14 @@ describe('adapter', function () {
       assert.isTrue(await adapter.detect(yamlSpec));
     });
 
+    specify('should detect OpenAPI 3.2.x', async function () {
+      assert.isTrue(await adapter.detect('openapi: 3.2.0'));
+      assert.isTrue(await adapter.detect('openapi: "3.2.1"'));
+      assert.isTrue(await adapter.detect("'openapi': '3.2.10'"));
+    });
+
     specify('should not detect minor version bump', async function () {
-      assert.isFalse(await adapter.detect('openapi: "3.2.0"'));
+      assert.isFalse(await adapter.detect('openapi: "3.3.0"'));
     });
 
     specify('should detect patch version bump', async function () {
@@ -28,13 +34,19 @@ describe('adapter', function () {
     });
 
     specify('should not detect minor and patch version bump', async function () {
-      assert.isFalse(await adapter.detect('openapi: "3.2.24"'));
+      assert.isFalse(await adapter.detect('openapi: "3.3.24"'));
     });
   });
 
   context('given definition in JSON format', function () {
     specify('should detect proper media type', async function () {
       assert.isTrue(await adapter.detect(jsonSpec));
+    });
+
+    specify('should detect OpenAPI 3.2.x', async function () {
+      assert.isTrue(await adapter.detect('{"openapi": "3.2.0"}'));
+      assert.isTrue(await adapter.detect('{"openapi": "3.2.1"}'));
+      assert.isTrue(await adapter.detect('{"openapi": "3.2.10"}'));
     });
   });
 
@@ -141,6 +153,21 @@ describe('adapter', function () {
       assert.isTrue(adapter.detectionRegExp.test('openapi: 3.1.1'));
       assert.isTrue(adapter.detectionRegExp.test('openapi: 3.1.2'));
       assert.isTrue(adapter.detectionRegExp.test('openapi: 3.1.15'));
+      assert.isTrue(adapter.detectionRegExp.test('openapi: 3.2.0'));
+      assert.isTrue(adapter.detectionRegExp.test('openapi: 3.2.1'));
+      assert.isTrue(adapter.detectionRegExp.test('openapi: 3.2.10'));
+      assert.isTrue(adapter.detectionRegExp.test('"openapi": "3.2.1"'));
+    });
+
+    specify('should capture the version', function () {
+      assert.strictEqual(
+        adapter.detectionRegExp.exec('openapi: 3.2.1')?.groups?.version_yaml,
+        '3.2.1',
+      );
+      assert.strictEqual(
+        adapter.detectionRegExp.exec('{"openapi": "3.2.1"}')?.groups?.version_json,
+        '3.2.1',
+      );
     });
 
     specify('should reject invalid version ranges', function () {
@@ -148,6 +175,11 @@ describe('adapter', function () {
       assert.isFalse(adapter.detectionRegExp.test('openapi: 3.0.1'));
       assert.isFalse(adapter.detectionRegExp.test('openapi: 3.01.0'));
       assert.isFalse(adapter.detectionRegExp.test('openapi: 3.1.01'));
+      assert.isFalse(adapter.detectionRegExp.test('openapi: 3.2'));
+      assert.isFalse(adapter.detectionRegExp.test('openapi: 3.20.0'));
+      assert.isFalse(adapter.detectionRegExp.test('openapi: 3.3.0'));
+      assert.isFalse(adapter.detectionRegExp.test('"openapi": "3.2"'));
+      assert.isFalse(adapter.detectionRegExp.test('"openapi": "3.20.0"'));
     });
   });
 });
