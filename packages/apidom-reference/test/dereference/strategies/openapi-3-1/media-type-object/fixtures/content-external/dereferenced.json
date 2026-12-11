@@ -1,0 +1,19 @@
+[
+  {
+    "openapi": "3.2.0",
+    "paths": {
+      "/a": {
+        "get": {
+          "responses": {
+            "200": {
+              "description": "ok",
+              "content": {
+                "application/json": { "schema": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+]
