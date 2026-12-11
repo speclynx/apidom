@@ -165,6 +165,33 @@ describe('refractor', function () {
           expect(openApiElement).toMatchSnapshot();
         });
       });
+
+      context('given Operation Objects under query and additionalOperations', function () {
+        specify('should normalize operationId using their HTTP methods', async function () {
+          const yamlDefinition = dedent`
+              openapi: 3.1.0
+              paths:
+                /a:
+                  query:
+                    operationId: ''
+                  additionalOperations:
+                    COPY:
+                      operationId: ''
+                    purge:
+                      operationId: ''
+            `;
+          const apiDOM = await parse(yamlDefinition);
+          const openApiElement = refractOpenApi3_1(apiDOM.result, {
+            plugins: [refractorPluginNormalizeOperationIds()],
+          });
+          // @ts-ignore
+          const pathItem = toValue(openApiElement).paths['/a'];
+
+          expect(pathItem.query.operationId).to.equal('query_a');
+          expect(pathItem.additionalOperations.COPY.operationId).to.equal('copy_a');
+          expect(pathItem.additionalOperations.purge.operationId).to.equal('purge_a');
+        });
+      });
     });
   });
 });

@@ -133,6 +133,57 @@ exports[`given empty value instead for OpenAPI.components.schemas.* should repla
             (SchemaElement)))))))
 `;
 
+exports[`given empty value instead for PathItem.additionalOperations should replace empty value with semantic element 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (PathsElement
+      (MemberElement
+        (StringElement)
+        (PathItemElement
+          (MemberElement
+            (StringElement)
+            (ObjectElement)))))))
+`;
+
+exports[`given empty value instead for PathItem.additionalOperations.* should replace empty value with semantic element 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (PathsElement
+      (MemberElement
+        (StringElement)
+        (PathItemElement
+          (MemberElement
+            (StringElement)
+            (ObjectElement
+              (MemberElement
+                (StringElement)
+                (OperationElement)))))))))
+`;
+
+exports[`given empty value instead for PathItem.query should replace empty value with semantic element 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (PathsElement
+      (MemberElement
+        (StringElement)
+        (PathItemElement
+          (MemberElement
+            (StringElement)
+            (OperationElement)))))))
+`;
+
 exports[`given empty value instead for Schema.properties.* should replace empty value with semantic element 1`] = `
 (OpenApi3_1Element
   (MemberElement

@@ -310,6 +310,10 @@ export type {
   BasePathItemVisitor,
 } from './refractor/visitors/open-api-3-1/path-item/index.ts';
 export type {
+  default as PathItemAdditionalOperationsVisitor,
+  AdditionalOperationsVisitorOptions as PathItemAdditionalOperationsVisitorOptions,
+} from './refractor/visitors/open-api-3-1/path-item/AdditionalOperationsVisitor.ts';
+export type {
   PathItemParametersVisitor,
   PathItemParametersVisitorOptions,
 } from '@speclynx/apidom-ns-openapi-3-0';
@@ -587,4 +591,5 @@ export {
   TagsElement,
 } from '@speclynx/apidom-ns-openapi-3-0';
 export { default as ComponentsPathItemsElement } from './elements/nces/ComponentsPathItems.ts';
+export { default as PathItemAdditionalOperationsElement } from './elements/nces/PathItemAdditionalOperations.ts';
 export { default as WebhooksElement } from './elements/nces/Webhooks.ts';

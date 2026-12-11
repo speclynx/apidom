@@ -37,6 +37,18 @@ exports[`refractor elements PathItemElement should refract to semantic ApiDOM tr
     (OperationElement))
   (MemberElement
     (StringElement)
+    (OperationElement))
+  (MemberElement
+    (StringElement)
+    (ObjectElement
+      (MemberElement
+        (StringElement)
+        (OperationElement))
+      (MemberElement
+        (StringElement)
+        (OperationElement))))
+  (MemberElement
+    (StringElement)
     (ArrayElement
       (ServerElement)))
   (MemberElement

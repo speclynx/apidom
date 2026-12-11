@@ -80,6 +80,7 @@ import SecurityRequirementElement from '../../elements/SecurityRequirement.ts';
 import TagElement from '../../elements/Tag.ts';
 // non-concrete Elements (NCEs)
 import ComponentsPathItemsElement from '../../elements/nces/ComponentsPathItems.ts';
+import PathItemAdditionalOperationsElement from '../../elements/nces/PathItemAdditionalOperations.ts';
 import WebhooksElement from '../../elements/nces/Webhooks.ts';
 
 /**
@@ -191,6 +192,12 @@ const schema = {
     },
     trace(...args: any[]) {
       return new OperationElement(...args);
+    },
+    query(...args: any[]) {
+      return new OperationElement(...args);
+    },
+    additionalOperations(...args: any[]) {
+      return new PathItemAdditionalOperationsElement(...args);
     },
     servers(...args: any[]) {
       return new PathItemServersElement(...args);
@@ -544,6 +551,11 @@ const schema = {
   [ComponentsPathItemsElement.primaryClass]: {
     '[key: *]': function key(...args: any[]) {
       return new PathItemElement(...args);
+    },
+  },
+  [PathItemAdditionalOperationsElement.primaryClass]: {
+    '[key: *]': function key(...args: any[]) {
+      return new OperationElement(...args);
     },
   },
   [OperationCallbacksElement.primaryClass]: {

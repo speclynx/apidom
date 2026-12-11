@@ -40,6 +40,7 @@ import ResponseVisitor from './visitors/open-api-3-1/response/index.ts';
 import ResponsesVisitor from './visitors/open-api-3-1/responses/index.ts';
 import OperationVisitor from './visitors/open-api-3-1/operation/index.ts';
 import PathItemVisitor from './visitors/open-api-3-1/path-item/index.ts';
+import PathItemAdditionalOperationsVisitor from './visitors/open-api-3-1/path-item/AdditionalOperationsVisitor.ts';
 import SecuritySchemeVisitor from './visitors/open-api-3-1/security-scheme/index.ts';
 import OAuthFlowsVisitor from './visitors/open-api-3-1/oauth-flows/index.ts';
 import OAuthFlowVisitor from './visitors/open-api-3-1/oauth-flow/index.ts';
@@ -218,6 +219,10 @@ const specification = {
             trace: {
               $ref: '#/visitors/document/objects/Operation',
             },
+            query: {
+              $ref: '#/visitors/document/objects/Operation',
+            },
+            additionalOperations: PathItemAdditionalOperationsVisitor,
             servers: OpenApi3_0Specification.visitors.document.objects.PathItem.fixedFields.servers,
             parameters:
               OpenApi3_0Specification.visitors.document.objects.PathItem.fixedFields.parameters,

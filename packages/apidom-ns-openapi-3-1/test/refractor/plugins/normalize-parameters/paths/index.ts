@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import dedent from 'dedent';
-import { sexprs } from '@speclynx/apidom-core';
+import { sexprs, toValue } from '@speclynx/apidom-core';
 import { parse } from '@speclynx/apidom-parser-adapter-yaml-1-2';
 
 import { refractOpenApi3_1, refractorPluginNormalizeParameters } from '../../../../../src/index.ts';
@@ -162,6 +162,32 @@ describe('refractor', function () {
               expect(openApiElement).toMatchSnapshot();
             },
           );
+        });
+
+        context('and Operation Objects are under query and additionalOperations', function () {
+          specify('should inherit all Path Item parameters', async function () {
+            const yamlDefinition = dedent`
+              openapi: 3.1.0
+              paths:
+                /:
+                  parameters:
+                    - name: param1
+                      in: query
+                  query: {}
+                  additionalOperations:
+                    COPY: {}
+            `;
+            const apiDOM = await parse(yamlDefinition);
+            const openApiElement = refractOpenApi3_1(apiDOM.result, {
+              plugins: [refractorPluginNormalizeParameters()],
+            });
+            // @ts-ignore
+            const pathItem = toValue(openApiElement).paths['/'];
+            const expected = [{ name: 'param1', in: 'query' }];
+
+            expect(pathItem.query.parameters).to.deep.equal(expected);
+            expect(pathItem.additionalOperations.COPY.parameters).to.deep.equal(expected);
+          });
         });
       });
     });
