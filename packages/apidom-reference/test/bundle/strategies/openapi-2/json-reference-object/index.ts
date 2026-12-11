@@ -27,6 +27,17 @@ describe('bundle', function () {
             assert.isTrue(isParseResultElement(bundled));
           });
 
+          specify('should bundle given the official OpenAPI 2.0 media type', async function () {
+            const bundled = await bundle(rootFilePath, {
+              parse: { mediaType: 'application/openapi+json; version=2.0' },
+            });
+
+            assert.strictEqual(
+              toValue(evaluate(bundled.result as Element, '/definitions/Pet/type')),
+              'object',
+            );
+          });
+
           specify('should hoist external Schema Object into definitions', async function () {
             const bundled = await bundle(rootFilePath, {
               parse: { mediaType: mediaTypes.latest('json') },

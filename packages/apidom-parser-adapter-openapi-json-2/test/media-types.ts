@@ -21,4 +21,29 @@ describe('given adapter is used in parser', function () {
       assert.strictEqual(mediaType, 'application/octet-stream');
     });
   });
+
+  context('given the official OpenAPI 2.0 media type', function () {
+    specify('should list it along with its deprecated alias', function () {
+      assert.deepEqual(
+        [...openApiJsonAdapter.mediaTypes],
+        [
+          'application/openapi;version=2.0',
+          'application/vnd.oai.openapi;version=2.0',
+          'application/openapi+json;version=2.0',
+          'application/vnd.oai.openapi+json;version=2.0',
+        ],
+      );
+    });
+
+    [
+      'application/openapi+json; version=2.0',
+      'application/vnd.oai.openapi+json;version=2.0',
+    ].forEach((mediaType) => {
+      specify(`should parse given ${mediaType}`, async function () {
+        const parseResult = await parser.parse('{"swagger": "2.0"}', { mediaType });
+
+        assert.strictEqual(parseResult.api?.element, 'swagger');
+      });
+    });
+  });
 });

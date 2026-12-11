@@ -132,10 +132,14 @@ Supported media types are:
 
 ```js
 [
+  'application/openapi;version=2.0',
   'application/vnd.oai.openapi;version=2.0',
+  'application/openapi+json;version=2.0',
   'application/vnd.oai.openapi+json;version=2.0',
 ]
 ```
+
+The `application/vnd.oai.openapi` media types are deprecated aliases of the `application/openapi` ones.
 
 #### [openapi-json-3-0](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/parse/parsers/openapi-json-3-0)
 
@@ -168,10 +172,14 @@ Supported media types are:
 
 ```js
 [
+  'application/openapi;version=2.0',
   'application/vnd.oai.openapi;version=2.0',
+  'application/openapi+yaml;version=2.0',
   'application/vnd.oai.openapi+yaml;version=2.0',
 ]
 ```
+
+The `application/vnd.oai.openapi` media types are deprecated aliases of the `application/openapi` ones.
 
 #### [openapi-yaml-3-0](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/parse/parsers/openapi-yaml-3-0)
 
@@ -1750,11 +1758,16 @@ Supported media types:
 
 ```js
 [
+  'application/openapi;version=2.0',
+  'application/openapi+json;version=2.0',
+  'application/openapi+yaml;version=2.0',
   'application/vnd.oai.openapi;version=2.0',
   'application/vnd.oai.openapi+json;version=2.0',
   'application/vnd.oai.openapi+yaml;version=2.0',
 ]
 ```
+
+The `application/vnd.oai.openapi` media types are deprecated aliases of the `application/openapi` ones.
 
 ##### [openapi-3-0](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/resolve/strategies/openapi-3-0)
 
@@ -2481,11 +2494,16 @@ Supported media types:
 
 ```js
 [
+  'application/openapi;version=2.0',
+  'application/openapi+json;version=2.0',
+  'application/openapi+yaml;version=2.0',
   'application/vnd.oai.openapi;version=2.0',
   'application/vnd.oai.openapi+json;version=2.0',
   'application/vnd.oai.openapi+yaml;version=2.0',
 ]
 ```
+
+The `application/vnd.oai.openapi` media types are deprecated aliases of the `application/openapi` ones.
 
 ##### [openapi-3-0](https://github.com/speclynx/apidom/tree/main/packages/apidom-reference/src/dereference/strategies/openapi-3-0)
 
@@ -2947,11 +2965,16 @@ Supported media types:
 
 ```js
 [
+  'application/openapi;version=2.0',
+  'application/openapi+json;version=2.0',
+  'application/openapi+yaml;version=2.0',
   'application/vnd.oai.openapi;version=2.0',
   'application/vnd.oai.openapi+json;version=2.0',
   'application/vnd.oai.openapi+yaml;version=2.0'
 ]
 ```
+
+The `application/vnd.oai.openapi` media types are deprecated aliases of the `application/openapi` ones.
 
 This strategy's behavior is controlled by the same `bundle` options as the `openapi-3-0` strategy
 (`componentNamesStrategy`, `onComponentNameCollision`, `immutable`, `maxDepth`, `continueOnError`, `refSet`),
@@ -2962,7 +2985,7 @@ import { bundle } from '@speclynx/apidom-reference';
 
 await bundle('/home/user/swagger.json', {
   parse: {
-    mediaType: 'application/vnd.oai.openapi+json;version=2.0',
+    mediaType: 'application/openapi+json;version=2.0',
   },
   bundle: {
     strategyOpts: {
