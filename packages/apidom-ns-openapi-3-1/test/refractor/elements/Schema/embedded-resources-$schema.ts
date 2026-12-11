@@ -5,6 +5,8 @@ import { find } from '@speclynx/apidom-traverse';
 import { parse } from '@speclynx/apidom-parser-adapter-json';
 
 import {
+  isRequestBodyElement,
+  isResponseElement,
   isSchemaElement,
   JsonSchemaDialectElement,
   refractOpenApi3_1,
@@ -27,6 +29,84 @@ describe('refractor', function () {
                   },
                 },
               },
+            });
+            const openApiElement = refractOpenApi3_1(genericObjectElement);
+            const schemaElement = find(openApiElement, (path) => isSchemaElement(path.node))?.node;
+            const actual = schemaElement?.meta.get('inheritedDialectIdentifier');
+            const expected = toValue(JsonSchemaDialectElement.default);
+
+            assert.strictEqual(actual, expected);
+          });
+        });
+
+        context('given OpenAPI 3.2 document', function () {
+          const oas32Dialect = 'https://spec.openapis.org/oas/3.2/dialect/2025-09-17';
+
+          context('given no jsonSchemaDialect field', function () {
+            specify('should annotate Schema Object with OAS 3.2 dialect', function () {
+              const genericObjectElement = new ObjectElement({
+                openapi: '3.2.0',
+                components: { schemas: { user: { type: 'object' } } },
+              });
+              const openApiElement = refractOpenApi3_1(genericObjectElement);
+              const schemaElement = find(openApiElement, (path) =>
+                isSchemaElement(path.node),
+              )?.node;
+              const actual = schemaElement?.meta.get('inheritedDialectIdentifier');
+
+              assert.strictEqual(actual, oas32Dialect);
+            });
+
+            specify(
+              'should annotate Schema Object in Request Body with OAS 3.2 dialect',
+              function () {
+                const genericObjectElement = new ObjectElement({
+                  openapi: '3.2.0',
+                  paths: {
+                    '/a': {
+                      get: {
+                        requestBody: { content: { 'a/b': { schema: { type: 'string' } } } },
+                      },
+                    },
+                  },
+                });
+                const openApiElement = refractOpenApi3_1(genericObjectElement);
+                const schemaElement = find(openApiElement, (path) =>
+                  isSchemaElement(path.node),
+                )?.node;
+                const actual = schemaElement?.meta.get('inheritedDialectIdentifier');
+
+                assert.strictEqual(actual, oas32Dialect);
+              },
+            );
+          });
+
+          context('given jsonSchemaDialect field', function () {
+            specify(
+              'should annotate Schema Object with jsonSchemaDialect field value',
+              function () {
+                const genericObjectElement = new ObjectElement({
+                  openapi: '3.2.0',
+                  jsonSchemaDialect: 'https://arbitrary-schema-url.com/',
+                  components: { schemas: { user: { type: 'object' } } },
+                });
+                const openApiElement = refractOpenApi3_1(genericObjectElement);
+                const schemaElement = find(openApiElement, (path) =>
+                  isSchemaElement(path.node),
+                )?.node;
+                const actual = schemaElement?.meta.get('inheritedDialectIdentifier');
+
+                assert.strictEqual(actual, 'https://arbitrary-schema-url.com/');
+              },
+            );
+          });
+        });
+
+        context('given OpenAPI 3.1 document without jsonSchemaDialect field', function () {
+          specify('should annotate Schema Object with default dialect', function () {
+            const genericObjectElement = new ObjectElement({
+              openapi: '3.1.2',
+              components: { schemas: { user: { type: 'object' } } },
             });
             const openApiElement = refractOpenApi3_1(genericObjectElement);
             const schemaElement = find(openApiElement, (path) => isSchemaElement(path.node))?.node;
@@ -107,6 +187,50 @@ describe('refractor', function () {
             },
           );
         });
+
+        context(
+          'given Operation Schema Objects are defined before jsonSchemaDialect field',
+          function () {
+            specify(
+              'should annotate Request Body and Response Schema Objects with jsonSchemaDialect field value',
+              function () {
+                const genericObjectElement = new ObjectElement({
+                  openapi: '3.1.0',
+                  paths: {
+                    '/a': {
+                      get: {
+                        requestBody: { content: { 'a/b': { schema: { type: 'string' } } } },
+                        responses: {
+                          200: {
+                            description: 'ok',
+                            content: { 'a/b': { schema: { type: 'string' } } },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  jsonSchemaDialect: 'https://arbitrary-schema-url.com/',
+                });
+                const openApiElement = refractOpenApi3_1(genericObjectElement);
+                const findSchema = (predicate: (element: unknown) => boolean) => {
+                  const parent = find(openApiElement, (path) => predicate(path.node))!.node;
+                  return find(parent, (path) => isSchemaElement(path.node))?.node;
+                };
+                const requestBodySchema = findSchema(isRequestBodyElement);
+                const responseSchema = findSchema(isResponseElement);
+
+                assert.strictEqual(
+                  requestBodySchema?.meta.get('inheritedDialectIdentifier'),
+                  'https://arbitrary-schema-url.com/',
+                );
+                assert.strictEqual(
+                  responseSchema?.meta.get('inheritedDialectIdentifier'),
+                  'https://arbitrary-schema-url.com/',
+                );
+              },
+            );
+          },
+        );
 
         context('given Schema Object with inner Schemas', function () {
           let genericObjectElement: any;

@@ -44,6 +44,12 @@ class OpenApi3_1Visitor extends BaseFixedFieldsVisitor {
         jsonSchemaDialect: toValue(objectElement.get('jsonSchemaDialect')) as string,
       };
     }
+    if (isStringElement(objectElement.get('openapi'))) {
+      this.sourceContext = {
+        ...this.sourceContext,
+        openapi: toValue(objectElement.get('openapi')) as string,
+      };
+    }
 
     FixedFieldsVisitor.prototype.ObjectElement.call(this, path);
   }
