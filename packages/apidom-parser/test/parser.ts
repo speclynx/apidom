@@ -130,6 +130,90 @@ describe('apidom-parser', function () {
     assert.strictEqual(namespace, mockNamespace);
   });
 
+  context('given adapter with detectionRegExp', function () {
+    class VersionedMediaTypes extends MediaTypes<string> {
+      filterByFormat() {
+        return this;
+      }
+
+      findBy(version?: string, format?: string) {
+        return `application/vnd.mock+${format};version=${version}`;
+      }
+
+      latest() {
+        return this.at(-1)!;
+      }
+    }
+
+    const parser = new ApiDOMParser().use({
+      ...mockSuccessAdapter,
+      mediaTypes: new VersionedMediaTypes('application/vnd.mock'),
+      detect: async () => true,
+      detectionRegExp:
+        /(?<YAML>^mock\s*:\s*(?<version_yaml>\d\.\d))|(?<JSON>"mock"\s*:\s*"(?<version_json>\d\.\d)")/m,
+    });
+
+    specify('should find media type of a YAML document', async function () {
+      const mediaType = await parser.findMediaType('mock: 1.1\n');
+
+      assert.strictEqual(mediaType, 'application/vnd.mock+yaml;version=1.1');
+    });
+
+    specify('should find media type of a JSON document', async function () {
+      const mediaType = await parser.findMediaType('{"mock": "1.1"}');
+
+      assert.strictEqual(mediaType, 'application/vnd.mock+json;version=1.1');
+    });
+
+    specify('should skip version field in JSON form within a YAML document', async function () {
+      const source = 'description: |\n  "mock": "1.0"\nmock: 1.1\n';
+      const mediaType = await parser.findMediaType(source);
+
+      assert.strictEqual(mediaType, 'application/vnd.mock+yaml;version=1.1');
+    });
+
+    specify('should skip version field in YAML form within a JSON document', async function () {
+      const source = '{"description": "a\nmock: 1.0\n", "mock": "1.1"}';
+      const mediaType = await parser.findMediaType(source);
+
+      assert.strictEqual(mediaType, 'application/vnd.mock+json;version=1.1');
+    });
+
+    specify('should skip it within a flow style YAML document too', async function () {
+      const source = '%YAML 1.2\n# comment\n---\n{"description": "a\nmock: 1.0\n", "mock": "1.1"}';
+      const mediaType = await parser.findMediaType(source);
+
+      assert.strictEqual(mediaType, 'application/vnd.mock+json;version=1.1');
+    });
+
+    specify('should fall back to version field in the other form', async function () {
+      const mediaType = await parser.findMediaType('{\nmock: 1.1\n}');
+
+      assert.strictEqual(mediaType, 'application/vnd.mock+yaml;version=1.1');
+    });
+
+    specify('should not take a comment for the start of a flow style document', async function () {
+      const source = '# {"mock": "1.0"}\nmock: 1.1\n';
+      const mediaType = await parser.findMediaType(source);
+
+      assert.strictEqual(mediaType, 'application/vnd.mock+yaml;version=1.1');
+    });
+
+    specify('should find media type after a long comment in linear time', async function () {
+      this.timeout(1000);
+      const source = `${'#'.repeat(50000)}\n${'%'.repeat(50000)}\nmock: 1.1\n`;
+      const mediaType = await parser.findMediaType(source);
+
+      assert.strictEqual(mediaType, 'application/vnd.mock+yaml;version=1.1');
+    });
+
+    specify('should return unknown media type without a version field', async function () {
+      const mediaType = await parser.findMediaType('other: 1.1\n');
+
+      assert.strictEqual(mediaType, 'application/octet-stream');
+    });
+  });
+
   it('should find media type', async function () {
     const parser = new ApiDOMParser().use(mockSuccessAdapter);
     const mediaType = await parser.findMediaType('{"mock": true}');

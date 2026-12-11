@@ -109,9 +109,18 @@ class ApiDOMParser {
     }
 
     const { detectionRegExp } = adapter;
-    const matches = source.match(detectionRegExp);
+    // a JSON document, or a YAML one in flow style after its comments, directives and document
+    // start marker, holds its version field in JSON form, any other at the start of a line
+    const isFlowStyle = /^(?:\s|[#%][^\n]*\n|---)*\{/.test(source);
+    const versionGroup = isFlowStyle ? 'version_json' : 'version_yaml';
+    const allMatches = [
+      ...source.matchAll(new RegExp(detectionRegExp, `${detectionRegExp.flags.replace('g', '')}g`)),
+    ];
+    // a version field in the other form is text within the document, so it's only a fallback
+    const matches =
+      allMatches.find(({ groups }) => groups?.[versionGroup] !== undefined) ?? allMatches.at(0);
 
-    if (matches === null) {
+    if (matches === undefined) {
       return new MediaTypes().unknownMediaType;
     }
 
