@@ -1,0 +1,17 @@
+{
+  "arazzo": "1.1.0",
+  "$self": "./canonical.json",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [],
+  "workflows": [],
+  "components": {
+    "inputs": {
+      "P": {
+        "$ref": "./e.json#/components/inputs/Missing"
+      }
+    }
+  }
+}

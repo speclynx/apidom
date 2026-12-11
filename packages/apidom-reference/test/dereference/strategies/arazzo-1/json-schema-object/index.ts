@@ -561,6 +561,47 @@ describe('dereference', function () {
           );
         });
 
+        context('given $self and unresolvable internal reference', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-unresolvable-internal');
+
+          specify(
+            'should resolve when the reference contains the retrieval URI',
+            async function () {
+              const rootFilePath = path.join(fixturePath, 'root.json');
+              const refSet = await resolve(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+
+              assert.deepEqual(
+                refSet.refs.map((ref) => ref.uri),
+                [rootFilePath, path.join(fixturePath, 'e.json')],
+              );
+            },
+          );
+        });
+
+        context('given external document with opaque $self', function () {
+          specify(
+            'should report relative $ref that cannot be resolved against $self',
+            async function () {
+              const rootFilePath = path.join(rootFixturePath, '$self-opaque', 'root.json');
+              try {
+                await resolve(rootFilePath, {
+                  parse: { mediaType: mediaTypes.latest('json') },
+                });
+                assert.fail('should throw ResolverError');
+              } catch (error: any) {
+                assert.instanceOf(error.cause, UnresolvableReferenceError);
+                assert.strictEqual(error.cause.refFieldValue, './other.json#/x');
+                assert.deepEqual(
+                  error.cause.trace.map((hop: any) => hop.refFieldValue),
+                  ['./e.json#/components/inputs/P'],
+                );
+              }
+            },
+          );
+        });
+
         context('given unrelated schema with invalid $id', function () {
           const fixturePath = path.join(rootFixturePath, '$id-invalid');
 
