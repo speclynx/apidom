@@ -23,7 +23,12 @@ export const detectionRegExp =
 export const detect: typeof detectYAML = async (
   source: string,
   options: ParseDetectOptions = {},
-): Promise<boolean> => detectionRegExp.test(source) && (await detectYAML(source, options));
+): Promise<boolean> =>
+  detectionRegExp.test(source) &&
+  (await detectYAML(source, {
+    ...options,
+    rootField: { key: 'swagger', pattern: detectionRegExp },
+  }));
 
 /**
  * @public

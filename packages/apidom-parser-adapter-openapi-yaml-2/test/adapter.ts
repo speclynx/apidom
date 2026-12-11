@@ -38,6 +38,27 @@ describe('adapter', function () {
     });
   });
 
+  context('given version field outside of the root mapping', function () {
+    const withinScalar = 'swagger: "3.0"\ndescription: |\n  "swagger": "2.0"\n';
+    const nested = '{"swagger": "3.0", "x": {"swagger": "2.0"}}';
+    const secondDocument = 'swagger: "3.0"\n---\nswagger: "2.0"\n';
+
+    for (const strict of [false, true]) {
+      specify(`should not detect given strict=${strict}`, async function () {
+        assert.isFalse(await adapter.detect(withinScalar, { strict }));
+        assert.isFalse(await adapter.detect(nested, { strict }));
+        assert.isFalse(await adapter.detect(secondDocument, { strict }));
+      });
+    }
+  });
+
+  context('given strict mode', function () {
+    specify('should detect proper media type', async function () {
+      assert.isTrue(await adapter.detect('swagger: "2.0"\n', { strict: true }));
+      assert.isTrue(await adapter.detect('{"swagger": "2.0"}', { strict: true }));
+    });
+  });
+
   context('given definition of unknown type', function () {
     specify('should detect proper media type', async function () {
       assert.isFalse(await adapter.detect('"asyncapi": "2.6.0"'));

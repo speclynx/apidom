@@ -32,6 +32,69 @@ describe('adapter', function () {
     });
   });
 
+  context('given rootField option', function () {
+    const rootField = { key: 'openapi', pattern: /"openapi"\s*:\s*"3\.1\.\d+"/ };
+
+    for (const strict of [false, true]) {
+      context(`given strict=${strict}`, function () {
+        specify('should detect matching field of the root mapping', async function () {
+          for (const source of [
+            'info: {}\nopenapi: 3.1.0\n',
+            '"openapi": \'3.1.0\'\n',
+            'openapi: "3.1.\\x30"\n',
+            '# comment\n---\n&a openapi: !!str 3.1.0\n',
+            '{openapi: 3.1.0}',
+            '{"info": {}, "openapi": "3.1.0"}',
+            '{"openapi": "3.1.0"}\n# comment\n...\n',
+            '%YAML 1.2\n--- !!map &a # comment\nopenapi: 3.1.0 # comment\n# comment\n...\n',
+          ]) {
+            assert.isTrue(await adapter.detect(source, { strict, rootField }), source);
+          }
+        });
+
+        specify('should not detect field with a value not matching', async function () {
+          assert.isFalse(await adapter.detect('openapi: 3.0.0\n', { strict, rootField }));
+          assert.isFalse(await adapter.detect('openapi: 3.1\n', { strict, rootField }));
+          assert.isFalse(await adapter.detect('openapi: [3.1.0]\n', { strict, rootField }));
+        });
+
+        specify('should not detect matching field within a scalar', async function () {
+          const source = 'openapi: 3.0.0\ndescription: |\n  "openapi": "3.1.0"\n  openapi: 3.1.0\n';
+
+          assert.isFalse(await adapter.detect(source, { strict, rootField }));
+        });
+
+        specify('should not detect matching field of a nested mapping', async function () {
+          for (const source of [
+            'openapi: 3.0.0\nexample:\n  openapi: 3.1.0\n',
+            'openapi: 3.0.0\nexample: {"openapi": "3.1.0"}\n',
+            '{"openapi": "3.0.0", "example": {"openapi": "3.1.0"}}',
+          ]) {
+            assert.isFalse(await adapter.detect(source, { strict, rootField }), source);
+          }
+        });
+
+        specify('should not detect when the root is not a mapping', async function () {
+          assert.isFalse(await adapter.detect('- openapi: 3.1.0\n', { strict, rootField }));
+          assert.isFalse(await adapter.detect('openapi\n', { strict, rootField }));
+          assert.isFalse(await adapter.detect('[openapi: 3.1.0]', { strict, rootField }));
+        });
+
+        specify('should consider the first document only', async function () {
+          const source = 'openapi: 3.0.0\n---\nopenapi: 3.1.0\n';
+
+          assert.isFalse(await adapter.detect(source, { strict, rootField }));
+        });
+      });
+    }
+
+    specify('should detect YAML with syntax errors as without the option', async function () {
+      const source = 'openapi: 3.0.0\n  bad: [\n';
+
+      assert.strictEqual(await adapter.detect(source, { rootField }), await adapter.detect(source));
+    });
+  });
+
   context('given non YAML 1.2', function () {
     specify('should detect proper media type', async function () {
       assert.isFalse(

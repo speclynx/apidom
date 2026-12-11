@@ -38,6 +38,27 @@ describe('adapter', function () {
     });
   });
 
+  context('given version field outside of the root mapping', function () {
+    const withinScalar = 'asyncapi: "3.0.0"\ndescription: |\n  "asyncapi": "2.6.0"\n';
+    const nested = '{"asyncapi": "3.0.0", "x": {"asyncapi": "2.6.0"}}';
+    const secondDocument = 'asyncapi: "3.0.0"\n---\nasyncapi: "2.6.0"\n';
+
+    for (const strict of [false, true]) {
+      specify(`should not detect given strict=${strict}`, async function () {
+        assert.isFalse(await adapter.detect(withinScalar, { strict }));
+        assert.isFalse(await adapter.detect(nested, { strict }));
+        assert.isFalse(await adapter.detect(secondDocument, { strict }));
+      });
+    }
+  });
+
+  context('given strict mode', function () {
+    specify('should detect proper media type', async function () {
+      assert.isTrue(await adapter.detect('asyncapi: "2.6.0"\n', { strict: true }));
+      assert.isTrue(await adapter.detect('{"asyncapi": "2.6.0"}', { strict: true }));
+    });
+  });
+
   context('given definition of unknown type', function () {
     specify('should detect proper media type', async function () {
       assert.isFalse(await adapter.detect('"openapi": "3.1.0"'));
