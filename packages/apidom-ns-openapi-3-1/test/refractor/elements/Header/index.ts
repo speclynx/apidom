@@ -1,7 +1,8 @@
 import { expect } from 'chai';
+import { includesClasses } from '@speclynx/apidom-datamodel';
 import { sexprs } from '@speclynx/apidom-core';
 
-import { refractHeader } from '../../../../src/index.ts';
+import { refractHeader, isMediaTypeElement, isReferenceElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -21,9 +22,29 @@ describe('refractor', function () {
             example1: {},
             example2: { $ref: '#/components/examples/Example1' },
           },
+          content: {
+            'application/json': {},
+            'application/xml': { $ref: '#/components/mediaTypes/MediaType1' },
+          },
         });
 
         expect(sexprs(headerElement)).toMatchSnapshot();
+      });
+
+      specify('should refract content Reference Objects to ReferenceElement', function () {
+        const contentElement = refractHeader({
+          content: {
+            'application/json': {},
+            'application/xml': { $ref: '#/components/mediaTypes/MediaType1' },
+          },
+        }).contentField!;
+
+        expect(includesClasses(contentElement, ['header-content', 'content'])).to.be.true;
+        expect(isMediaTypeElement(contentElement.get('application/json'))).to.be.true;
+        expect(isReferenceElement(contentElement.get('application/xml'))).to.be.true;
+        expect(contentElement.get('application/xml')!.meta.get('referenced-element')).to.equal(
+          'mediaType',
+        );
       });
     });
   });

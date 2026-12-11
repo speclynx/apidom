@@ -1,0 +1,4 @@
+{
+  "Wrapper": { "$ref": "#/Target", "summary": "ref summary" },
+  "Target": { "description": "ok" }
+}

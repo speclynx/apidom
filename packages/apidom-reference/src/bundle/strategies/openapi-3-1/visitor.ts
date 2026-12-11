@@ -38,6 +38,7 @@ import {
   ComponentsLinksElement,
   ComponentsCallbacksElement,
   ComponentsPathItemsElement,
+  ComponentsMediaTypesElement,
   OpenApi3_1Element,
   isReferenceElement,
   isReferenceLikeElement,
@@ -98,6 +99,7 @@ const componentFieldByReferencedElement: Record<string, string> = {
   link: cf.links.name,
   callback: cf.callbacks.name,
   pathItem: cf.pathItems.name,
+  mediaType: cf.mediaTypes.name,
 };
 
 /**
@@ -117,6 +119,7 @@ const componentFieldElementByField: Record<string, new () => ObjectElement> = {
   [cf.links.name]: ComponentsLinksElement,
   [cf.callbacks.name]: ComponentsCallbacksElement,
   [cf.pathItems.name]: ComponentsPathItemsElement,
+  [cf.mediaTypes.name]: ComponentsMediaTypesElement,
 };
 
 /**

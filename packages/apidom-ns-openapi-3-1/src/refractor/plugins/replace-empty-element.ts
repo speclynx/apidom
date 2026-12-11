@@ -48,7 +48,7 @@ import {
 } from '@speclynx/apidom-ns-openapi-3-0';
 
 /**
- * OpenAPI 3.1.2 specification elements.
+ * OpenAPI 3.1.x and 3.2.x specification elements.
  */
 import InfoElement from '../../elements/Info.ts';
 import ContactElement from '../../elements/Contact.ts';
@@ -80,6 +80,11 @@ import SecurityRequirementElement from '../../elements/SecurityRequirement.ts';
 import TagElement from '../../elements/Tag.ts';
 // non-concrete Elements (NCEs)
 import ComponentsPathItemsElement from '../../elements/nces/ComponentsPathItems.ts';
+import ComponentsMediaTypesElement from '../../elements/nces/ComponentsMediaTypes.ts';
+import EncodingEncodingElement from '../../elements/nces/EncodingEncoding.ts';
+import EncodingPrefixEncodingElement from '../../elements/nces/EncodingPrefixEncoding.ts';
+import MediaTypePrefixEncodingElement from '../../elements/nces/MediaTypePrefixEncoding.ts';
+import PathItemAdditionalOperationsElement from '../../elements/nces/PathItemAdditionalOperations.ts';
 import WebhooksElement from '../../elements/nces/Webhooks.ts';
 
 /**
@@ -192,6 +197,12 @@ const schema = {
     trace(...args: any[]) {
       return new OperationElement(...args);
     },
+    query(...args: any[]) {
+      return new OperationElement(...args);
+    },
+    additionalOperations(...args: any[]) {
+      return new PathItemAdditionalOperationsElement(...args);
+    },
     servers(...args: any[]) {
       return new PathItemServersElement(...args);
     },
@@ -251,10 +262,28 @@ const schema = {
     encoding(...args: any[]) {
       return new MediaTypeEncodingElement(...args);
     },
+    itemSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
+    prefixEncoding(...args: any[]) {
+      return new MediaTypePrefixEncodingElement(...args);
+    },
+    itemEncoding(...args: any[]) {
+      return new EncodingElement(...args);
+    },
   },
   EncodingElement: {
     headers(...args: any[]) {
       return new EncodingHeadersElement(...args);
+    },
+    encoding(...args: any[]) {
+      return new EncodingEncodingElement(...args);
+    },
+    prefixEncoding(...args: any[]) {
+      return new EncodingPrefixEncodingElement(...args);
+    },
+    itemEncoding(...args: any[]) {
+      return new EncodingElement(...args);
     },
   },
   ResponsesElement: {
@@ -324,6 +353,9 @@ const schema = {
     },
     pathItems(...args: any[]) {
       return new ComponentsPathItemsElement(...args);
+    },
+    mediaTypes(...args: any[]) {
+      return new ComponentsMediaTypesElement(...args);
     },
   },
   SecurityRequirementElement: {
@@ -473,6 +505,9 @@ const schema = {
     authorizationCode(...args: any[]) {
       return new OAuthFlowElement(...args);
     },
+    deviceAuthorization(...args: any[]) {
+      return new OAuthFlowElement(...args);
+    },
   },
   OAuthFlowElement: {
     scopes(...args: any[]) {
@@ -540,6 +575,16 @@ const schema = {
       return new PathItemElement(...args);
     },
   },
+  [ComponentsMediaTypesElement.primaryClass]: {
+    '[key: *]': function key(...args: any[]) {
+      return new MediaTypeElement(...args);
+    },
+  },
+  [PathItemAdditionalOperationsElement.primaryClass]: {
+    '[key: *]': function key(...args: any[]) {
+      return new OperationElement(...args);
+    },
+  },
   [OperationCallbacksElement.primaryClass]: {
     '[key: *]': function key(...args: any[]) {
       return new CallbackElement(...args);
@@ -566,6 +611,11 @@ const schema = {
     },
   },
   [MediaTypeEncodingElement.primaryClass]: {
+    '[key: *]': function key(...args: any[]) {
+      return new EncodingElement(...args);
+    },
+  },
+  [EncodingEncodingElement.primaryClass]: {
     '[key: *]': function key(...args: any[]) {
       return new EncodingElement(...args);
     },
@@ -651,6 +701,16 @@ const schema = {
   [OperationServersElement.primaryClass]: {
     '<*>': function asterisk(...args: any[]) {
       return new ServerElement(...args);
+    },
+  },
+  [MediaTypePrefixEncodingElement.primaryClass]: {
+    '<*>': function asterisk(...args: any[]) {
+      return new EncodingElement(...args);
+    },
+  },
+  [EncodingPrefixEncodingElement.primaryClass]: {
+    '<*>': function asterisk(...args: any[]) {
+      return new EncodingElement(...args);
     },
   },
   'json-schema-allOf': {

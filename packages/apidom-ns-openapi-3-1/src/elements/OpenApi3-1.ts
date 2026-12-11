@@ -31,6 +31,14 @@ class OpenApi3_1 extends ObjectElement {
     this.set('openapi', openapi);
   }
 
+  get $self(): StringElement | undefined {
+    return this.get('$self') as StringElement | undefined;
+  }
+
+  set $self($self: StringElement | undefined) {
+    this.set('$self', $self);
+  }
+
   get info(): InfoElement | undefined {
     return this.get('info') as InfoElement | undefined;
   }

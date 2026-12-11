@@ -11,6 +11,7 @@ describe('refractor', function () {
           authorizationUrl: 'http://example.com/authorizatin-url',
           tokenUrl: 'http://example.com/token-url',
           refreshUrl: 'http://example.com/refresh-url',
+          deviceAuthorizationUrl: 'http://example.com/device-authorization-url',
           scopes: {
             string: 'string',
           },

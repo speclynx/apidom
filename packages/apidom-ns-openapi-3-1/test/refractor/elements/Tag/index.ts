@@ -1,7 +1,7 @@
-import { expect } from 'chai';
-import { sexprs } from '@speclynx/apidom-core';
+import { assert, expect } from 'chai';
+import { fixedFields, sexprs } from '@speclynx/apidom-core';
 
-import { refractTag } from '../../../../src/index.ts';
+import { refractTag, TagElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -11,9 +11,18 @@ describe('refractor', function () {
           name: 'tag-name',
           description: 'tag-description',
           externalDocs: {},
+          summary: 'tag-summary',
+          parent: 'parent-tag-name',
+          kind: 'nav',
         });
 
         expect(sexprs(tagElement)).toMatchSnapshot();
+      });
+
+      specify('should expose parent fixed field with alias', function () {
+        const { parent } = fixedFields(TagElement, { indexed: true });
+
+        assert.strictEqual(parent.alias, 'parentField');
       });
     });
   });

@@ -35,6 +35,10 @@ Defines list of media types that this parser adapter recognizes.
   'application/openapi+json;version=3.1.1',
   'application/openapi;version=3.1.2',
   'application/openapi+json;version=3.1.2',
+  'application/openapi;version=3.2.0',
+  'application/openapi+json;version=3.2.0',
+  'application/openapi;version=3.2.1',
+  'application/openapi+json;version=3.2.1',
 ]
 ```
 

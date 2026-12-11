@@ -1,0 +1,24 @@
+[
+  {
+    "openapi": "3.2.0",
+    "paths": {
+      "/a": {
+        "get": {
+          "responses": {
+            "200": { "description": "ok", "summary": "ref summary" },
+            "201": { "description": "ref description" }
+          }
+        }
+      }
+    },
+    "components": {
+      "responses": {
+        "R": { "description": "ok" }
+      },
+      "examples": {
+        "E": { "summary": "example summary", "value": 1 },
+        "ERef": { "summary": "ref summary", "value": 1 }
+      }
+    }
+  }
+]

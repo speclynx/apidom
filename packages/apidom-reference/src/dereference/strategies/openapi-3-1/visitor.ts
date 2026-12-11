@@ -29,6 +29,8 @@ import {
   isReferenceElement,
   isSchemaElement,
   isOperationElement,
+  isResponseElement,
+  isOpenApi3_1Element,
   isBooleanJSONSchemaElement,
   refract,
   refractReference,
@@ -268,7 +270,20 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
                 mergedElement.remove('description');
                 mergedElement.set('description', reusingElement.get('description'));
               }
-              if (reusingElement.hasKey('summary') && Object.hasOwn(fields, 'summary')) {
+              // the Response Object `summary` is OpenAPI 3.2+; the entry document's version decides
+              const entryDocument = (this.reference.refSet?.rootRef?.value as ParseResultElement)
+                ?.result;
+              const allowsSummary =
+                !isResponseElement(target) ||
+                (isOpenApi3_1Element(entryDocument) &&
+                  isStringElement(entryDocument.openapi) &&
+                  (toValue(entryDocument.openapi) as string).startsWith('3.2.'));
+
+              if (
+                reusingElement.hasKey('summary') &&
+                Object.hasOwn(fields, 'summary') &&
+                allowsSummary
+              ) {
                 mergedElement.remove('summary');
                 mergedElement.set('summary', reusingElement.get('summary'));
               }

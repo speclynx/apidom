@@ -13,6 +13,7 @@ describe('refractor', function () {
           prefix: 'sample',
           attribute: true,
           wrapped: false,
+          nodeType: 'element',
         });
 
         expect(sexprs(xmlElement)).toMatchSnapshot();

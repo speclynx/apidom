@@ -54,6 +54,49 @@ describe('given multiple empty values instead of TagElement', function () {
   });
 });
 
+describe('given empty value instead of EncodingElement in MediaType.prefixEncoding', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            requestBodies:
+              RequestBody1:
+                content:
+                  multipart/mixed:
+                    prefixEncoding:
+                      -
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead of EncodingElement in Encoding.prefixEncoding', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            requestBodies:
+              RequestBody1:
+                content:
+                  multipart/mixed:
+                    itemEncoding:
+                      prefixEncoding:
+                        -
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
 describe('given empty values instead of SchemaElement for allOf keyword', function () {
   it('should replace empty values with semantic elements', async function () {
     const yamlDefinition = dedent`

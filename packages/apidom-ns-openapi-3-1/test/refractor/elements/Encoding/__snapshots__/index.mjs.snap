@@ -25,5 +25,19 @@ exports[`refractor elements EncodingElement should refract to semantic ApiDOM tr
     (BooleanElement))
   (MemberElement
     (StringElement)
-    (BooleanElement)))
+    (BooleanElement))
+  (MemberElement
+    (StringElement)
+    (ObjectElement
+      (MemberElement
+        (StringElement)
+        (EncodingElement))))
+  (MemberElement
+    (StringElement)
+    (ArrayElement
+      (EncodingElement)
+      (EncodingElement)))
+  (MemberElement
+    (StringElement)
+    (EncodingElement)))
 `;

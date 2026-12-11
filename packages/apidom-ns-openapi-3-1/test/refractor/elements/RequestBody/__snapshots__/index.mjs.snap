@@ -10,7 +10,13 @@ exports[`refractor elements RequestBodyElement should refract to semantic ApiDOM
     (ObjectElement
       (MemberElement
         (StringElement)
-        (MediaTypeElement))))
+        (MediaTypeElement))
+      (MemberElement
+        (StringElement)
+        (ReferenceElement
+          (MemberElement
+            (StringElement)
+            (StringElement))))))
   (MemberElement
     (StringElement)
     (BooleanElement)))

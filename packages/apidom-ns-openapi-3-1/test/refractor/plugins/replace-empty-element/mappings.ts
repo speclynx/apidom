@@ -8,6 +8,7 @@ import {
   refractorPluginReplaceEmptyElement,
   refractOpenApi3_1,
   ComponentsElement,
+  PathItemElement,
 } from '../../../../src/index.ts';
 
 describe('given empty value instead of InfoElement', function () {
@@ -126,6 +127,266 @@ describe('given empty value instead for Header.examples.*', function () {
               X-Rate:
                 examples:
                   foo:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for MediaType.itemSchema', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            requestBodies:
+              RequestBody1:
+                content:
+                  application/jsonl:
+                    itemSchema:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for OAuthFlows.deviceAuthorization', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            securitySchemes:
+              SecurityScheme1:
+                type: oauth2
+                flows:
+                  deviceAuthorization:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for PathItem.query', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          paths:
+            /:
+              query:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for PathItem.additionalOperations', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          paths:
+            /:
+              additionalOperations:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+    const isPathItemAdditionalOperations = includesClasses(
+      (openApiElement.paths!.get('/') as PathItemElement).additionalOperations!,
+      ['path-item-additional-operations'],
+    );
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+    expect(isPathItemAdditionalOperations).to.be.true;
+  });
+});
+
+describe('given empty value instead for PathItem.additionalOperations.*', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          paths:
+            /:
+              additionalOperations:
+                COPY:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for MediaType.prefixEncoding', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            requestBodies:
+              RequestBody1:
+                content:
+                  multipart/mixed:
+                    prefixEncoding:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for MediaType.itemEncoding', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            requestBodies:
+              RequestBody1:
+                content:
+                  multipart/mixed:
+                    itemEncoding:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for Encoding.encoding', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            requestBodies:
+              RequestBody1:
+                content:
+                  multipart/mixed:
+                    itemEncoding:
+                      encoding:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for Encoding.encoding.*', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            requestBodies:
+              RequestBody1:
+                content:
+                  multipart/mixed:
+                    itemEncoding:
+                      encoding:
+                        Encoding1:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for Encoding.prefixEncoding', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            requestBodies:
+              RequestBody1:
+                content:
+                  multipart/mixed:
+                    itemEncoding:
+                      prefixEncoding:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for Encoding.itemEncoding', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            requestBodies:
+              RequestBody1:
+                content:
+                  multipart/mixed:
+                    itemEncoding:
+                      itemEncoding:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty value instead for OpenAPI.components.mediaTypes', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            mediaTypes:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+    const isComponentsMediaTypes = includesClasses(
+      (openApiElement.get('components') as ComponentsElement).get('mediaTypes')!,
+      ['components-media-types'],
+    );
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+    expect(isComponentsMediaTypes).to.be.true;
+  });
+});
+
+describe('given empty value instead for OpenAPI.components.mediaTypes.*', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            mediaTypes:
+              MediaType1:
         `;
     const apiDOM = await parse(yamlDefinition);
     const openApiElement = refractOpenApi3_1(apiDOM.result, {

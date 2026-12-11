@@ -2,7 +2,7 @@ import { resolveSpecification, type ResolvedSpecification } from '@speclynx/apid
 import { isPlainObject } from 'ramda-adjunct';
 
 /**
- * OpenAPI 3.1 specification elements.
+ * OpenAPI 3.1.x and 3.2.x specification elements.
  */
 import CallbackElement from '../elements/Callback.ts';
 import ComponentsElement from '../elements/Components.ts';
@@ -68,7 +68,7 @@ const getFixedFields = (fixedFieldsSpec: Record<string, unknown>): FixedField[] 
   });
 };
 
-// OpenAPI 3.1 specification elements
+// OpenAPI 3.1.x and 3.2.x specification elements
 Object.defineProperty(OpenApi3_1Element, 'fixedFields', {
   get: () => getFixedFields(resolvedSpec.visitors.document.objects.OpenApi.fixedFields),
   enumerable: true,

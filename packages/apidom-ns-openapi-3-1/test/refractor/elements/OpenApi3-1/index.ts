@@ -9,6 +9,7 @@ describe('refractor', function () {
       specify('should refract to semantic ApiDOM tree', function () {
         const openApiElement = refractOpenApi3_1({
           openapi: '3.1.0',
+          $self: 'https://example.com/openapi',
           info: {},
           jsonSchemaDialect: 'https://spec.openapis.org/oas/3.1/dialect/base',
           servers: [{}],

@@ -19,11 +19,33 @@ describe('refractor', function () {
           head: {},
           patch: {},
           trace: {},
+          query: {},
+          additionalOperations: {
+            COPY: {},
+            purge: {},
+          },
           servers: [{}],
           parameters: [{}, { $ref: '#/components/parameters/Parameter1' }],
         });
 
         expect(sexprs(pathItemElement)).toMatchSnapshot();
+      });
+
+      specify('should decorate Operation elements with http-method metadata', function () {
+        const pathItemElement = refractPathItem({
+          get: {},
+          query: {},
+          additionalOperations: {
+            COPY: {},
+            purge: {},
+          },
+        });
+        const additionalOperations = pathItemElement.additionalOperations!;
+
+        expect(pathItemElement.getField!.meta.get('http-method')).to.equal('GET');
+        expect(pathItemElement.query!.meta.get('http-method')).to.equal('QUERY');
+        expect(additionalOperations.get('COPY')!.meta.get('http-method')).to.equal('COPY');
+        expect(additionalOperations.get('purge')!.meta.get('http-method')).to.equal('purge');
       });
     });
   });

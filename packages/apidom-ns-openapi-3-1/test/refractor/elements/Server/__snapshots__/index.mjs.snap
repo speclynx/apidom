@@ -10,6 +10,9 @@ exports[`refractor elements ServerElement should refract to semantic ApiDOM tree
     (StringElement))
   (MemberElement
     (StringElement)
+    (StringElement))
+  (MemberElement
+    (StringElement)
     (ObjectElement
       (MemberElement
         (StringElement)

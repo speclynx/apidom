@@ -16,6 +16,8 @@ describe('refractor', function () {
           bearerFormat: 'security-scheme-bearerFormat',
           flows: {},
           openIdConnectUrl: 'http://example.com',
+          oauth2MetadataUrl: 'http://example.com/.well-known/oauth-authorization-server',
+          deprecated: true,
         });
 
         expect(sexprs(securitySchemeElement)).toMatchSnapshot();

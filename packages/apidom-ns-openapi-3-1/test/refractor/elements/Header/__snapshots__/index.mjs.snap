@@ -40,5 +40,17 @@ exports[`refractor elements HeaderElement should refract to semantic ApiDOM tree
         (ReferenceElement
           (MemberElement
             (StringElement)
+            (StringElement))))))
+  (MemberElement
+    (StringElement)
+    (ObjectElement
+      (MemberElement
+        (StringElement)
+        (MediaTypeElement))
+      (MemberElement
+        (StringElement)
+        (ReferenceElement
+          (MemberElement
+            (StringElement)
             (StringElement)))))))
 `;

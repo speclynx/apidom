@@ -12,6 +12,7 @@ describe('refractor', function () {
           password: {},
           clientCredentials: {},
           authorizationCode: {},
+          deviceAuthorization: {},
         });
 
         expect(sexprs(oauthFlowsElement)).toMatchSnapshot();

@@ -12,6 +12,8 @@ describe('refractor', function () {
           description: 'This is a sample server for a pet store.',
           value: 1,
           externalValue: 'http://example.com/external-value',
+          dataValue: { id: 1 },
+          serializedValue: '{"id":1}',
         });
 
         expect(sexprs(exampleElement)).toMatchSnapshot();

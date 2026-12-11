@@ -10,6 +10,8 @@ import SchemaElement from '../../../../elements/Schema.ts';
 import JsonSchemaDialectElement from '../../../../elements/JsonSchemaDialect.ts';
 import { BaseSchemaVisitor, BaseSchemaVisitorOptions } from '../bases.ts';
 
+const OAS_3_2_DIALECT = 'https://spec.openapis.org/oas/3.2/dialect/2025-09-17';
+
 /**
  * @public
  */
@@ -69,6 +71,8 @@ class SchemaVisitor extends BaseSchemaVisitor {
       jsonSchemaDialect = toValue(this.openApiSemanticElement.jsonSchemaDialect);
     } else if (this.sourceContext?.jsonSchemaDialect !== undefined) {
       jsonSchemaDialect = this.sourceContext.jsonSchemaDialect;
+    } else if (String(this.sourceContext?.openapi).startsWith('3.2.')) {
+      jsonSchemaDialect = OAS_3_2_DIALECT;
     } else {
       jsonSchemaDialect = toValue(this.jsonSchemaDefaultDialect);
     }

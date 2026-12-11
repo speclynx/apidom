@@ -10,6 +10,7 @@ describe('refractor', function () {
         const serverElement = refractServer({
           url: '{username}.gigantic-server.com',
           description: 'The production API server',
+          name: 'production',
           variables: {
             username: {},
           },

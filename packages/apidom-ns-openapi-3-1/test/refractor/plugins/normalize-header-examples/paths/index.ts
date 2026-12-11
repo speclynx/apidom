@@ -52,6 +52,68 @@ describe('refractor', function () {
         });
       });
 
+      context('given Header Object examples define dataValue field', function () {
+        specify('should override Schema Object example and examples fields', async function () {
+          const yamlDefinition = dedent`
+            openapi: 3.2.0
+            paths:
+              /:
+                get:
+                  responses:
+                    "200":
+                      headers:
+                        header1:
+                          schema:
+                            type: string
+                            example: old
+                            examples: [old]
+                          examples:
+                            example1:
+                              dataValue: new
+          `;
+          const apiDOM = await parse(yamlDefinition);
+          const openApiElement = refractOpenApi3_1(apiDOM.result, {
+            plugins: [refractorPluginNormalizeHeaderExamples()],
+          });
+          const value = toValue(openApiElement) as any;
+          const { headers } = value.paths['/'].get.responses['200'];
+
+          expect(headers.header1.schema.example).to.equal('new');
+          expect(headers.header1.schema.examples).to.deep.equal(['new']);
+        });
+      });
+
+      context('given Header Object examples define serializedValue field only', function () {
+        specify('should not use serializedValue field', async function () {
+          const yamlDefinition = dedent`
+            openapi: 3.2.0
+            paths:
+              /:
+                get:
+                  responses:
+                    "200":
+                      headers:
+                        header1:
+                          schema:
+                            type: string
+                            example: old
+                            examples: [old]
+                          examples:
+                            example1:
+                              serializedValue: new
+          `;
+          const apiDOM = await parse(yamlDefinition);
+          const openApiElement = refractOpenApi3_1(apiDOM.result, {
+            plugins: [refractorPluginNormalizeHeaderExamples()],
+          });
+          const value = toValue(openApiElement) as any;
+          const { headers } = value.paths['/'].get.responses['200'];
+
+          expect(headers.header1.schema.example).to.be.undefined;
+          expect(headers.header1.schema.examples).to.deep.equal([null]);
+        });
+      });
+
       context('given Header Object defines examples field', function () {
         context('and Schema Object defines examples field', function () {
           specify('should override Schema Object examples field', async function () {

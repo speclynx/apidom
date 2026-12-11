@@ -25,5 +25,11 @@ exports[`refractor elements SecuritySchemeElement should refract to semantic Api
     (OAuthFlowsElement))
   (MemberElement
     (StringElement)
-    (StringElement)))
+    (StringElement))
+  (MemberElement
+    (StringElement)
+    (StringElement))
+  (MemberElement
+    (StringElement)
+    (BooleanElement)))
 `;

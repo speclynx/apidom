@@ -1,0 +1,11 @@
+[
+  {
+    "openapi": "3.2.0",
+    "components": {
+      "mediaTypes": {
+        "Json": { "schema": { "type": "string" } },
+        "JsonRef": { "schema": { "type": "string" } }
+      }
+    }
+  }
+]

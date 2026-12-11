@@ -15,7 +15,7 @@ export class OpenAPIMediaTypes extends MediaTypes<string> {
     return this.filter((mediaType) => mediaType.includes(effectiveFormat));
   }
 
-  findBy(version = '3.1.2', format: Format = 'generic') {
+  findBy(version = '3.2.1', format: Format = 'generic') {
     const search =
       format === 'generic' ? `openapi;version=${version}` : `openapi+${format};version=${version}`;
     const found = this.find((mediaType) => mediaType.includes(search));
@@ -41,6 +41,12 @@ const mediaTypes = new OpenAPIMediaTypes(
   'application/openapi;version=3.1.2',
   'application/openapi+json;version=3.1.2',
   'application/openapi+yaml;version=3.1.2',
+  'application/openapi;version=3.2.0',
+  'application/openapi+json;version=3.2.0',
+  'application/openapi+yaml;version=3.2.0',
+  'application/openapi;version=3.2.1',
+  'application/openapi+json;version=3.2.1',
+  'application/openapi+yaml;version=3.2.1',
 );
 
 export default mediaTypes;
