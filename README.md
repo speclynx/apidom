@@ -58,7 +58,6 @@ ApiDOM npm packages are installable and works with `Node.js >=16.14.2 <=24`.
 You can install ApiDOM packages using [npm CLI](https://docs.npmjs.com/cli):
 
 ```sh
- $ npm install @speclynx/apidom-converter
  $ npm install @speclynx/apidom-core
  $ npm install @speclynx/apidom-datamodel
  $ npm install @speclynx/apidom-error
