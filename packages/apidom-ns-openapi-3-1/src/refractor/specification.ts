@@ -79,7 +79,7 @@ const specification = {
               element: 'openapi',
               $visitor: OpenapiVisitor,
             },
-            $self: { $ref: '#/visitors/value' },
+            $self: { $ref: '#/visitors/value', since: '3.2.0' },
             info: {
               $ref: '#/visitors/document/objects/Info',
             },
@@ -149,7 +149,7 @@ const specification = {
               OpenApi3_0Specification.visitors.document.objects.Server.fixedFields.description,
             variables:
               OpenApi3_0Specification.visitors.document.objects.Server.fixedFields.variables,
-            name: { $ref: '#/visitors/value' },
+            name: { $ref: '#/visitors/value', since: '3.2.0' },
           },
         },
         ServerVariable: {
@@ -187,7 +187,7 @@ const specification = {
             callbacks:
               OpenApi3_0Specification.visitors.document.objects.Components.fixedFields.callbacks,
             pathItems: ComponentsPathItemsVisitor,
-            mediaTypes: ComponentsMediaTypesVisitor,
+            mediaTypes: { $visitor: ComponentsMediaTypesVisitor, since: '3.2.0' },
           },
         },
         Paths: {
@@ -230,8 +230,9 @@ const specification = {
             },
             query: {
               $ref: '#/visitors/document/objects/Operation',
+              since: '3.2.0',
             },
-            additionalOperations: PathItemAdditionalOperationsVisitor,
+            additionalOperations: { $visitor: PathItemAdditionalOperationsVisitor, since: '3.2.0' },
             servers: OpenApi3_0Specification.visitors.document.objects.PathItem.fixedFields.servers,
             parameters:
               OpenApi3_0Specification.visitors.document.objects.PathItem.fixedFields.parameters,
@@ -341,10 +342,12 @@ const specification = {
               OpenApi3_0Specification.visitors.document.objects.MediaType.fixedFields.encoding,
             itemSchema: {
               $ref: '#/visitors/document/objects/Schema',
+              since: '3.2.0',
             },
-            prefixEncoding: MediaTypePrefixEncodingVisitor,
+            prefixEncoding: { $visitor: MediaTypePrefixEncodingVisitor, since: '3.2.0' },
             itemEncoding: {
               $ref: '#/visitors/document/objects/Encoding',
+              since: '3.2.0',
             },
           },
         },
@@ -359,10 +362,11 @@ const specification = {
             explode: OpenApi3_0Specification.visitors.document.objects.Encoding.fixedFields.explode,
             allowReserved:
               OpenApi3_0Specification.visitors.document.objects.Encoding.fixedFields.allowReserved,
-            encoding: EncodingEncodingVisitor,
-            prefixEncoding: EncodingPrefixEncodingVisitor,
+            encoding: { $visitor: EncodingEncodingVisitor, since: '3.2.0' },
+            prefixEncoding: { $visitor: EncodingPrefixEncodingVisitor, since: '3.2.0' },
             itemEncoding: {
               $ref: '#/visitors/document/objects/Encoding',
+              since: '3.2.0',
             },
           },
         },
@@ -386,7 +390,7 @@ const specification = {
               alias: 'contentField',
             },
             links: OpenApi3_0Specification.visitors.document.objects.Response.fixedFields.links,
-            summary: { $ref: '#/visitors/value' },
+            summary: { $ref: '#/visitors/value', since: '3.2.0' },
           },
         },
         Callback: {
@@ -403,8 +407,8 @@ const specification = {
             value: OpenApi3_0Specification.visitors.document.objects.Example.fixedFields.value,
             externalValue:
               OpenApi3_0Specification.visitors.document.objects.Example.fixedFields.externalValue,
-            dataValue: { $ref: '#/visitors/value' },
-            serializedValue: { $ref: '#/visitors/value' },
+            dataValue: { $ref: '#/visitors/value', since: '3.2.0' },
+            serializedValue: { $ref: '#/visitors/value', since: '3.2.0' },
           },
         },
         Link: {
@@ -462,12 +466,13 @@ const specification = {
             externalDocs: {
               $ref: '#/visitors/document/objects/ExternalDocumentation',
             },
-            summary: { $ref: '#/visitors/value' },
+            summary: { $ref: '#/visitors/value', since: '3.2.0' },
             parent: {
               $visitor: OpenApi3_0Specification.visitors.value,
               alias: 'parentField',
+              since: '3.2.0',
             },
-            kind: { $ref: '#/visitors/value' },
+            kind: { $ref: '#/visitors/value', since: '3.2.0' },
           },
         },
         Reference: {
@@ -558,7 +563,7 @@ const specification = {
                 .propertyName,
             mapping:
               OpenApi3_0Specification.visitors.document.objects.Discriminator.fixedFields.mapping,
-            defaultMapping: { $ref: '#/visitors/value' },
+            defaultMapping: { $ref: '#/visitors/value', since: '3.2.0' },
           },
         },
         XML: {
@@ -570,7 +575,7 @@ const specification = {
             prefix: OpenApi3_0Specification.visitors.document.objects.XML.fixedFields.prefix,
             attribute: OpenApi3_0Specification.visitors.document.objects.XML.fixedFields.attribute,
             wrapped: OpenApi3_0Specification.visitors.document.objects.XML.fixedFields.wrapped,
-            nodeType: { $ref: '#/visitors/value' },
+            nodeType: { $ref: '#/visitors/value', since: '3.2.0' },
           },
         },
         SecurityScheme: {
@@ -594,8 +599,8 @@ const specification = {
             openIdConnectUrl:
               OpenApi3_0Specification.visitors.document.objects.SecurityScheme.fixedFields
                 .openIdConnectUrl,
-            oauth2MetadataUrl: { $ref: '#/visitors/value' },
-            deprecated: { $ref: '#/visitors/value' },
+            oauth2MetadataUrl: { $ref: '#/visitors/value', since: '3.2.0' },
+            deprecated: { $ref: '#/visitors/value', since: '3.2.0' },
           },
         },
         OAuthFlows: {
@@ -616,6 +621,7 @@ const specification = {
             },
             deviceAuthorization: {
               $ref: '#/visitors/document/objects/OAuthFlow',
+              since: '3.2.0',
             },
           },
         },
@@ -631,7 +637,7 @@ const specification = {
             refreshUrl:
               OpenApi3_0Specification.visitors.document.objects.OAuthFlow.fixedFields.refreshUrl,
             scopes: OpenApi3_0Specification.visitors.document.objects.OAuthFlow.fixedFields.scopes,
-            deviceAuthorizationUrl: { $ref: '#/visitors/value' },
+            deviceAuthorizationUrl: { $ref: '#/visitors/value', since: '3.2.0' },
           },
         },
         SecurityRequirement: {
