@@ -57,6 +57,7 @@ Detection indicates whether the provided source string is valid JSON.
 Option | Type | Default | Description
 --- | --- | --- | ---
 <a name="detect-strict"></a>`strict` | `Boolean` | `false` | Use strict detection mode (native `JSON.parse`).
+<a name="detect-root-field"></a>`rootField` | `{ key: String, pattern: RegExp }` | `undefined` | Detect only JSON whose root object holds a string value under the `key`, with the `pattern` matching the field serialized as compact JSON (e.g. `{"openapi":"3.1.0"}`). Fields nested below the root object are not considered. The `pattern` must not be global or sticky. In default mode, JSON with syntax errors is detected as without this option.
 
 In default mode, detection uses tree-sitter for parsing with error recovery.
 In strict mode, detection uses native `JSON.parse` which is faster but requires valid JSON.
@@ -114,6 +115,11 @@ await detect('test'); // => false
 // detecting (strict mode)
 await detect('{"prop": "value"}', { strict: true }); // => true
 await detect('{invalid}', { strict: true }); // => false
+
+// detecting by a field of the root object
+const rootField = { key: 'openapi', pattern: /"openapi"\s*:\s*"3\.1\.\d+"/ };
+await detect('{"openapi": "3.1.0"}', { rootField }); // => true
+await detect('{"example": {"openapi": "3.1.0"}}', { rootField }); // => false
 
 // parsing (tree-sitter mode - default, with source maps)
 const parseResult = await parse('{"prop": "value"}', { sourceMap: true });

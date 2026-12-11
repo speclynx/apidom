@@ -23,6 +23,40 @@ describe('adapter', function () {
     });
   });
 
+  context('given version field outside of the root object', function () {
+    const nested =
+      '{"$schema": "http://json-schema.org/draft-07/schema#", "x": {"$schema": "https://json-schema.org/draft/2020-12/schema"}}';
+    const wrapped = '[{"$schema": "https://json-schema.org/draft/2020-12/schema"}]';
+
+    specify('should not detect', async function () {
+      assert.isFalse(await adapter.detect(nested));
+      assert.isFalse(await adapter.detect(wrapped));
+    });
+
+    specify('should not detect in strict mode', async function () {
+      assert.isFalse(await adapter.detect(nested, { strict: true }));
+      assert.isFalse(await adapter.detect(wrapped, { strict: true }));
+    });
+  });
+
+  context('given strict mode', function () {
+    specify('should detect proper media type', async function () {
+      assert.isTrue(
+        await adapter.detect('{"$schema": "https://json-schema.org/draft/2020-12/schema"}', {
+          strict: true,
+        }),
+      );
+    });
+
+    specify('should not detect invalid JSON', async function () {
+      assert.isFalse(
+        await adapter.detect('{"$schema": "https://json-schema.org/draft/2020-12/schema"', {
+          strict: true,
+        }),
+      );
+    });
+  });
+
   context('given definition in YAML 1.2 format', function () {
     specify('should detect proper media type', async function () {
       assert.isFalse(await adapter.detect(yamlSpec));

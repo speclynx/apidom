@@ -3,14 +3,24 @@ import { ParseResultElement, refract } from '@speclynx/apidom-datamodel';
 /**
  * @public
  */
-export const detect = async (source: string): Promise<boolean> => {
+export const detect = async (
+  source: string,
+  { rootField }: { rootField?: { key: string; pattern: RegExp } } = {},
+): Promise<boolean> => {
   if (source.trim().length === 0) {
     return false;
   }
 
   try {
-    JSON.parse(source);
-    return true;
+    const value = JSON.parse(source);
+    if (rootField === undefined) return true;
+
+    const fieldValue =
+      typeof value === 'object' && !Array.isArray(value) ? value?.[rootField.key] : undefined;
+    return (
+      typeof fieldValue === 'string' &&
+      rootField.pattern.test(JSON.stringify({ [rootField.key]: fieldValue }))
+    );
   } catch {
     return false;
   }

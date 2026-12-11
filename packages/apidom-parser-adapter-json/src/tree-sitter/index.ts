@@ -17,7 +17,10 @@ export const detectionRegExp =
 /**
  * @public
  */
-export const detect = async (source: string): Promise<boolean> => {
+export const detect = async (
+  source: string,
+  { rootField }: { rootField?: { key: string; pattern: RegExp } } = {},
+): Promise<boolean> => {
   if (!detectionRegExp.test(source)) {
     return false;
   }
@@ -25,7 +28,22 @@ export const detect = async (source: string): Promise<boolean> => {
   let cst: Tree | null = null;
   try {
     cst = await lexicalAnalysis(source);
-    return cst.rootNode.type !== 'ERROR';
+    if (cst.rootNode.type === 'ERROR') return false;
+    // a tree with syntax errors doesn't reliably tell the root object's fields apart
+    if (rootField === undefined || cst.rootNode.hasError) return true;
+
+    // the last of duplicate keys wins, as in JSON.parse
+    const value = cst.rootNode.firstNamedChild?.namedChildren
+      .findLast((pair) => {
+        const key = pair.childForFieldName('key');
+        return key !== null && JSON.parse(key.text) === rootField.key;
+      })
+      ?.childForFieldName('value');
+
+    return (
+      value?.type === 'string' &&
+      rootField.pattern.test(JSON.stringify({ [rootField.key]: JSON.parse(value.text) }))
+    );
   } catch {
     return false;
   } finally {

@@ -23,7 +23,12 @@ export const detectionRegExp =
 export const detect: typeof detectJSON = async (
   source: string,
   options: ParseDetectOptions = {},
-): Promise<boolean> => detectionRegExp.test(source) && (await detectJSON(source, options));
+): Promise<boolean> =>
+  detectionRegExp.test(source) &&
+  (await detectJSON(source, {
+    ...options,
+    rootField: { key: 'overlay', pattern: detectionRegExp },
+  }));
 
 /**
  * @public
