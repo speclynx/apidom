@@ -1,10 +1,12 @@
 # @speclynx/apidom-ns-openapi-3-1
 
-`@speclynx/apidom-ns-openapi-3-1` contains ApiDOM namespace specific to **OpenAPI 3.1.x specification**, supporting the following versions:
+`@speclynx/apidom-ns-openapi-3-1` contains ApiDOM namespace specific to **OpenAPI 3.2.x and 3.1.x specifications**, supporting the following versions:
 
-- [OpenAPI 3.1.0](https://spec.openapis.org/oas/v3.1.0.html)
-- [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html)
+- [OpenAPI 3.2.1](https://spec.openapis.org/oas/v3.2.1.html)
+- [OpenAPI 3.2.0](https://spec.openapis.org/oas/v3.2.0.html)
 - [OpenAPI 3.1.2](https://spec.openapis.org/oas/v3.1.2.html)
+- [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html)
+- [OpenAPI 3.1.0](https://spec.openapis.org/oas/v3.1.0.html)
 
 ## Installation
 
@@ -14,9 +16,9 @@ You can install this package via [npm CLI](https://docs.npmjs.com/cli) by runnin
  $ npm install @speclynx/apidom-ns-openapi-3-1
 ```
 
-## OpenAPI 3.1.x namespace
+## OpenAPI 3.2.x and 3.1.x namespace
 
-OpenAPI 3.1.x namespace consists of [number of elements](https://github.com/speclynx/apidom/tree/main/packages/apidom-ns-openapi-3-1/src/elements) implemented on top
+OpenAPI 3.2.x and 3.1.x namespace consists of [number of elements](https://github.com/speclynx/apidom/tree/main/packages/apidom-ns-openapi-3-1/src/elements) implemented on top
 of [primitive ones](https://github.com/speclynx/apidom/tree/main/packages/apidom-datamodel/src/primitives).
 
 Elements from the namespace can be used directly by importing them.
@@ -27,6 +29,12 @@ import { OpenApi3_1Element, InfoElement } from '@speclynx/apidom-ns-openapi-3-1'
 const infoElement = new InfoElement();
 const openApiElement = new OpenApi3_1Element();
 ```
+
+OpenAPI 3.2 is a backward compatible evolution of OpenAPI 3.1, so it is supported by this namespace instead of a separate one.
+OpenAPI 3.2.x and 3.1.x documents both refract to the same `OpenApi3_1Element` root element.
+
+Schema Objects of OpenAPI 3.2.x documents default to the `https://spec.openapis.org/oas/3.2/dialect/2025-09-17` dialect,
+all other Schema Objects default to `https://spec.openapis.org/oas/3.1/dialect/base`.
 
 ## Predicates
 
@@ -142,7 +150,7 @@ import { parse } from '@speclynx/apidom-parser-adapter-yaml-1-2';
 import { refractorPluginReplaceEmptyElement, OpenApi3_1Element } from '@speclynx/apidom-ns-openapi-3-1';
 
 const yamlDefinition = `
-openapi: 3.1.0
+openapi: 3.2.1
 info:
 `;
 const apiDOM = await parse(yamlDefinition);
@@ -183,7 +191,7 @@ import { parse } from '@speclynx/apidom-parser-adapter-yaml-1-2';
 import { refractorPluginNormalizeOperationIds, OpenApi3_1Element } from '@speclynx/apidom-ns-openapi-3-1';
 
 const yamlDefinition = `
-openapi: 3.1.0
+openapi: 3.2.1
 paths:
   /:
     get:
@@ -197,7 +205,7 @@ const openApiElement = OpenApi3_1Element.refract(apiDOM.result, {
 toValue(openApiElement);
 // =>
 // {
-//   "openapi": "3.1.0",
+//   "openapi": "3.2.1",
 //   "paths": {
 //     "/": {
 //       "get": {
@@ -216,7 +224,7 @@ import { parse } from '@speclynx/apidom-parser-adapter-yaml-1-2';
 import { refractorPluginNormalizeOperationIds, OpenApi3_1Element } from '@speclynx/apidom-ns-openapi-3-1';
 
 const yamlDefinition = `
-openapi: 3.1.0
+openapi: 3.2.1
 paths:
   /:
     get:
@@ -236,7 +244,7 @@ const openApiElement = OpenApi3_1Element.refract(apiDOM.result, {
 toValue(openApiElement);
 // =>
 // {
-//   "openapi": "3.1.0",
+//   "openapi": "3.2.1",
 //   "paths": {
 //     "/": {
 //       "get": {
@@ -261,7 +269,7 @@ import { parse } from '@speclynx/apidom-parser-adapter-yaml-1-2';
 import { refractorPluginNormalizeParameters, OpenApi3_1Element } from '@speclynx/apidom-ns-openapi-3-1';
 
 const yamlDefinition = `
-openapi: 3.1.0
+openapi: 3.2.1
 paths:
   /:
     parameters:
@@ -279,7 +287,7 @@ const openApiElement = OpenApi3_1Element.refract(apiDOM.result, {
 toValue(openApiElement);
 // =>
 // {
-//   "openapi": "3.1.0",
+//   "openapi": "3.2.1",
 //   "paths": {
 //     "/": {
 //       "parameters": [
@@ -320,7 +328,7 @@ import { parse } from '@speclynx/apidom-parser-adapter-yaml-1-2';
 import { refractorPluginNormalizeSecurityRequirements, OpenApi3_1Element } from '@speclynx/apidom-ns-openapi-3-1';
 
 const yamlDefinition = `
-openapi: 3.1.0
+openapi: 3.2.1
 security:
   - petstore_auth:
       - write:pets
@@ -337,7 +345,7 @@ const openApiElement = OpenApi3_1Element.refract(apiDOM.result, {
 toValue(openApiElement);
 // =>
 // {
-//   "openapi": "3.1.0",
+//   "openapi": "3.2.1",
 //   "security": [
 //     {
 //       "petstore_auth": [
@@ -365,7 +373,7 @@ toValue(openApiElement);
 
 #### Normalize Server Objects plugin
 
-List of Server Objects can be defined in OpenAPI 3.1 on multiple levels:
+List of Server Objects can be defined in OpenAPI on multiple levels:
 
 - OpenAPI.servers
 - PathItem.servers
@@ -380,7 +388,7 @@ import { parse } from '@speclynx/apidom-parser-adapter-yaml-1-2';
 import { refractorPluginNormalizeServers, OpenApi3_1Element } from '@speclynx/apidom-ns-openapi-3-1';
 
 const yamlDefinition = `
-openapi: 3.1.0
+openapi: 3.2.1
 servers:
  - url: https://example.com/
    description: production server
@@ -396,7 +404,7 @@ const openApiElement = OpenApi3_1Element.refract(apiDOM.result, {
 toValue(openApiElement);
 // =>
 // {
-//   "openapi": "3.1.0",
+//   "openapi": "3.2.1",
 //   "servers": [
 //     {
 //       "url": "https://example.com/",
@@ -428,33 +436,33 @@ toValue(openApiElement);
 
 Only fully implemented specification objects should be checked here.
 
-- [x] [OpenAPI Object](https://spec.openapis.org/oas/v3.1.2.html#openapi-object)
-- [x] [Info Object](https://spec.openapis.org/oas/v3.1.2.html#info-object)
-- [x] [Contact Object](https://spec.openapis.org/oas/v3.1.2.html#contact-object)
-- [x] [License Object](https://spec.openapis.org/oas/v3.1.2.html#license-object)
-- [x] [Server Object](https://spec.openapis.org/oas/v3.1.2.html#server-object)
-- [x] [Server Variable Object](https://spec.openapis.org/oas/v3.1.2.html#server-variable-object)
-- [x] [Components Object](https://spec.openapis.org/oas/v3.1.2.html#components-object)
-- [x] [Paths Object](https://spec.openapis.org/oas/v3.1.2.html#paths-object)
-- [x] [Path Item Object](https://spec.openapis.org/oas/v3.1.2.html#path-item-object)
-- [x] [Operation Object](https://spec.openapis.org/oas/v3.1.2.html#operation-object)
-- [x] [External Documentation Object](https://spec.openapis.org/oas/v3.1.2.html#external-documentation-object)
-- [x] [Parameter Object](https://spec.openapis.org/oas/v3.1.2.html#parameter-object)
-- [x] [Request Body Object](https://spec.openapis.org/oas/v3.1.2.html#request-body-object)
-- [x] [Media Type Object](https://spec.openapis.org/oas/v3.1.2.html#media-type-object)
-- [x] [Encoding Object](https://spec.openapis.org/oas/v3.1.2.html#encoding-object)
-- [x] [Responses Object](https://spec.openapis.org/oas/v3.1.2.html#responses-object)
-- [x] [Callback Object](https://spec.openapis.org/oas/v3.1.2.html#callback-object)
-- [x] [Example Object](https://spec.openapis.org/oas/v3.1.2.html#example-object)
-- [x] [Link Object](https://spec.openapis.org/oas/v3.1.2.html#link-object)
-- [x] [Header Object](https://spec.openapis.org/oas/v3.1.2.html#header-object)
-- [x] [Tag Object](https://spec.openapis.org/oas/v3.1.2.html#tag-object)
-- [x] [Reference Object](https://spec.openapis.org/oas/v3.1.2.html#reference-object)
-- [x] [Schema Object](https://spec.openapis.org/oas/v3.1.2.html#schema-object)
-- [x] [Discriminator Object](https://spec.openapis.org/oas/v3.1.2.html#discriminator-object)
-- [x] [XML Object](https://spec.openapis.org/oas/v3.1.2.html#xml-object)
-- [x] [Security Scheme Object](https://spec.openapis.org/oas/v3.1.2.html#security-scheme-object)
-- [x] [OAuth Flows Object](https://spec.openapis.org/oas/v3.1.2.html#oauth-flows-object)
-- [x] [OAuth Flow Object](https://spec.openapis.org/oas/v3.1.2.html#oauth-flow-object)
-- [x] [Security Requirement Object](https://spec.openapis.org/oas/v3.1.2.html#security-requirement-object)
-- [x] [Specification Extensions](https://spec.openapis.org/oas/v3.1.2.html#specification-extensions)
+- [x] [OpenAPI Object](https://spec.openapis.org/oas/v3.2.1.html#openapi-object)
+- [x] [Info Object](https://spec.openapis.org/oas/v3.2.1.html#info-object)
+- [x] [Contact Object](https://spec.openapis.org/oas/v3.2.1.html#contact-object)
+- [x] [License Object](https://spec.openapis.org/oas/v3.2.1.html#license-object)
+- [x] [Server Object](https://spec.openapis.org/oas/v3.2.1.html#server-object)
+- [x] [Server Variable Object](https://spec.openapis.org/oas/v3.2.1.html#server-variable-object)
+- [x] [Components Object](https://spec.openapis.org/oas/v3.2.1.html#components-object)
+- [x] [Paths Object](https://spec.openapis.org/oas/v3.2.1.html#paths-object)
+- [x] [Path Item Object](https://spec.openapis.org/oas/v3.2.1.html#path-item-object)
+- [x] [Operation Object](https://spec.openapis.org/oas/v3.2.1.html#operation-object)
+- [x] [External Documentation Object](https://spec.openapis.org/oas/v3.2.1.html#external-documentation-object)
+- [x] [Parameter Object](https://spec.openapis.org/oas/v3.2.1.html#parameter-object)
+- [x] [Request Body Object](https://spec.openapis.org/oas/v3.2.1.html#request-body-object)
+- [x] [Media Type Object](https://spec.openapis.org/oas/v3.2.1.html#media-type-object)
+- [x] [Encoding Object](https://spec.openapis.org/oas/v3.2.1.html#encoding-object)
+- [x] [Responses Object](https://spec.openapis.org/oas/v3.2.1.html#responses-object)
+- [x] [Callback Object](https://spec.openapis.org/oas/v3.2.1.html#callback-object)
+- [x] [Example Object](https://spec.openapis.org/oas/v3.2.1.html#example-object)
+- [x] [Link Object](https://spec.openapis.org/oas/v3.2.1.html#link-object)
+- [x] [Header Object](https://spec.openapis.org/oas/v3.2.1.html#header-object)
+- [x] [Tag Object](https://spec.openapis.org/oas/v3.2.1.html#tag-object)
+- [x] [Reference Object](https://spec.openapis.org/oas/v3.2.1.html#reference-object)
+- [x] [Schema Object](https://spec.openapis.org/oas/v3.2.1.html#schema-object)
+- [x] [Discriminator Object](https://spec.openapis.org/oas/v3.2.1.html#discriminator-object)
+- [x] [XML Object](https://spec.openapis.org/oas/v3.2.1.html#xml-object)
+- [x] [Security Scheme Object](https://spec.openapis.org/oas/v3.2.1.html#security-scheme-object)
+- [x] [OAuth Flows Object](https://spec.openapis.org/oas/v3.2.1.html#oauth-flows-object)
+- [x] [OAuth Flow Object](https://spec.openapis.org/oas/v3.2.1.html#oauth-flow-object)
+- [x] [Security Requirement Object](https://spec.openapis.org/oas/v3.2.1.html#security-requirement-object)
+- [x] [Specification Extensions](https://spec.openapis.org/oas/v3.2.1.html#specification-extensions)

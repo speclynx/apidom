@@ -48,7 +48,7 @@ import {
 } from '@speclynx/apidom-ns-openapi-3-0';
 
 /**
- * OpenAPI 3.1.2 specification elements.
+ * OpenAPI 3.1.x and 3.2.x specification elements.
  */
 import InfoElement from '../../elements/Info.ts';
 import ContactElement from '../../elements/Contact.ts';

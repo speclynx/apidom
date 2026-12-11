@@ -541,7 +541,7 @@ export {
   isServersElement,
 } from '@speclynx/apidom-ns-openapi-3-0';
 
-// OpenAPI 3.1.2 elements
+// OpenAPI 3.1.x and 3.2.x elements
 export {
   CallbackElement,
   ComponentsElement,
