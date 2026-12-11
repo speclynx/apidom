@@ -1,6 +1,8 @@
+import { ArrayElement } from '@speclynx/apidom-datamodel';
 import { MediaTypeElement } from '@speclynx/apidom-ns-openapi-3-0';
 
 import SchemaElement from './Schema.ts';
+import EncodingElement from './Encoding.ts';
 
 /**
  * @public
@@ -20,6 +22,22 @@ class MediaType extends MediaTypeElement {
 
   set itemSchema(itemSchema: SchemaElement | undefined) {
     this.set('itemSchema', itemSchema);
+  }
+
+  get prefixEncoding(): ArrayElement | undefined {
+    return this.get('prefixEncoding') as ArrayElement | undefined;
+  }
+
+  set prefixEncoding(prefixEncoding: ArrayElement | undefined) {
+    this.set('prefixEncoding', prefixEncoding);
+  }
+
+  get itemEncoding(): EncodingElement | undefined {
+    return this.get('itemEncoding') as EncodingElement | undefined;
+  }
+
+  set itemEncoding(itemEncoding: EncodingElement | undefined) {
+    this.set('itemEncoding', itemEncoding);
   }
 }
 

@@ -153,9 +153,17 @@ export type {
   DiscriminatorMappingVisitorOptions,
 } from '@speclynx/apidom-ns-openapi-3-0';
 export type {
+  default as EncodingEncodingVisitor,
+  EncodingVisitorOptions as EncodingEncodingVisitorOptions,
+} from './refractor/visitors/open-api-3-1/encoding/EncodingVisitor.ts';
+export type {
   EncodingHeadersVisitor,
   EncodingHeadersVisitorOptions,
 } from '@speclynx/apidom-ns-openapi-3-0';
+export type {
+  default as EncodingPrefixEncodingVisitor,
+  PrefixEncodingVisitorOptions as EncodingPrefixEncodingVisitorOptions,
+} from './refractor/visitors/open-api-3-1/encoding/PrefixEncodingVisitor.ts';
 export type {
   default as EncodingVisitor,
   EncodingVisitorOptions,
@@ -236,6 +244,10 @@ export type {
   MediaTypeVisitorOptions,
   BaseMediaTypeVisitor,
 } from './refractor/visitors/open-api-3-1/media-type/index.ts';
+export type {
+  default as MediaTypePrefixEncodingVisitor,
+  PrefixEncodingVisitorOptions as MediaTypePrefixEncodingVisitorOptions,
+} from './refractor/visitors/open-api-3-1/media-type/PrefixEncodingVisitor.ts';
 export type {
   MediaTypeSchemaVisitor,
   MediaTypeSchemaVisitorOptions,
@@ -476,6 +488,10 @@ export type {
   OpenapiVisitorOptions,
 } from './refractor/visitors/open-api-3-1/OpenapiVisitor.ts';
 export type { ParametersVisitor, ParametersVisitorOptions } from '@speclynx/apidom-ns-openapi-3-0';
+export type {
+  default as PrefixEncodingVisitor,
+  PrefixEncodingVisitorOptions,
+} from './refractor/visitors/open-api-3-1/PrefixEncodingVisitor.ts';
 export type { SecurityVisitor, SecurityVisitorOptions } from '@speclynx/apidom-ns-openapi-3-0';
 export type { ServersVisitor, ServersVisitorOptions } from '@speclynx/apidom-ns-openapi-3-0';
 export type { TagsVisitor, TagsVisitorOptions } from '@speclynx/apidom-ns-openapi-3-0';
@@ -591,5 +607,8 @@ export {
   TagsElement,
 } from '@speclynx/apidom-ns-openapi-3-0';
 export { default as ComponentsPathItemsElement } from './elements/nces/ComponentsPathItems.ts';
+export { default as EncodingEncodingElement } from './elements/nces/EncodingEncoding.ts';
+export { default as EncodingPrefixEncodingElement } from './elements/nces/EncodingPrefixEncoding.ts';
+export { default as MediaTypePrefixEncodingElement } from './elements/nces/MediaTypePrefixEncoding.ts';
 export { default as PathItemAdditionalOperationsElement } from './elements/nces/PathItemAdditionalOperations.ts';
 export { default as WebhooksElement } from './elements/nces/Webhooks.ts';

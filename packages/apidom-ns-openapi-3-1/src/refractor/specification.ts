@@ -33,6 +33,9 @@ import ComponentsPathItemsVisitor from './visitors/open-api-3-1/components/PathI
 import ExampleVisitor from './visitors/open-api-3-1/example/index.ts';
 import ExternalDocumentationVisitor from './visitors/open-api-3-1/external-documentation/index.ts';
 import EncodingVisitor from './visitors/open-api-3-1/encoding/index.ts';
+import EncodingEncodingVisitor from './visitors/open-api-3-1/encoding/EncodingVisitor.ts';
+import EncodingPrefixEncodingVisitor from './visitors/open-api-3-1/encoding/PrefixEncodingVisitor.ts';
+import MediaTypePrefixEncodingVisitor from './visitors/open-api-3-1/media-type/PrefixEncodingVisitor.ts';
 import PathsVisitor from './visitors/open-api-3-1/paths/index.ts';
 import RequestBodyVisitor from './visitors/open-api-3-1/request-body/index.ts';
 import CallbackVisitor from './visitors/open-api-3-1/callback/index.ts';
@@ -329,6 +332,10 @@ const specification = {
             itemSchema: {
               $ref: '#/visitors/document/objects/Schema',
             },
+            prefixEncoding: MediaTypePrefixEncodingVisitor,
+            itemEncoding: {
+              $ref: '#/visitors/document/objects/Encoding',
+            },
           },
         },
         Encoding: {
@@ -342,6 +349,11 @@ const specification = {
             explode: OpenApi3_0Specification.visitors.document.objects.Encoding.fixedFields.explode,
             allowReserved:
               OpenApi3_0Specification.visitors.document.objects.Encoding.fixedFields.allowReserved,
+            encoding: EncodingEncodingVisitor,
+            prefixEncoding: EncodingPrefixEncodingVisitor,
+            itemEncoding: {
+              $ref: '#/visitors/document/objects/Encoding',
+            },
           },
         },
         Responses: {

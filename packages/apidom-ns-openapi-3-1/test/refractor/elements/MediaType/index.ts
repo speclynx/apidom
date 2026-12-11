@@ -18,6 +18,8 @@ describe('refractor', function () {
           encoding: {
             Encoding: {},
           },
+          prefixEncoding: [{}, {}],
+          itemEncoding: {},
         });
 
         expect(sexprs(mediaTypeElement)).toMatchSnapshot();

@@ -16,6 +16,11 @@ describe('refractor', function () {
           style: 'multipart/form-data',
           explode: true,
           allowReserved: false,
+          encoding: {
+            Encoding1: {},
+          },
+          prefixEncoding: [{}, {}],
+          itemEncoding: {},
         });
 
         expect(sexprs(encodingElement)).toMatchSnapshot();
