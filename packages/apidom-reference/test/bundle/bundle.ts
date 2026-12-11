@@ -36,6 +36,22 @@ describe('bundle', function () {
     assert.strictEqual(bundled.api?.element, 'openApi3_1');
   });
 
+  specify('should detect an OpenAPI 3.2.x document', async function () {
+    const bundled = await bundle(
+      path.join(
+        __dirname,
+        'strategies',
+        'openapi-3-1',
+        'media-type-object',
+        'fixtures',
+        'external',
+        'root.json',
+      ),
+    );
+
+    assert.strictEqual(bundled.api?.element, 'openApi3_1');
+  });
+
   specify('should match the media type per RFC 9110', async function () {
     const bundled = await bundle(rootFilePath, {
       parse: { mediaType: 'Application/OpenAPI+JSON; Version=3.1.2; charset=utf-8' },
