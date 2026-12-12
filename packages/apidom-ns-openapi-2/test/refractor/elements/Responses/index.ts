@@ -2,7 +2,7 @@ import { assert, expect } from 'chai';
 import { includesClasses } from '@speclynx/apidom-datamodel';
 import { sexprs } from '@speclynx/apidom-core';
 
-import { refractResponses, ResponsesElement } from '../../../../src/index.ts';
+import { refractResponses, ResponsesElement, isReferenceElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -26,6 +26,17 @@ describe('refractor', function () {
           });
 
           expect(sexprs(responsesElement)).toMatchSnapshot();
+        });
+
+        specify('should decorate ReferenceElements with HTTP status code', function () {
+          const responsesElement = refractResponses({
+            default: { $ref: '#/responses/Response1' },
+            '200': { $ref: '#/responses/Response1' },
+          });
+
+          expect(isReferenceElement(responsesElement.get('200'))).to.be.true;
+          expect(responsesElement.get('200')!.meta.get('http-status-code')).to.equal('200');
+          expect(responsesElement.default!.meta.get('http-status-code')).to.equal('default');
         });
       });
     });
