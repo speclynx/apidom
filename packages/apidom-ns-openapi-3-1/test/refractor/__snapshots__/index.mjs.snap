@@ -1489,11 +1489,16 @@ exports[`refractor given generic ApiDOM object in OpenApi 3.1 shape should refra
                                                                                     "referenced-element": {
                                                                                       "element": "string",
                                                                                       "content": "header"
+                                                                                    },
+                                                                                    "header-name": {
+                                                                                      "element": "string",
+                                                                                      "content": "Content-Type"
                                                                                     }
                                                                                   },
                                                                                   "__meta_raw__": [
                                                                                     "classes",
-                                                                                    "referenced-element"
+                                                                                    "referenced-element",
+                                                                                    "header-name"
                                                                                   ],
                                                                                   "content": [
                                                                                     {
@@ -1653,11 +1658,16 @@ exports[`refractor given generic ApiDOM object in OpenApi 3.1 shape should refra
                                             "referenced-element": {
                                               "element": "string",
                                               "content": "response"
+                                            },
+                                            "http-status-code": {
+                                              "element": "string",
+                                              "content": "201"
                                             }
                                           },
                                           "__meta_raw__": [
                                             "classes",
-                                            "referenced-element"
+                                            "referenced-element",
+                                            "http-status-code"
                                           ],
                                           "content": [
                                             {
@@ -2895,11 +2905,16 @@ exports[`refractor given generic ApiDOM object in OpenApi 3.1 shape should refra
                                             "referenced-element": {
                                               "element": "string",
                                               "content": "response"
+                                            },
+                                            "http-status-code": {
+                                              "element": "string",
+                                              "content": "default"
                                             }
                                           },
                                           "__meta_raw__": [
                                             "classes",
-                                            "referenced-element"
+                                            "referenced-element",
+                                            "http-status-code"
                                           ],
                                           "content": [
                                             {

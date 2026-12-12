@@ -38,6 +38,9 @@ describe('refractor', function () {
         expect(contentElement.get('application/xml')!.meta.get('referenced-element')).to.equal(
           'mediaType',
         );
+        expect(contentElement.get('application/xml')!.meta.get('media-type')).to.equal(
+          'application/xml',
+        );
       });
     });
   });
