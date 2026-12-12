@@ -1,6 +1,6 @@
 import { always } from 'ramda';
 import { ObjectElement, BooleanElement, isStringElement } from '@speclynx/apidom-datamodel';
-import { toValue } from '@speclynx/apidom-core';
+import { toValue, fixedFields } from '@speclynx/apidom-core';
 import { Path } from '@speclynx/apidom-traverse';
 import { FixedFieldsVisitor } from '@speclynx/apidom-ns-openapi-3-0';
 import { JSONSchemaVisitor } from '@speclynx/apidom-ns-json-schema-2020-12';
@@ -8,9 +8,8 @@ import { JSONSchemaVisitor } from '@speclynx/apidom-ns-json-schema-2020-12';
 import { isJsonSchemaDialectElement } from '../../../../predicates.ts';
 import SchemaElement from '../../../../elements/Schema.ts';
 import JsonSchemaDialectElement from '../../../../elements/JsonSchemaDialect.ts';
+import DiscriminatorElement from '../../../../elements/Discriminator.ts';
 import { BaseSchemaVisitor, BaseSchemaVisitorOptions } from '../bases.ts';
-
-const OAS_3_2_DIALECT = 'https://spec.openapis.org/oas/3.2/dialect/2025-09-17';
 
 /**
  * @public
@@ -71,10 +70,15 @@ class SchemaVisitor extends BaseSchemaVisitor {
       jsonSchemaDialect = toValue(this.openApiSemanticElement.jsonSchemaDialect);
     } else if (this.sourceContext?.jsonSchemaDialect !== undefined) {
       jsonSchemaDialect = this.sourceContext.jsonSchemaDialect;
-    } else if (String(this.sourceContext?.openapi).startsWith('3.2.')) {
-      jsonSchemaDialect = OAS_3_2_DIALECT;
-    } else {
+    } else if (this.sourceContext?.openapi === undefined) {
       jsonSchemaDialect = toValue(this.jsonSchemaDefaultDialect);
+    } else {
+      // the OAS 3.2 dialect describes the Schema Object fields OAS 3.2 added
+      const version = this.sourceContext.openapi as string;
+      const discriminatorFields = fixedFields(DiscriminatorElement, { indexed: true, version });
+      jsonSchemaDialect = Object.hasOwn(discriminatorFields, 'defaultMapping')
+        ? toValue(JsonSchemaDialectElement.openApi3_2)
+        : toValue(JsonSchemaDialectElement.openApi3_1);
     }
 
     return jsonSchemaDialect as JsonSchemaDialectElement;
