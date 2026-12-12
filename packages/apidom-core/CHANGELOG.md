@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.4.0](https://github.com/speclynx/apidom/compare/v7.3.0...v7.4.0) (2026-12-12)
+
+### Bug Fixes
+
+- **core:** keep metadata of spec entries referencing visitors ([#923](https://github.com/speclynx/apidom/issues/923)) ([f5dfe67](https://github.com/speclynx/apidom/commit/f5dfe67ba01e0a5ed0514fa210e05f05814fcf79)), closes [#910](https://github.com/speclynx/apidom/issues/910)
+
+### Features
+
+- **core:** filter fixed fields by specification version ([#924](https://github.com/speclynx/apidom/issues/924)) ([1247607](https://github.com/speclynx/apidom/commit/124760757fc24e4d5fc627f94ef67119c04572b2))
+
 # [7.3.0](https://github.com/speclynx/apidom/compare/v7.2.0...v7.3.0) (2026-12-11)
 
 **Note:** Version bump only for package @speclynx/apidom-core

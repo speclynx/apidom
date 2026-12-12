@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.4.0](https://github.com/speclynx/apidom/compare/v7.3.0...v7.4.0) (2026-12-12)
+
+### Bug Fixes
+
+- **reference:** report invalid Arazzo $self ([#916](https://github.com/speclynx/apidom/issues/916)) ([6fac5d1](https://github.com/speclynx/apidom/commit/6fac5d1ac28694625504590b469b7e48fcfdbe79))
+
 # [7.3.0](https://github.com/speclynx/apidom/compare/v7.2.0...v7.3.0) (2026-12-11)
 
 **Note:** Version bump only for package @speclynx/apidom-ns-arazzo-1

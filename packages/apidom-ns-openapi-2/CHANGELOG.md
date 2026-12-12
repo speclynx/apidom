@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.4.0](https://github.com/speclynx/apidom/compare/v7.3.0...v7.4.0) (2026-12-12)
+
+### Bug Fixes
+
+- **reference:** take key meta from the referencing place ([#936](https://github.com/speclynx/apidom/issues/936)) ([878d761](https://github.com/speclynx/apidom/commit/878d761fafc109f37d5b99b9514bf4aea440cff3)), closes [#914](https://github.com/speclynx/apidom/issues/914)
+
 # [7.3.0](https://github.com/speclynx/apidom/compare/v7.2.0...v7.3.0) (2026-12-11)
 
 ### Features

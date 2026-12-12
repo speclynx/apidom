@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.4.0](https://github.com/speclynx/apidom/compare/v7.3.0...v7.4.0) (2026-12-12)
+
+### Features
+
+- **ns-openapi-3-1:** add OpenAPI 3.2 support ([#908](https://github.com/speclynx/apidom/issues/908)) ([54aca09](https://github.com/speclynx/apidom/commit/54aca09bb1eb671dbffbc9560eda2fb278b67a34)), closes [#910](https://github.com/speclynx/apidom/issues/910)
+- **parser-adapter-openapi-json-3-1:** detect OpenAPI 3.2.x documents ([#912](https://github.com/speclynx/apidom/issues/912)) ([f2d8f09](https://github.com/speclynx/apidom/commit/f2d8f099e0e279b81f5674326fa64c870dec8b06))
+
 # [7.3.0](https://github.com/speclynx/apidom/compare/v7.2.0...v7.3.0) (2026-12-11)
 
 ### Bug Fixes

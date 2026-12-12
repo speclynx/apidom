@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.4.0](https://github.com/speclynx/apidom/compare/v7.3.0...v7.4.0) (2026-12-12)
+
+### Bug Fixes
+
+- **ns-openapi-3-0:** replace empty header content and examples ([#909](https://github.com/speclynx/apidom/issues/909)) ([386fdcf](https://github.com/speclynx/apidom/commit/386fdcfff2ff6055fe83d019fe99f16168f1280f)), closes [#911](https://github.com/speclynx/apidom/issues/911)
+- **reference:** take key meta from the referencing place ([#936](https://github.com/speclynx/apidom/issues/936)) ([878d761](https://github.com/speclynx/apidom/commit/878d761fafc109f37d5b99b9514bf4aea440cff3)), closes [#914](https://github.com/speclynx/apidom/issues/914)
+
+### Features
+
+- **core:** filter fixed fields by specification version ([#924](https://github.com/speclynx/apidom/issues/924)) ([1247607](https://github.com/speclynx/apidom/commit/124760757fc24e4d5fc627f94ef67119c04572b2))
+- **ns-openapi-3-1:** add OpenAPI 3.2 support ([#908](https://github.com/speclynx/apidom/issues/908)) ([54aca09](https://github.com/speclynx/apidom/commit/54aca09bb1eb671dbffbc9560eda2fb278b67a34)), closes [#910](https://github.com/speclynx/apidom/issues/910)
+- **ns-openapi-3-1:** add sourceContext refract option ([e2b5011](https://github.com/speclynx/apidom/commit/e2b50114c61330d6e1d7bda20b639b13fff54be6)), closes [#921](https://github.com/speclynx/apidom/issues/921)
+- **parser-adapter-openapi-json-3-1:** detect OpenAPI 3.2.x documents ([#912](https://github.com/speclynx/apidom/issues/912)) ([f2d8f09](https://github.com/speclynx/apidom/commit/f2d8f099e0e279b81f5674326fa64c870dec8b06))
+
 # [7.3.0](https://github.com/speclynx/apidom/compare/v7.2.0...v7.3.0) (2026-12-11)
 
 **Note:** Version bump only for package @speclynx/apidom-ns-openapi-3-1
