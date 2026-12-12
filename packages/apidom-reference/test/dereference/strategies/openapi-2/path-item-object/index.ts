@@ -1,7 +1,9 @@
 import path from 'node:path';
 import { assert } from 'chai';
+import { Element } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { mediaTypes } from '@speclynx/apidom-ns-openapi-2';
+import { evaluate } from '@speclynx/apidom-json-pointer';
 import { fileURLToPath } from 'node:url';
 
 import { loadJsonFile } from '../../../../helpers.ts';
@@ -16,6 +18,22 @@ describe('dereference', function () {
   context('strategies', function () {
     context('openapi-2', function () {
       context('Path Item Object', function () {
+        context('given Path Item Objects under keys that annotate them', function () {
+          const fixturePath = path.join(entryFixturePath, 'key-meta');
+
+          const metaAt = async (pointer: string, name: string) => {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            return evaluate<Element>(actual.api!, pointer).meta.get(name);
+          };
+
+          specify('should annotate Path Item Objects with the path', async function () {
+            assert.strictEqual(await metaAt('/paths/~1b', 'path'), '/b');
+          });
+        });
+
         context('given Path Item Object $ref field', function () {
           context('given $ref field pointing internally only', function () {
             const fixturePath = path.join(entryFixturePath, 'internal-only');

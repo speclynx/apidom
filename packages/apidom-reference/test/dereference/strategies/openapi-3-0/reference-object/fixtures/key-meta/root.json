@@ -1,0 +1,42 @@
+{
+  "openapi": "3.0.4",
+  "paths": {
+    "/a": {
+      "get": {
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "404": {
+            "description": "not found"
+          },
+          "default": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "NotFound": {
+        "description": "not found",
+        "headers": {
+          "X-Rate": {
+            "$ref": "#/components/headers/RateLimit"
+          }
+        }
+      },
+      "Missing": {
+        "$ref": "#/paths/~1a/get/responses/404"
+      }
+    },
+    "headers": {
+      "RateLimit": {
+        "schema": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

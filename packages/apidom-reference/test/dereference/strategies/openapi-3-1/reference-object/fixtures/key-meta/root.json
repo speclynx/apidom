@@ -1,0 +1,74 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/a": {
+      "get": {
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "404": {
+            "description": "not found",
+            "headers": {
+              "X-Orig": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/xml": {
+                "$ref": "#/paths/~1a/get/responses/404/content/application~1json"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "NotFound": {
+        "description": "not found",
+        "headers": {
+          "X-Rate": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "X-Copy": {
+            "$ref": "#/paths/~1a/get/responses/404/headers/X-Orig"
+          }
+        },
+        "content": {
+          "text/plain": {
+            "$ref": "#/components/mediaTypes/Text"
+          }
+        }
+      },
+      "Missing": {
+        "$ref": "#/paths/~1a/get/responses/404"
+      }
+    },
+    "headers": {
+      "RateLimit": {
+        "schema": {
+          "type": "integer"
+        }
+      }
+    },
+    "mediaTypes": {
+      "Text": {
+        "schema": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

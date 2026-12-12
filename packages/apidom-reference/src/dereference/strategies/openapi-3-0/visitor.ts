@@ -27,6 +27,7 @@ import {
 } from '@speclynx/apidom-ns-openapi-3-0';
 
 import DereferenceVisitor from '../DereferenceVisitor.ts';
+import { transferKeyMeta } from '../openapi-key-meta.ts';
 import * as url from '../../../util/url.ts';
 import Reference from '../../../Reference.ts';
 import type { ReferenceOptions } from '../../../options/index.ts';
@@ -136,6 +137,7 @@ class OpenAPI3_0DereferenceVisitor extends DereferenceVisitor<undefined> {
             mergedElement.meta.set('ref-fields', { $ref });
             // annotate fragment with info about type
             mergedElement.meta.set('ref-type', element.element);
+            transferKeyMeta(element, mergedElement);
 
             return mergedElement;
           },
@@ -231,6 +233,7 @@ class OpenAPI3_0DereferenceVisitor extends DereferenceVisitor<undefined> {
             mergedElement.meta.set('ref-fields', { $ref });
             // annotate referenced element with info about type
             mergedElement.meta.set('ref-type', element.element);
+            transferKeyMeta(element, mergedElement);
 
             return mergedElement;
           },

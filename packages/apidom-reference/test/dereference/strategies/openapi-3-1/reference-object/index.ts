@@ -199,6 +199,66 @@ describe('dereference', function () {
           });
         });
 
+        context('given Reference Objects under keys that annotate their elements', function () {
+          const fixturePath = path.join(rootFixturePath, 'key-meta');
+          const parseOptions = { mediaType: mediaTypes.latest('json') };
+
+          const metaAt = async (pointer: string, name: string) => {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, { parse: parseOptions });
+            return evaluate<Element>(actual.api!, pointer).meta.get(name);
+          };
+
+          specify('should annotate Response Objects with the status code', async function () {
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/200', 'http-status-code'),
+              '200',
+            );
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/default', 'http-status-code'),
+              'default',
+            );
+          });
+
+          specify('should annotate Header Objects with the header name', async function () {
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/200/headers/X-Rate', 'header-name'),
+              'X-Rate',
+            );
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/200/headers/X-Copy', 'header-name'),
+              'X-Copy',
+            );
+          });
+
+          specify('should annotate Media Type Objects with the media type', async function () {
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/200/content/text~1plain', 'media-type'),
+              'text/plain',
+            );
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/404/content/application~1xml', 'media-type'),
+              'application/xml',
+            );
+          });
+
+          specify('should not annotate elements under other keys', async function () {
+            assert.isUndefined(await metaAt('/components/responses/Missing', 'http-status-code'));
+          });
+
+          specify('should annotate a single Reference Object with its key', async function () {
+            const pointer = '/paths/~1a/get/responses/200';
+            const uri = path.join(fixturePath, 'root.json');
+            const parseResult = await parse(uri, { parse: parseOptions });
+            const actual = await dereferenceApiDOM(evaluate<Element>(parseResult.api!, pointer), {
+              parse: parseOptions,
+              resolve: { baseURI: `${uri}#${pointer}` },
+            });
+
+            assert.strictEqual(actual.meta.get('http-status-code'), '200');
+          });
+        });
+
         context('given single Reference Object to Response Object', function () {
           const parseOptions = { mediaType: mediaTypes.latest('json') };
           const pointer = '/paths/~1a/get/responses/200';
