@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assert, expect } from 'chai';
-import { sexprs, toValue } from '@speclynx/apidom-core';
+import { fixedFields, sexprs, toValue } from '@speclynx/apidom-core';
 import { isStringElement } from '@speclynx/apidom-datamodel';
 import { find } from '@speclynx/apidom-traverse';
 
@@ -24,6 +24,20 @@ const fixturePath = path.join(
 describe('refractor', function () {
   context('elements', function () {
     context('ArazzoSpecification1Element', function () {
+      specify('should have $self fixed field only since Arazzo 1.1.0', function () {
+        const fieldsBefore = fixedFields(ArazzoSpecification1Element, {
+          indexed: true,
+          version: '1.0.1',
+        });
+        const fieldsSince = fixedFields(ArazzoSpecification1Element, {
+          indexed: true,
+          version: '1.1.0',
+        });
+
+        assert.isFalse(Object.hasOwn(fieldsBefore, '$self'));
+        assert.isTrue(Object.hasOwn(fieldsSince, '$self'));
+      });
+
       specify('should refract to semantic ApiDOM tree', function () {
         const arazzoSpecification1Element = refractArazzoSpecification1({
           arazzo: '1.1.0',
