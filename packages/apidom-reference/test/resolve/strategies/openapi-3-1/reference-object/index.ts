@@ -7,6 +7,7 @@ import { resolve } from '../../../../../src/index.ts';
 import MaximumDereferenceDepthError from '../../../../../src/errors/MaximumDereferenceDepthError.ts';
 import MaximumResolveDepthError from '../../../../../src/errors/MaximumResolveDepthError.ts';
 import ResolverError from '../../../../../src/errors/ResolverError.ts';
+import UnresolvableReferenceError from '../../../../../src/errors/UnresolvableReferenceError.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootFixturePath = path.join(__dirname, 'fixtures');
@@ -15,6 +16,51 @@ describe('resolve', function () {
   context('strategies', function () {
     context('openapi-3-1', function () {
       context('Reference Object', function () {
+        context(
+          'given OpenAPI 3.2 document with $self and unresolvable internal reference',
+          function () {
+            const fixturePath = path.join(rootFixturePath, '$self-unresolvable-internal');
+
+            specify(
+              'should resolve when the reference contains the retrieval URI',
+              async function () {
+                const rootFilePath = path.join(fixturePath, 'root.json');
+                const refSet = await resolve(rootFilePath, {
+                  parse: { mediaType: mediaTypes.latest('json') },
+                });
+
+                assert.deepEqual(
+                  refSet.refs.map((ref) => ref.uri),
+                  [rootFilePath, path.join(fixturePath, 'e.json')],
+                );
+              },
+            );
+          },
+        );
+
+        context('given external OpenAPI 3.2 document with opaque $self', function () {
+          specify(
+            'should report relative $ref that cannot be resolved against $self',
+            async function () {
+              const rootFilePath = path.join(rootFixturePath, '$self-opaque', 'root.json');
+              try {
+                await resolve(rootFilePath, {
+                  parse: { mediaType: mediaTypes.latest('json') },
+                });
+                assert.fail('should throw ResolverError');
+              } catch (error: any) {
+                assert.instanceOf(error.cause, UnresolvableReferenceError);
+                assert.strictEqual(error.cause.refFieldValue, './other.json#/x');
+                assert.deepEqual(
+                  error.cause.trace.map((hop: any) => hop.refFieldValue),
+                  ['./e.json#/components/parameters/P'],
+                );
+                assert.instanceOf(error, ResolverError);
+              }
+            },
+          );
+        });
+
         context('given Reference Objects pointing internally and externally', function () {
           const fixturePath = path.join(rootFixturePath, 'internal-external');
 
@@ -25,6 +71,22 @@ describe('resolve', function () {
             });
 
             assert.strictEqual(refSet.size, 2);
+          });
+        });
+
+        context('given OpenAPI 3.2 document with relative $self', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-base-uri');
+
+          specify('should resolve relative $ref against $self', async function () {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const refSet = await resolve(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+
+            assert.deepEqual(
+              refSet.refs.map((ref) => ref.uri),
+              [rootFilePath, path.join(fixturePath, 'nested', 'ex.json')],
+            );
           });
         });
 

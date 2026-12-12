@@ -102,6 +102,7 @@ export {
   resolveSchema$refField,
   resolveSchema$idField,
   maybeRefractToSchemaElement,
+  resolveOpenAPI$selfField,
 } from './util.ts';
 
 export default OpenAPI3_1DereferenceStrategy;

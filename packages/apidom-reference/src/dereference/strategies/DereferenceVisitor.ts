@@ -193,7 +193,7 @@ abstract class DereferenceVisitor<TContext = unknown> {
   /**
    * Base URI of the current document for resolving relative references.
    */
-  protected readonly baseURI: string;
+  protected baseURI: string;
 
   /**
    * JSON Pointer to the source the visitor traverses within its document, if known.
@@ -373,13 +373,21 @@ abstract class DereferenceVisitor<TContext = unknown> {
     refFieldValue: string,
     visitorPath: Path<Element>,
   ): void {
+    // undefined when the reference can't be resolved, e.g. relative against an opaque base URI
+    let refBaseURI: string | undefined;
+    try {
+      refBaseURI = this.toBaseURI(refFieldValue);
+    } catch {
+      refBaseURI = undefined;
+    }
+
+    const isInternalReference =
+      refBaseURI !== undefined &&
+      [url.stripHash(this.baseURI), url.stripHash(this.reference.uri)].includes(refBaseURI);
+
     // when resolving, internal references are followed only to reach more documents:
     // failing to follow one isn't an error
-    if (
-      this.options.dereference.runByResolve &&
-      this.depth > 0 &&
-      this.toBaseURI(refFieldValue) === url.stripHash(this.baseURI)
-    ) {
+    if (this.options.dereference.runByResolve && this.depth > 0 && isInternalReference) {
       return;
     }
 
@@ -423,11 +431,12 @@ abstract class DereferenceVisitor<TContext = unknown> {
     let unresolvedError: UnresolvableReferenceError;
     if (error instanceof UnresolvableReferenceError) {
       // prefix relative locations for entries belonging to the referenced document
-      const refBaseURI = this.toBaseURI(refFieldValue);
+      // entries carry retrieval URIs, while the base URI of an internal reference may differ
+      const refDocumentURI = isInternalReference ? url.stripHash(this.reference.uri) : refBaseURI;
       const fragment = URIFragmentIdentifier.fromURIReference(refFieldValue);
       if (fragment) {
         for (const entry of [error, ...(error as any).trace]) {
-          if (relativeLocations.has(entry) && entry.uri === refBaseURI && entry.location) {
+          if (relativeLocations.has(entry) && entry.uri === refDocumentURI && entry.location) {
             entry.location = fragment + entry.location;
             relativeLocations.delete(entry);
           }

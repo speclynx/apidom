@@ -1,0 +1,17 @@
+{
+  "arazzo": "1.1.0",
+  "$self": "urn:example:api",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [],
+  "workflows": [],
+  "components": {
+    "inputs": {
+      "P": {
+        "$ref": "./other.json#/x"
+      }
+    }
+  }
+}

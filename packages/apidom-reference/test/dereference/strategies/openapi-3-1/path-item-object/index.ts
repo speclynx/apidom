@@ -73,6 +73,20 @@ describe('dereference', function () {
             });
           });
 
+          context('given OpenAPI 3.2 document with relative $self', function () {
+            const fixturePath = path.join(rootFixturePath, '$self-base-uri');
+
+            specify('should resolve relative $ref against $self', async function () {
+              const rootFilePath = path.join(fixturePath, 'root.json');
+              const actual = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const expected = loadJsonFile(path.join(fixturePath, 'dereferenced.json'));
+
+              assert.deepEqual(toValue(actual), expected);
+            });
+          });
+
           context('given $ref field pointing externally only', function () {
             const fixturePath = path.join(rootFixturePath, 'external-only');
 
@@ -211,6 +225,32 @@ describe('dereference', function () {
               } catch (e) {
                 assert.instanceOf(e, UnresolvableReferenceError);
               }
+            });
+          });
+
+          context('given $ref field with malformed URI', function () {
+            const rootFilePath = path.join(rootFixturePath, 'malformed-uri', 'root.json');
+
+            specify('should throw error', async function () {
+              try {
+                await dereference(rootFilePath, {
+                  parse: { mediaType: mediaTypes.latest('json') },
+                });
+                assert.fail('should throw UnresolvableReferenceError');
+              } catch (e) {
+                assert.instanceOf(e, UnresolvableReferenceError);
+              }
+            });
+
+            specify('should report error to continueOnError callback', async function () {
+              const errors: Error[] = [];
+              await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                dereference: { continueOnError: (error: Error) => errors.push(error) },
+              });
+
+              assert.lengthOf(errors, 1);
+              assert.instanceOf(errors[0], UnresolvableReferenceError);
             });
           });
 

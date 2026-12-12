@@ -1,0 +1,24 @@
+{
+  "openapi": "3.2.0",
+  "$self": "https://example.com/api/openapi.json",
+  "components": {
+    "parameters": {
+      "Internal": {
+        "$ref": "#/components/parameters/Tag"
+      },
+      "ByIdentity": {
+        "$ref": "https://example.com/api/openapi.json#/components/parameters/Tag"
+      },
+      "Relative": {
+        "$ref": "openapi.json#/components/parameters/Tag"
+      },
+      "External": {
+        "$ref": "./shared/foo.json#/components/parameters/Foo"
+      },
+      "Tag": {
+        "name": "tag",
+        "in": "query"
+      }
+    }
+  }
+}

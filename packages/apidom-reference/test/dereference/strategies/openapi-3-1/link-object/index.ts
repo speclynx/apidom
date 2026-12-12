@@ -106,6 +106,22 @@ describe('dereference', function () {
             );
           });
 
+          context('and with relative $self in OpenAPI 3.2 document', function () {
+            const fixturePath = path.join(rootFixturePath, '$self-base-uri');
+
+            specify('should resolve operationRef against $self', async function () {
+              const rootFilePath = path.join(fixturePath, 'root.json');
+              const dereferenced = await dereference(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const link1 = evaluate<LinkElement>(dereferenced, '/0/components/links/link1');
+
+              assert.deepEqual(toValue(link1.operationRef?.meta.get('operation')), {
+                description: 'description of operation',
+              });
+            });
+          });
+
           context('and with external JSON Pointer', function () {
             const fixturePath = path.join(rootFixturePath, 'operation-ref-external');
             const rootFilePath = path.join(fixturePath, 'root.json');

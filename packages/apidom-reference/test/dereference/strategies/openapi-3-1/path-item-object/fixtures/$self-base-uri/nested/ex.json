@@ -1,0 +1,6 @@
+{
+  "/path2": {
+    "summary": "path item summary",
+    "get": {}
+  }
+}

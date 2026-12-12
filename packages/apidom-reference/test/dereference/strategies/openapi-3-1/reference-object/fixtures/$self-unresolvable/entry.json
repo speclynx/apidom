@@ -1,0 +1,13 @@
+{
+  "openapi": "3.2.0",
+  "components": {
+    "parameters": {
+      "Referenced": {
+        "$ref": "./root.json#/components/parameters/Tag"
+      },
+      "External": {
+        "$ref": "./ex.json#/parameters/external"
+      }
+    }
+  }
+}

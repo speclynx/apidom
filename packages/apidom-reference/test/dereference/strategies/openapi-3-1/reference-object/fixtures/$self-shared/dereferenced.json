@@ -1,0 +1,17 @@
+[
+  {
+    "openapi": "3.2.0",
+    "components": {
+      "parameters": {
+        "First": {
+          "name": "first",
+          "in": "query"
+        },
+        "Second": {
+          "name": "second",
+          "in": "query"
+        }
+      }
+    }
+  }
+]

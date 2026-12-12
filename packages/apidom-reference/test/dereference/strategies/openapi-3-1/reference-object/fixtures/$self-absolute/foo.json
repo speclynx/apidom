@@ -1,0 +1,10 @@
+{
+  "components": {
+    "parameters": {
+      "Foo": {
+        "name": "foo",
+        "in": "query"
+      }
+    }
+  }
+}

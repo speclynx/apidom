@@ -1,0 +1,15 @@
+{
+  "openapi": "3.2.0",
+  "$self": "https://example.com/canonical.json",
+  "components": {
+    "parameters": {
+      "Internal": {
+        "$ref": "#/components/parameters/Tag"
+      },
+      "Tag": {
+        "name": "second",
+        "in": "query"
+      }
+    }
+  }
+}

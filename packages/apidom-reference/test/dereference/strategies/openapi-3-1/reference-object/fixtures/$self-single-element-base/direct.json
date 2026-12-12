@@ -1,0 +1,6 @@
+{
+  "P": {
+    "name": "direct-retrieval",
+    "in": "query"
+  }
+}

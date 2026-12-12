@@ -1,0 +1,18 @@
+[
+  {
+    "openapi": "3.2.0",
+    "$self": "./nested/root.json",
+    "components": {
+      "parameters": {
+        "external": {
+          "name": "internal",
+          "in": "query"
+        },
+        "internal": {
+          "name": "internal",
+          "in": "query"
+        }
+      }
+    }
+  }
+]

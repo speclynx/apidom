@@ -1,0 +1,21 @@
+{
+  "openapi": "3.2.0",
+  "$self": "urn:example:api",
+  "components": {
+    "parameters": {
+      "Internal": {
+        "$ref": "#/components/parameters/Tag"
+      },
+      "ByIdentity": {
+        "$ref": "urn:example:api#/components/parameters/Tag"
+      },
+      "Relative": {
+        "$ref": "./ex.json#/parameters/external"
+      },
+      "Tag": {
+        "name": "tag",
+        "in": "query"
+      }
+    }
+  }
+}

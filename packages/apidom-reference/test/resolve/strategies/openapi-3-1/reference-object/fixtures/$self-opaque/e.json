@@ -1,0 +1,11 @@
+{
+  "openapi": "3.2.0",
+  "$self": "urn:example:api",
+  "components": {
+    "parameters": {
+      "P": {
+        "$ref": "./other.json#/x"
+      }
+    }
+  }
+}

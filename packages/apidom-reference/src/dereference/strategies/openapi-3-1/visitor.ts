@@ -1,4 +1,5 @@
-import { isUndefined } from 'ramda-adjunct';
+import { isUndefined, isString } from 'ramda-adjunct';
+import { parse as parseMediaType, type MediaType } from '@swaggerexpert/media-types';
 import {
   isElement,
   isStringElement,
@@ -29,7 +30,6 @@ import {
   isReferenceElement,
   isSchemaElement,
   isOperationElement,
-  isResponseElement,
   isOpenApi3_1Element,
   isBooleanJSONSchemaElement,
   refract,
@@ -41,6 +41,7 @@ import { isAnchor, uriToAnchor, locate as $anchorLocate } from './selectors/$anc
 import { locate as uriLocate, type Schema$idIndex } from './selectors/uri.ts';
 import { locate as jsonPointerLocate } from './selectors/json-pointer.ts';
 import EvaluationJsonSchemaUriError from '../../../errors/EvaluationJsonSchemaUriError.ts';
+import MaximumResolveDepthError from '../../../errors/MaximumResolveDepthError.ts';
 import DereferenceVisitor from '../DereferenceVisitor.ts';
 import * as url from '../../../util/url.ts';
 import Reference from '../../../Reference.ts';
@@ -51,6 +52,7 @@ import {
   resolveSchema$ids,
   resolveSchemaBaseURI,
   resolveSchema$refField,
+  resolveOpenAPI$selfField,
 } from './util.ts';
 import type { ReferenceOptions } from '../../../options/index.ts';
 
@@ -111,6 +113,28 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
     this.ancestorSchema$ids = ancestorSchema$ids;
   }
 
+  /**
+   * The base URI of a single element is the one of its document, which may come from `$self`:
+   * the document is loaded before any reference is resolved, so all of them use the same base URI.
+   */
+  public async dereference<T extends Element>(
+    element: T,
+    context: OpenAPI3_1DereferenceContext,
+  ): Promise<T> {
+    const documentURI = url.stripHash(this.reference.uri);
+    // a document already in the reference set gave the base URI in the constructor; otherwise
+    // the base URI is still the retrieval URI, which the document URI resolves against
+    if (documentURI !== this.reference.uri && !this.reference.refSet?.has(documentURI)) {
+      try {
+        await this.toReference(url.unsanitize(documentURI));
+      } catch {
+        // without its document, the element is resolved against the retrieval URI
+      }
+      this.baseURI = this.toDocumentBaseURI(this.reference);
+    }
+    return super.dereference(element, context);
+  }
+
   protected get strategyName(): string {
     return 'openapi-3-1';
   }
@@ -148,6 +172,55 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
       return referenceElement;
     }
     return refract(element, { element: type });
+  }
+
+  /**
+   * Honors the `$self` field of an OpenAPI 3.2 document when present, otherwise falls back
+   * to the retrieval URI. A single element is resolved against the base URI of the document
+   * it belongs to, when that document is loaded.
+   */
+  protected toDocumentBaseURI(reference: Reference): string {
+    const retrievalURI = url.stripHash(reference.uri);
+    const document = reference.refSet?.find((ref) => ref.uri === retrievalURI) ?? reference;
+    return resolveOpenAPI$selfField(
+      reference.uri,
+      (document.value as ParseResultElement | undefined)?.result,
+    );
+  }
+
+  /**
+   * Identity-based referencing: URI matches `$self` of an already processed OpenAPI 3.2 document.
+   */
+  protected findReferenceByIdentity(uri: string): Reference | undefined {
+    return this.reference.refSet?.find((ref) => {
+      const document = (ref.value as ParseResultElement | undefined)?.result;
+      try {
+        return resolveOpenAPI$selfField(ref.uri, document) === uri;
+      } catch {
+        // a document with an invalid $self has no identity
+        return false;
+      }
+    });
+  }
+
+  /**
+   * The document being dereferenced, or the one that a single element being dereferenced
+   * belongs to, reached by a URI internal to it. With a base URI from `$self`, the URI may
+   * identify another document sharing that `$self`: the document is found by its retrieval URI.
+   */
+  protected async toDocumentReference(uri: string): Promise<Reference> {
+    const retrievalURI = url.stripHash(this.reference.uri);
+    if (url.stripHash(this.baseURI) !== retrievalURI) {
+      // reached by its retrieval URI, the document would be subject to resolve.maxDepth as well
+      if (this.reference.depth >= this.options.resolve.maxDepth) {
+        throw new MaximumResolveDepthError(
+          `Maximum resolution depth of ${this.options.resolve.maxDepth} has been exceeded by file "${this.reference.uri}"`,
+          { maxDepth: this.options.resolve.maxDepth, uri: this.reference.uri },
+        );
+      }
+      return this.reference.refSet?.find((ref) => ref.uri === retrievalURI) ?? this.reference;
+    }
+    return this.toReference(uri);
   }
 
   /**
@@ -207,23 +280,29 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
     }
 
     const $ref = toValue(referencingElement.$ref) as string;
-    const retrievalURI = this.toBaseURI($ref);
-    const isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
-    const isExternalReference = !isInternalReference;
-
-    // ignore resolving internal Reference Objects
-    if (!this.options.resolve.internal && isInternalReference) {
-      return;
-    }
-    // ignore resolving external Reference Objects
-    if (!this.options.resolve.external && isExternalReference) {
-      return;
-    }
-
-    const $refBaseURI = url.resolve(retrievalURI, $ref);
 
     try {
-      const reference = await this.toReference($ref);
+      const retrievalURI = this.toBaseURI($ref);
+      const isInternalReference = [
+        url.stripHash(this.baseURI),
+        url.stripHash(this.reference.uri),
+      ].includes(retrievalURI);
+      const isExternalReference = !isInternalReference;
+
+      // ignore resolving internal Reference Objects
+      if (!this.options.resolve.internal && isInternalReference) {
+        return;
+      }
+      // ignore resolving external Reference Objects
+      if (!this.options.resolve.external && isExternalReference) {
+        return;
+      }
+
+      const $refBaseURI = url.resolve(retrievalURI, $ref);
+
+      const reference = isInternalReference
+        ? await this.toDocumentReference($ref)
+        : await this.toReference($ref);
       const jsonPointer = URIFragmentIdentifier.fromURIReference($refBaseURI);
       // possibly non-semantic fragment
       const referencedElement = jsonPointerEvaluate<Element>(
@@ -264,26 +343,32 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
 
             // override description and summary (outer has higher priority then inner)
             if (isObjectElement(target) && isObjectElement(mergedElement)) {
-              const fields = fixedFields(target, { indexed: true });
+              // fields of the referenced object in the entry document's version of OpenAPI;
+              // a single element is in the version of the document it belongs to
+              const entryURI = url.stripHash(this.reference.refSet?.rootRef?.uri ?? '');
+              const entryDocument = (
+                this.reference.refSet?.find((ref) => ref.uri === entryURI)?.value as
+                  ParseResultElement | undefined
+              )?.result;
+              // without the entry document's version, the one declared in parse.mediaType;
+              // without either, all fields apply, as in the latest version
+              const documentVersion = isOpenApi3_1Element(entryDocument)
+                ? toValue(entryDocument.openapi)
+                : undefined;
+              const { mediaType } = this.options.parse;
+              const mediaTypeVersion = isString(mediaType)
+                ? (parseMediaType(mediaType).tree as MediaType | undefined)?.parameters.version
+                : undefined;
+              const fields = fixedFields(target, {
+                indexed: true,
+                version: [documentVersion, mediaTypeVersion].find(isString),
+              });
 
               if (reusingElement.hasKey('description') && Object.hasOwn(fields, 'description')) {
                 mergedElement.remove('description');
                 mergedElement.set('description', reusingElement.get('description'));
               }
-              // the Response Object `summary` is OpenAPI 3.2+; the entry document's version decides
-              const entryDocument = (this.reference.refSet?.rootRef?.value as ParseResultElement)
-                ?.result;
-              const allowsSummary =
-                !isResponseElement(target) ||
-                (isOpenApi3_1Element(entryDocument) &&
-                  isStringElement(entryDocument.openapi) &&
-                  (toValue(entryDocument.openapi) as string).startsWith('3.2.'));
-
-              if (
-                reusingElement.hasKey('summary') &&
-                Object.hasOwn(fields, 'summary') &&
-                allowsSummary
-              ) {
+              if (reusingElement.hasKey('summary') && Object.hasOwn(fields, 'summary')) {
                 mergedElement.remove('summary');
                 mergedElement.set('summary', reusingElement.get('summary'));
               }
@@ -321,25 +406,31 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
     }
 
     const $ref = toValue(referencingElement.$ref) as string;
-    const retrievalURI = this.toBaseURI($ref);
-    const isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
-    const isExternalReference = !isInternalReference;
-
-    // ignore resolving internal Path Item Objects
-    if (!this.options.resolve.internal && isInternalReference) {
-      // skip traversing this Path Item element but traverse all it's child elements
-      return;
-    }
-    // ignore resolving external Path Item Objects
-    if (!this.options.resolve.external && isExternalReference) {
-      // skip traversing this Path Item element but traverse all it's child elements
-      return;
-    }
-
-    const $refBaseURI = url.resolve(retrievalURI, $ref);
 
     try {
-      const reference = await this.toReference($ref);
+      const retrievalURI = this.toBaseURI($ref);
+      const isInternalReference = [
+        url.stripHash(this.baseURI),
+        url.stripHash(this.reference.uri),
+      ].includes(retrievalURI);
+      const isExternalReference = !isInternalReference;
+
+      // ignore resolving internal Path Item Objects
+      if (!this.options.resolve.internal && isInternalReference) {
+        // skip traversing this Path Item element but traverse all it's child elements
+        return;
+      }
+      // ignore resolving external Path Item Objects
+      if (!this.options.resolve.external && isExternalReference) {
+        // skip traversing this Path Item element but traverse all it's child elements
+        return;
+      }
+
+      const $refBaseURI = url.resolve(retrievalURI, $ref);
+
+      const reference = isInternalReference
+        ? await this.toDocumentReference($ref)
+        : await this.toReference($ref);
       const jsonPointer = URIFragmentIdentifier.fromURIReference($refBaseURI);
       // possibly non-semantic referenced element
       const referencedElement = jsonPointerEvaluate<Element>(
@@ -433,7 +524,10 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
         // possibly non-semantic referenced element
         const jsonPointer = URIFragmentIdentifier.fromURIReference(operationRef);
         const retrievalURI = this.toBaseURI(operationRef);
-        const isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
+        const isInternalReference = [
+          url.stripHash(this.baseURI),
+          url.stripHash(this.reference.uri),
+        ].includes(retrievalURI);
         const isExternalReference = !isInternalReference;
 
         // ignore resolving internal Operation Object reference
@@ -447,7 +541,9 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
           return;
         }
 
-        const reference = await this.toReference(operationRef);
+        const reference = isInternalReference
+          ? await this.toDocumentReference(operationRef)
+          : await this.toReference(operationRef);
         const operationElement = jsonPointerEvaluate<Element>(
           (reference.value as ParseResultElement).result as Element,
           jsonPointer,
@@ -481,7 +577,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
       }
 
       const operationId = toValue(linkElement.operationId) as string;
-      const reference = await this.toReference(url.unsanitize(this.reference.uri));
+      const reference = await this.toDocumentReference(url.unsanitize(this.reference.uri));
       const operationPath = find(
         (reference.value as ParseResultElement).result as Element,
         (p) =>
@@ -564,23 +660,29 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
     }
 
     const externalValue = toValue(exampleElement.externalValue) as string;
-    const retrievalURI = this.toBaseURI(externalValue);
-    const isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
-    const isExternalReference = !isInternalReference;
-
-    // ignore resolving internal Example Objects
-    if (!this.options.resolve.internal && isInternalReference) {
-      // skip traversing this Example element but traverse all it's child elements
-      return;
-    }
-    // ignore resolving external Example Objects
-    if (!this.options.resolve.external && isExternalReference) {
-      // skip traversing this Example element but traverse all it's child elements
-      return;
-    }
 
     try {
-      const reference = await this.toReference(externalValue);
+      const retrievalURI = this.toBaseURI(externalValue);
+      const isInternalReference = [
+        url.stripHash(this.baseURI),
+        url.stripHash(this.reference.uri),
+      ].includes(retrievalURI);
+      const isExternalReference = !isInternalReference;
+
+      // ignore resolving internal Example Objects
+      if (!this.options.resolve.internal && isInternalReference) {
+        // skip traversing this Example element but traverse all it's child elements
+        return;
+      }
+      // ignore resolving external Example Objects
+      if (!this.options.resolve.external && isExternalReference) {
+        // skip traversing this Example element but traverse all it's child elements
+        return;
+      }
+
+      const reference = isInternalReference
+        ? await this.toDocumentReference(externalValue)
+        : await this.toReference(externalValue);
       const valueSource = (reference.value as ParseResultElement).result as Element;
 
       await this.addAttachment(
@@ -633,12 +735,13 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
     }
 
     try {
-      // compute baseURI using rules around $id and $ref keywords
-      let reference = await this.toReference(url.unsanitize(this.reference.uri));
+      // compute baseURI using rules around $self, $id and $ref keywords
+      let reference = await this.toDocumentReference(url.unsanitize(this.reference.uri));
       let { uri: retrievalURI } = reference;
+      const baseURI = url.stripHash(this.baseURI);
       // base URI in effect at the traversal root: the document base refined by
       // the $ids of the schemas enclosing the root when the root is a fragment
-      const rootBaseURI = resolveSchema$ids(retrievalURI, this.ancestorSchema$ids);
+      const rootBaseURI = resolveSchema$ids(baseURI, this.ancestorSchema$ids);
       const schemaBaseURI = resolveSchemaBaseURI(rootBaseURI, path);
       const $refBaseURI = resolveSchema$refField(schemaBaseURI, referencingElement)!;
 
@@ -700,7 +803,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             ancestorSchema$ids,
             jsonPointer,
           } = uriLocate(selector, documentAsSchema, {
-            baseURI: reference.uri,
+            baseURI,
             index: this.schema$idIndex,
           }));
         }
@@ -718,7 +821,10 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
         if (error instanceof EvaluationJsonSchemaUriError) {
           if (isAnchor(uriToAnchor($refBaseURI))) {
             // we're dealing with JSON Schema $anchor here
-            const isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
+            const isInternalReference = [
+              url.stripHash(baseURI),
+              url.stripHash(this.reference.uri),
+            ].includes(retrievalURI);
             const isExternalReference = !isInternalReference;
 
             // ignore resolving internal Schema Objects
@@ -732,7 +838,9 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
               return;
             }
 
-            reference = await this.toReference(url.unsanitize($refBaseURI));
+            if (isExternalReference) {
+              reference = await this.toReference(url.unsanitize($refBaseURI));
+            }
             const selector = uriToAnchor($refBaseURI);
             ({
               element: referencedElement,
@@ -745,7 +853,10 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
           } else {
             // we're assuming here that we're dealing with JSON Pointer here
             retrievalURI = this.toBaseURI($refBaseURI);
-            const isInternalReference = url.stripHash(this.reference.uri) === retrievalURI;
+            const isInternalReference = [
+              url.stripHash(baseURI),
+              url.stripHash(this.reference.uri),
+            ].includes(retrievalURI);
             const isExternalReference = !isInternalReference;
 
             // ignore resolving internal Schema Objects
@@ -759,7 +870,9 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
               return;
             }
 
-            reference = await this.toReference(url.unsanitize($refBaseURI));
+            if (isExternalReference) {
+              reference = await this.toReference(url.unsanitize($refBaseURI));
+            }
             jsonPointer = URIFragmentIdentifier.fromURIReference($refBaseURI);
             ({ element: referencedElement, ancestorSchema$ids } = jsonPointerLocate(
               this.toSchemaDocument((reference.value as ParseResultElement).result as Element),
