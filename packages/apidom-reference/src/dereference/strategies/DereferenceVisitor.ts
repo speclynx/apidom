@@ -256,9 +256,9 @@ abstract class DereferenceVisitor<TContext = unknown> {
   protected abstract createVisitor(reference: Reference, context: TContext): DereferenceVisitor;
 
   /**
-   * Refracts a generic element to the given type.
+   * Refracts a generic element of the referenced document to the given type.
    */
-  protected abstract refractTo(element: Element, type: string): Element;
+  protected abstract refractTo(element: Element, type: string, reference: Reference): Element;
 
   /**
    * Whether the element is of the given type, so it needs no refraction.
@@ -495,7 +495,7 @@ abstract class DereferenceVisitor<TContext = unknown> {
     const reached = byType.get(type);
     if (reached !== undefined) return reached;
 
-    const semantic = this.refractTo(toGeneric(dereferenced), type);
+    const semantic = this.refractTo(toGeneric(dereferenced), type, target.reference);
     byType.set(type, semantic);
     this.run.undo.push(() => byType.delete(type));
     return semantic;

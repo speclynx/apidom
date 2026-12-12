@@ -30,6 +30,70 @@ describe('bundle', function () {
   context('strategies', function () {
     context('openapi-3-1', function () {
       context('Schema Object', function () {
+        context('given external JSON Schema document', function () {
+          const inheritedDialectOf = async (fixtureName: string) => {
+            const bundled = await bundle(path.join(rootFixturePath, fixtureName, 'root.json'), {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            const schema = evaluate<Element>(
+              bundled.result as Element,
+              '/components/schemas/schemas',
+            );
+
+            return toValue(schema.meta.get('inheritedDialectIdentifier'));
+          };
+
+          specify('should inherit the default dialect of the entry document', async function () {
+            assert.strictEqual(
+              await inheritedDialectOf('dialect-external'),
+              'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+            );
+          });
+
+          specify('should inherit jsonSchemaDialect of the entry document', async function () {
+            assert.strictEqual(
+              await inheritedDialectOf('dialect-external-explicit'),
+              'https://example.com/dialect',
+            );
+          });
+
+          specify('should inherit the dialect through a chain of bare files', async function () {
+            const bundled = await bundle(
+              path.join(rootFixturePath, 'dialect-external-bare-chain', 'root.json'),
+              {
+                parse: { mediaType: mediaTypes.latest('json') },
+              },
+            );
+            const schema = evaluate<Element>(
+              bundled.result as Element,
+              '/components/schemas/common',
+            );
+
+            assert.strictEqual(
+              toValue(schema.meta.get('inheritedDialectIdentifier')),
+              'https://example.com/dialect',
+            );
+          });
+
+          specify('should inherit the dialect in an external Path Item', async function () {
+            const bundled = await bundle(
+              path.join(rootFixturePath, 'dialect-external-path-item', 'root.json'),
+              {
+                parse: { mediaType: mediaTypes.latest('json') },
+              },
+            );
+            const schema = evaluate<Element>(
+              bundled.result as Element,
+              '/components/pathItems/users/get/responses/200/content/application~1json/schema',
+            );
+
+            assert.strictEqual(
+              toValue(schema.meta.get('inheritedDialectIdentifier')),
+              'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+            );
+          });
+        });
+
         context('given external OpenAPI 3.2 document with $self', function () {
           specify('should embed it under its $self', async function () {
             const bundled = await bundle(
