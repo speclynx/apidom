@@ -42,10 +42,10 @@ class HeadersVisitor extends BaseMapVisitor {
       referenceElement.meta.set('referenced-element', 'header');
     });
 
-    // decorate every HeaderElement with metadata about their name
+    // decorate every HeaderElement and ReferenceElement with metadata about their name
     // @ts-ignore
     this.element.forEach((value: Element, key: StringElement): void => {
-      if (!isHeaderElement(value)) return;
+      if (!isHeaderElement(value) && !isReferenceElement(value)) return;
 
       const headerName = toValue(key);
 

@@ -1,0 +1,27 @@
+{
+  "openapi": "3.0.4",
+  "paths": {
+    "/a": {
+      "summary": "a"
+    },
+    "/b": {
+      "$ref": "#/paths/~1a"
+    },
+    "/c": {
+      "post": {
+        "callbacks": {
+          "onEvent": {
+            "{$request.body#/url}": {
+              "$ref": "#/paths/~1a"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ok"
+          }
+        }
+      }
+    }
+  }
+}

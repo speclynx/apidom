@@ -1,5 +1,4 @@
-import { ObjectElement, Element, StringElement } from '@speclynx/apidom-datamodel';
-import { toValue } from '@speclynx/apidom-core';
+import { ObjectElement } from '@speclynx/apidom-datamodel';
 import { Path } from '@speclynx/apidom-traverse';
 
 import ReferenceElement from '../../../../elements/Reference.ts';
@@ -7,7 +6,7 @@ import ComponentsResponsesElement from '../../../../elements/nces/ComponentsResp
 import MapVisitor, { SpecPath } from '../../generics/MapVisitor.ts';
 import { BaseMapVisitor, BaseMapVisitorOptions } from '../bases.ts';
 import { isReferenceLikeElement } from '../../../predicates.ts';
-import { isReferenceElement, isResponseElement } from '../../../../predicates.ts';
+import { isReferenceElement } from '../../../../predicates.ts';
 
 /**
  * @public
@@ -40,12 +39,6 @@ class ResponsesVisitor extends BaseMapVisitor {
     // @ts-ignore
     this.element.filter(isReferenceElement).forEach((referenceElement: ReferenceElement) => {
       referenceElement.meta.set('referenced-element', 'response');
-    });
-
-    // decorate every ResponseElement with metadata about their status code
-    // @ts-ignore
-    this.element.filter(isResponseElement).forEach((value: Element, key: StringElement) => {
-      value.meta.set('http-status-code', toValue(key));
     });
   }
 }

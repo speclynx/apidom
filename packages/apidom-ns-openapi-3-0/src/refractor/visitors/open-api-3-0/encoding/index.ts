@@ -1,12 +1,11 @@
 import { always } from 'ramda';
-import { isObjectElement, ObjectElement, StringElement } from '@speclynx/apidom-datamodel';
+import { Element, isObjectElement, ObjectElement } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { Path } from '@speclynx/apidom-traverse';
 
 import EncodingElement from '../../../../elements/Encoding.ts';
-import HeaderElement from '../../../../elements/Header.ts';
 import FixedFieldsVisitor, { SpecPath } from '../../generics/FixedFieldsVisitor.ts';
-import { isHeaderElement } from '../../../../predicates.ts';
+import { isHeaderElement, isReferenceElement } from '../../../../predicates.ts';
 import { BaseFixedFieldsVisitor, BaseFixedFieldsVisitorOptions } from '../bases.ts';
 
 /**
@@ -34,14 +33,12 @@ class EncodingVisitor extends BaseFixedFieldsVisitor {
   ObjectElement(path: Path<ObjectElement>) {
     FixedFieldsVisitor.prototype.ObjectElement.call(this, path);
 
-    // decorate every Header with media type metadata
+    // decorate every HeaderElement and ReferenceElement with header name metadata
     if (isObjectElement(this.element.headers)) {
-      this.element.headers
-        .filter(isHeaderElement)
-        // @ts-ignore
-        .forEach((headerElement: HeaderElement, key: StringElement) => {
-          headerElement.meta.set('header-name', toValue(key));
-        });
+      this.element.headers.forEach((value: Element, key: Element) => {
+        if (!isHeaderElement(value) && !isReferenceElement(value)) return;
+        value.meta.set('header-name', toValue(key));
+      });
     }
   }
 }

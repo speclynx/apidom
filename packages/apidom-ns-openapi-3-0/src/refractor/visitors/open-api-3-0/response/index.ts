@@ -1,13 +1,11 @@
 import { always } from 'ramda';
-import { isObjectElement, ObjectElement, StringElement } from '@speclynx/apidom-datamodel';
+import { Element, isObjectElement, ObjectElement } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { Path } from '@speclynx/apidom-traverse';
 
 import ResponseElement from '../../../../elements/Response.ts';
-import MediaTypeElement from '../../../../elements/MediaType.ts';
-import HeaderElement from '../../../../elements/Header.ts';
 import { SpecPath } from '../../generics/FixedFieldsVisitor.ts';
-import { isHeaderElement, isMediaTypeElement } from '../../../../predicates.ts';
+import { isMediaTypeElement, isReferenceElement } from '../../../../predicates.ts';
 import { BaseFixedFieldsVisitor, BaseFixedFieldsVisitorOptions } from '../bases.ts';
 
 /**
@@ -32,24 +30,12 @@ class ResponseVisitor extends BaseFixedFieldsVisitor {
   ObjectElement(path: Path<ObjectElement>) {
     BaseFixedFieldsVisitor.prototype.ObjectElement.call(this, path);
 
-    // decorate every MediaTypeElement with media type metadata
+    // decorate every MediaTypeElement and ReferenceElement with media type metadata
     if (isObjectElement(this.element.contentField)) {
-      this.element.contentField
-        .filter(isMediaTypeElement)
-        // @ts-ignore
-        .forEach((mediaTypeElement: MediaTypeElement, key: StringElement) => {
-          mediaTypeElement.meta.set('media-type', toValue(key));
-        });
-    }
-
-    // decorate every MediaTypeElement with media type metadata
-    if (isObjectElement(this.element.headers)) {
-      this.element.headers
-        .filter(isHeaderElement)
-        // @ts-ignore
-        .forEach((headerElement: HeaderElement, key: StringElement) => {
-          headerElement.meta.set('header-name', toValue(key));
-        });
+      this.element.contentField.forEach((value: Element, key: Element) => {
+        if (!isMediaTypeElement(value) && !isReferenceElement(value)) return;
+        value.meta.set('media-type', toValue(key));
+      });
     }
   }
 }

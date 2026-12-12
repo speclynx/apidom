@@ -1,4 +1,5 @@
-import { ObjectElement } from '@speclynx/apidom-datamodel';
+import { ObjectElement, StringElement } from '@speclynx/apidom-datamodel';
+import { toValue } from '@speclynx/apidom-core';
 import { Path } from '@speclynx/apidom-traverse';
 import {
   isReferenceLikeElement,
@@ -45,11 +46,15 @@ class CallbackVisitor extends BaseCallbackVisitor {
     BaseCallbackVisitor.prototype.ObjectElement.call(this, path);
 
     // decorate every ReferenceElement with metadata about their referencing type
-    // @ts-ignore
-    this.element.filter(isReferenceElement).forEach((referenceElement: ReferenceElement) => {
+    // and Callback Object expression
+    this.element
+      .filter(isReferenceElement)
       // @ts-ignore
-      referenceElement.setMetaProperty('referenced-element', 'pathItem');
-    });
+      .forEach((referenceElement: ReferenceElement, key: StringElement) => {
+        // @ts-ignore
+        referenceElement.setMetaProperty('referenced-element', 'pathItem');
+        referenceElement.meta.set('runtime-expression', toValue(key));
+      });
   }
 }
 

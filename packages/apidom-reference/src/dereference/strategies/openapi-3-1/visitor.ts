@@ -43,6 +43,7 @@ import { locate as jsonPointerLocate } from './selectors/json-pointer.ts';
 import EvaluationJsonSchemaUriError from '../../../errors/EvaluationJsonSchemaUriError.ts';
 import MaximumResolveDepthError from '../../../errors/MaximumResolveDepthError.ts';
 import DereferenceVisitor from '../DereferenceVisitor.ts';
+import { transferKeyMeta } from '../openapi-key-meta.ts';
 import * as url from '../../../util/url.ts';
 import Reference from '../../../Reference.ts';
 import {
@@ -333,6 +334,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             });
             // annotate fragment with info about type
             mergedElement.meta.set('ref-type', element.element);
+            transferKeyMeta(element, mergedElement);
 
             // override description and summary (outer has higher priority then inner)
             if (isObjectElement(target) && isObjectElement(mergedElement)) {
@@ -467,6 +469,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             mergedElement.meta.set('ref-fields', { $ref });
             // annotate referenced element with info about type
             mergedElement.meta.set('ref-type', element.element);
+            transferKeyMeta(element, mergedElement);
 
             return mergedElement;
           },

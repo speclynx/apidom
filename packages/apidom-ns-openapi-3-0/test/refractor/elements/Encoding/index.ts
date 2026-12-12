@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { sexprs } from '@speclynx/apidom-core';
 
-import { refractEncoding } from '../../../../src/index.ts';
+import { refractEncoding, isReferenceElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -19,6 +19,17 @@ describe('refractor', function () {
         });
 
         expect(sexprs(encodingElement)).toMatchSnapshot();
+      });
+
+      specify('should decorate headers Reference Objects with header name', function () {
+        const headersElement = refractEncoding({
+          headers: {
+            Header1: { $ref: '#/components/headers/Header1' },
+          },
+        }).headers!;
+
+        expect(isReferenceElement(headersElement.get('Header1'))).to.be.true;
+        expect(headersElement.get('Header1')!.meta.get('header-name')).to.equal('Header1');
       });
     });
   });

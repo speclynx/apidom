@@ -27,7 +27,9 @@ class DefaultVisitor extends BaseAlternatingVisitor {
     // decorate ReferenceElement with type of referencing element
     if (isReferenceElement(this.element)) {
       this.element.meta.set('referenced-element', 'response');
-    } else if (isResponseElement(this.element)) {
+    }
+
+    if (isReferenceElement(this.element) || isResponseElement(this.element)) {
       this.element.meta.set('http-status-code', 'default');
     }
   }

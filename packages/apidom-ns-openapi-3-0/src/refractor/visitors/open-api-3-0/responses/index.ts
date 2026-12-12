@@ -1,5 +1,5 @@
 import { always, range } from 'ramda';
-import { Element, ObjectElement, StringElement } from '@speclynx/apidom-datamodel';
+import { Element, ObjectElement } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { Path } from '@speclynx/apidom-traverse';
 
@@ -51,9 +51,9 @@ class ResponsesVisitor extends BaseMixedFieldsVisitor {
       referenceElement.meta.set('referenced-element', 'response');
     });
 
-    // decorate every ResponseElement with metadata about their status code
-    // @ts-ignore
-    this.element.filter(isResponseElement).forEach((value: Element, key: StringElement) => {
+    // decorate every ResponseElement and ReferenceElement with metadata about their status code
+    this.element.forEach((value: Element, key: Element) => {
+      if (!isResponseElement(value) && !isReferenceElement(value)) return;
       const httpStatusCode = toValue(key) as string;
       if (!this.fieldPatternPredicate(httpStatusCode)) return;
       value.meta.set('http-status-code', httpStatusCode);

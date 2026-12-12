@@ -26,6 +26,29 @@ describe('dereference', function () {
   context('strategies', function () {
     context('openapi-2', function () {
       context('Reference Object', function () {
+        context('given Reference Objects under keys that annotate their elements', function () {
+          const fixturePath = path.join(entryFixturePath, 'key-meta');
+
+          const metaAt = async (pointer: string, name: string) => {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            return evaluate<Element>(actual.api!, pointer).meta.get(name);
+          };
+
+          specify('should annotate Response Objects with the status code', async function () {
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/200', 'http-status-code'),
+              '200',
+            );
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/default', 'http-status-code'),
+              'default',
+            );
+          });
+        });
+
         context('given references nested in a referenced fragment', function () {
           specify('should dereference them when dereferencing a fragment', async function () {
             const rootFilePath = path.join(entryFixturePath, 'nested-in-fragment', 'root.json');

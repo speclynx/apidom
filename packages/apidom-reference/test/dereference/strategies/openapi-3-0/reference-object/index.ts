@@ -39,6 +39,40 @@ describe('dereference', function () {
   context('strategies', function () {
     context('openapi-3-0', function () {
       context('Reference Object', function () {
+        context('given Reference Objects under keys that annotate their elements', function () {
+          const fixturePath = path.join(entryFixturePath, 'key-meta');
+
+          const metaAt = async (pointer: string, name: string) => {
+            const rootFilePath = path.join(fixturePath, 'root.json');
+            const actual = await dereference(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+            return evaluate<Element>(actual.api!, pointer).meta.get(name);
+          };
+
+          specify('should annotate Response Objects with the status code', async function () {
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/200', 'http-status-code'),
+              '200',
+            );
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/default', 'http-status-code'),
+              'default',
+            );
+          });
+
+          specify('should annotate Header Objects with the header name', async function () {
+            assert.strictEqual(
+              await metaAt('/paths/~1a/get/responses/200/headers/X-Rate', 'header-name'),
+              'X-Rate',
+            );
+          });
+
+          specify('should not annotate elements under other keys', async function () {
+            assert.isUndefined(await metaAt('/components/responses/Missing', 'http-status-code'));
+          });
+        });
+
         context(
           'given Reference Objects leading back to a schema that is a reference',
           function () {

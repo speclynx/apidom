@@ -1,0 +1,40 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/a": {
+      "summary": "a"
+    },
+    "/b": {
+      "$ref": "#/paths/~1a"
+    },
+    "/c": {
+      "post": {
+        "callbacks": {
+          "onEvent": {
+            "{$request.body#/url}": {
+              "$ref": "#/paths/~1a"
+            }
+          }
+        }
+      }
+    },
+    "/d": {
+      "$ref": "#/webhooks/inline"
+    }
+  },
+  "webhooks": {
+    "hook": {
+      "$ref": "#/paths/~1a"
+    },
+    "inline": {
+      "summary": "inline"
+    }
+  },
+  "components": {
+    "pathItems": {
+      "Shared": {
+        "$ref": "#/paths/~1a"
+      }
+    }
+  }
+}

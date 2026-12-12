@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { sexprs } from '@speclynx/apidom-core';
 
-import { refractOpenApi3_1 } from '../../../../src/index.ts';
+import { refractOpenApi3_1, isPathItemElement, isReferenceElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -25,6 +25,22 @@ describe('refractor', function () {
         });
 
         expect(sexprs(openApiElement)).toMatchSnapshot();
+      });
+
+      specify('should decorate webhooks with webhook name', function () {
+        const openApiElement = refractOpenApi3_1({
+          openapi: '3.1.0',
+          webhooks: {
+            pathItem1: {},
+            pathItem2: { $ref: '#/webhooks/pathItem1' },
+          },
+        });
+        const webhooksElement = openApiElement.webhooks!;
+
+        expect(isPathItemElement(webhooksElement.get('pathItem1'))).to.be.true;
+        expect(webhooksElement.get('pathItem1')!.meta.get('webhook-name')).to.equal('pathItem1');
+        expect(isReferenceElement(webhooksElement.get('pathItem2'))).to.be.true;
+        expect(webhooksElement.get('pathItem2')!.meta.get('webhook-name')).to.equal('pathItem2');
       });
     });
   });

@@ -1,10 +1,9 @@
-import { ObjectElement, StringElement } from '@speclynx/apidom-datamodel';
+import { Element, ObjectElement } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { Path } from '@speclynx/apidom-traverse';
 import { isReferenceLikeElement, MapVisitor, SpecPath } from '@speclynx/apidom-ns-openapi-3-0';
 
 import ReferenceElement from '../../../elements/Reference.ts';
-import PathItemElement from '../../../elements/PathItem.ts';
 import WebhooksElement from '../../../elements/nces/Webhooks.ts';
 import { isPathItemElement, isReferenceElement } from '../../../predicates.ts';
 import { BaseMapVisitor, BaseMapVisitorOptions } from './bases.ts';
@@ -43,14 +42,11 @@ class WebhooksVisitor extends BaseMapVisitor {
       referenceElement.setMetaProperty('referenced-element', 'pathItem');
     });
 
-    // decorate every PathItemElement with Webhook name metadata
-    this.element
-      .filter(isPathItemElement)
-      // @ts-ignore
-      .forEach((pathItemElement: PathItemElement, key: StringElement) => {
-        // @ts-ignore
-        pathItemElement.setMetaProperty('webhook-name', toValue(key));
-      });
+    // decorate every PathItemElement and ReferenceElement with Webhook name metadata
+    this.element.forEach((value: Element, key: Element) => {
+      if (!isPathItemElement(value) && !isReferenceElement(value)) return;
+      value.setMetaProperty('webhook-name', toValue(key));
+    });
   }
 }
 
