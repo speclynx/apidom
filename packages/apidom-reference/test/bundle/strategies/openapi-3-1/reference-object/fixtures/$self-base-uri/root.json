@@ -1,0 +1,21 @@
+{
+  "openapi": "3.2.0",
+  "$self": "./nested/root.json",
+  "info": { "title": "t", "version": "1" },
+  "paths": {
+    "/pets": {
+      "get": {
+        "responses": {
+          "200": { "$ref": "./ex.json#/Ok" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "BySelf": { "$ref": "./root.json#/components/parameters/Offset" },
+      "ByRetrievalURI": { "$ref": "../root.json#/components/parameters/Offset" },
+      "Offset": { "name": "offset", "in": "query" }
+    }
+  }
+}

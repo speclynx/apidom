@@ -1,0 +1,12 @@
+{
+  "openapi": "3.2.0",
+  "$self": "http://[bad",
+  "info": { "title": "t", "version": "1" },
+  "components": {
+    "schemas": {
+      "Internal": { "$ref": "#/components/schemas/Tag" },
+      "External": { "$ref": "./ex.json#/$defs/External" },
+      "Tag": { "type": "string" }
+    }
+  }
+}

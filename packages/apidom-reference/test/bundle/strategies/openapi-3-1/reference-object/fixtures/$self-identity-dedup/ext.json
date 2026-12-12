@@ -1,0 +1,10 @@
+{
+  "openapi": "3.2.0",
+  "$self": "https://example.com/ext.json",
+  "info": { "title": "ext", "version": "1" },
+  "components": {
+    "parameters": {
+      "Limit": { "name": "limit", "in": "query" }
+    }
+  }
+}

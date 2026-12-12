@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "properties": {
+    "avatar": { "$ref": "./root.json#/components/schemas/Avatar" }
+  }
+}

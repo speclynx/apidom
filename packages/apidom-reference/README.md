@@ -3156,6 +3156,9 @@ bundled the same way — the nested resource is embedded flat into the top-level
 deduplicated by resource URI, and the nested `$ref` is rebased onto its `$id` when needed. Internal Schema
 Object references are preserved untouched.
 
+In OpenAPI 3.2.x, relative references resolve against the OpenAPI Object's `$self` when present, as in the
+`openapi-3-1` dereference strategy. The bundle keeps `$self`, so assigned `$id`s are relative to it.
+
 A Schema Object carried inside a hoisted component (a Response, Parameter, Request Body, Path Item, ...) changes
 its base URI on relocation — from the hoisted document's to the entry document's — so a location-based `$ref`
 in it is rewritten to address the embedded resource from the entry document: by the resource's declared `$id`,

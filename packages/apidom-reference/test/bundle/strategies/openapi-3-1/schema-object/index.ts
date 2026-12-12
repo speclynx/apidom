@@ -20,6 +20,7 @@ import {
   parse,
   resolve,
 } from '../../../../../src/index.ts';
+import BundleError from '../../../../../src/errors/BundleError.ts';
 import * as url from '../../../../../src/util/url.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +30,100 @@ describe('bundle', function () {
   context('strategies', function () {
     context('openapi-3-1', function () {
       context('Schema Object', function () {
+        context('given external OpenAPI 3.2 document with $self', function () {
+          specify('should embed it under its $self', async function () {
+            const bundled = await bundle(
+              path.join(rootFixturePath, '$self-external-document', 'root.json'),
+              {
+                parse: { mediaType: mediaTypes.latest('json') },
+              },
+            );
+            const schemas = evaluate(bundled.result as Element, '/components/schemas');
+
+            assert.strictEqual(
+              toValue(evaluate(schemas, '/User/$ref')),
+              'other/other.json#/components/schemas/Pet',
+            );
+            assert.strictEqual(toValue(evaluate(schemas, '/other/$id')), 'other/other.json');
+            assert.deepEqual(toValue(evaluate(schemas, '/tag')), {
+              $id: 'other/tag.json',
+              type: 'string',
+            });
+          });
+        });
+
+        context('given OpenAPI 3.2 document with $self', function () {
+          const rootFilePath = path.join(rootFixturePath, '$self-base-uri', 'root.json');
+          let bundled: ParseResultElement;
+
+          beforeEach(async function () {
+            bundled = await bundle(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+          });
+
+          specify('should embed resource resolved against $self', function () {
+            assert.deepEqual(toValue(evaluate(bundled.result as Element, '/components/schemas')), {
+              User: {
+                type: 'object',
+                properties: {
+                  profile: { $ref: './ex.json' },
+                },
+              },
+              Avatar: { type: 'string', format: 'uri' },
+              ex: {
+                $id: 'ex.json',
+                type: 'object',
+                properties: {
+                  avatar: { $ref: './root.json#/components/schemas/Avatar' },
+                },
+              },
+            });
+          });
+
+          specify('should keep $self', function () {
+            assert.strictEqual(
+              toValue(evaluate(bundled.result as Element, '/$self')),
+              './nested/root.json',
+            );
+          });
+        });
+
+        context('given OpenAPI 3.1 document with $self', function () {
+          specify('should resolve against the retrieval URI', async function () {
+            const bundled = await bundle(
+              path.join(rootFixturePath, '$self-3-1-ignored', 'root.json'),
+              {
+                parse: { mediaType: mediaTypes.latest('json') },
+              },
+            );
+
+            assert.deepEqual(toValue(evaluate(bundled.result as Element, '/components/schemas')), {
+              User: { $ref: './ex.json' },
+              ex: { $id: 'ex.json', type: 'string' },
+            });
+          });
+        });
+
+        context('given invalid $self', function () {
+          specify('should fail', async function () {
+            const rootFilePath = path.join(rootFixturePath, '$self-unresolvable', 'root.json');
+            try {
+              await bundle(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                bundle: { continueOnError: true },
+              });
+              assert.fail('should throw BundleError');
+            } catch (error: any) {
+              assert.instanceOf(error, BundleError);
+              assert.strictEqual(
+                (error.cause as Error).message,
+                `Invalid $self "http://[bad" of "${rootFilePath}"`,
+              );
+            }
+          });
+        });
+
         context('given external document with invalid $id', function () {
           specify('should identify it by its URL', async function () {
             const bundled = await bundle(path.join(rootFixturePath, 'id-invalid', 'root.json'), {

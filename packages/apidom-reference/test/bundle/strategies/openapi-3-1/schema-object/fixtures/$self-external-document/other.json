@@ -1,0 +1,15 @@
+{
+  "openapi": "3.2.0",
+  "$self": "./other/other.json",
+  "info": { "title": "other", "version": "1" },
+  "components": {
+    "schemas": {
+      "Pet": {
+        "type": "object",
+        "properties": {
+          "tag": { "$ref": "./tag.json" }
+        }
+      }
+    }
+  }
+}

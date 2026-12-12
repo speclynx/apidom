@@ -53,6 +53,7 @@ import {
   resolveSchemaBaseURI,
   resolveSchema$refField,
   resolveOpenAPI$selfField,
+  identifiedBy$self,
 } from './util.ts';
 import type { ReferenceOptions } from '../../../options/index.ts';
 
@@ -192,15 +193,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
    * Identity-based referencing: URI matches `$self` of an already processed OpenAPI 3.2 document.
    */
   protected findReferenceByIdentity(uri: string): Reference | undefined {
-    return this.reference.refSet?.find((ref) => {
-      const document = (ref.value as ParseResultElement | undefined)?.result;
-      try {
-        return resolveOpenAPI$selfField(ref.uri, document) === uri;
-      } catch {
-        // a document with an invalid $self has no identity
-        return false;
-      }
-    });
+    return this.reference.refSet?.find(identifiedBy$self(uri));
   }
 
   /**

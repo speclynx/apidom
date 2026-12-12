@@ -4,6 +4,7 @@ import {
   ArrayElement,
   Element,
   MemberElement,
+  ParseResultElement,
   SourceMapElement,
   cloneShallow,
   isArrayElement,
@@ -25,6 +26,7 @@ import {
 } from '@speclynx/apidom-ns-openapi-3-1';
 
 import * as url from '../../../util/url.ts';
+import type Reference from '../../../Reference.ts';
 
 /**
  * A schema located within a document, together with the `$id`s of the JSON Schema
@@ -190,6 +192,23 @@ export const resolveOpenAPI$selfField = (retrievalURI: string, element: unknown)
     );
   }
 };
+
+/**
+ * Predicate matching a Reference by the identity (`$self`) of the OpenAPI 3.2
+ * document it holds: a URI matching a loaded document's `$self` resolves to
+ * that document without fetching it.
+ */
+export const identifiedBy$self =
+  (uri: string) =>
+  (reference: Reference): boolean => {
+    const result = (reference.value as ParseResultElement | undefined)?.result;
+    try {
+      return resolveOpenAPI$selfField(reference.uri, result) === uri;
+    } catch {
+      // a document with an invalid $self has no identity
+      return false;
+    }
+  };
 
 /**
  * Cached version of SchemaElement.refract.

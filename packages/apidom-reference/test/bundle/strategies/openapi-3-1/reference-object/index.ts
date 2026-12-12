@@ -17,6 +17,101 @@ describe('bundle', function () {
   context('strategies', function () {
     context('openapi-3-1', function () {
       context('Reference Object', function () {
+        context('given hoisted content referencing the entry document by $self', function () {
+          specify('should address the entry document from its new base', async function () {
+            const bundled = await bundle(
+              path.join(rootFixturePath, '$self-entry-ref-relocated', 'root.json'),
+              {
+                parse: { mediaType: mediaTypes.latest('json') },
+              },
+            );
+
+            assert.strictEqual(
+              toValue(
+                evaluate(
+                  bundled.result as Element,
+                  '/components/responses/ok/content/application~1json/schema/$ref',
+                ),
+              ),
+              'root.json#/components/schemas/Pet',
+            );
+          });
+        });
+
+        context('given external document referenced by retrieval URI and by $self', function () {
+          specify('should hoist it once', async function () {
+            const bundled = await bundle(
+              path.join(rootFixturePath, '$self-identity-dedup', 'root.json'),
+              {
+                parse: { mediaType: mediaTypes.latest('json') },
+              },
+            );
+
+            assert.deepEqual(
+              toValue(evaluate(bundled.result as Element, '/components/parameters')),
+              {
+                ByRetrievalURI: { $ref: '#/components/parameters/Limit' },
+                BySelf: { $ref: '#/components/parameters/Limit' },
+                Limit: { name: 'limit', in: 'query' },
+              },
+            );
+          });
+        });
+
+        context('given OpenAPI 3.2 document with $self', function () {
+          const rootFilePath = path.join(rootFixturePath, '$self-base-uri', 'root.json');
+          let bundled: ParseResultElement;
+
+          beforeEach(async function () {
+            bundled = await bundle(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+          });
+
+          specify('should hoist fragment resolved against $self', function () {
+            assert.strictEqual(
+              toValue(evaluate(bundled.result as Element, '/paths/~1pets/get/responses/200/$ref')),
+              '#/components/responses/Ok',
+            );
+            assert.strictEqual(
+              toValue(evaluate(bundled.result as Element, '/components/responses/Ok/description')),
+              'ok',
+            );
+          });
+
+          specify('should relocate schema $ref onto $self base URI', function () {
+            assert.deepEqual(
+              toValue(
+                evaluate(
+                  bundled.result as Element,
+                  '/components/responses/Ok/content/application~1json/schema',
+                ),
+              ),
+              { $ref: './pet.json' },
+            );
+            assert.deepEqual(
+              toValue(evaluate(bundled.result as Element, '/components/schemas/pet')),
+              {
+                $id: 'pet.json',
+                type: 'object',
+              },
+            );
+          });
+
+          specify('should treat references by $self and retrieval URI as internal', function () {
+            assert.strictEqual(
+              toValue(evaluate(bundled.result as Element, '/components/parameters/BySelf/$ref')),
+              '#/components/parameters/Offset',
+            );
+            assert.strictEqual(
+              toValue(
+                evaluate(bundled.result as Element, '/components/parameters/ByRetrievalURI/$ref'),
+              ),
+              '#/components/parameters/Offset',
+            );
+          });
+        });
+
         context('given Reference Objects pointing internally and externally', function () {
           const fixturePath = path.join(rootFixturePath, 'internal-external');
           const rootFilePath = path.join(fixturePath, 'root.json');
