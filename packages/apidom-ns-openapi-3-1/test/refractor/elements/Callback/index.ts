@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { sexprs } from '@speclynx/apidom-core';
 
-import { refractCallback } from '../../../../src/index.ts';
+import { refractCallback, isReferenceElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -16,6 +16,18 @@ describe('refractor', function () {
         });
 
         expect(sexprs(callbackElement)).toMatchSnapshot();
+      });
+
+      specify('should decorate ReferenceElements with runtime expression', function () {
+        const callbackElement = refractCallback({
+          '{$request.query.queryUrl}': { $ref: '#/components/pathItems/PathItem1' },
+        });
+        const referenceElement = callbackElement.get('{$request.query.queryUrl}');
+
+        expect(isReferenceElement(referenceElement)).to.be.true;
+        expect(referenceElement!.meta.get('runtime-expression')).to.equal(
+          '{$request.query.queryUrl}',
+        );
       });
     });
   });
