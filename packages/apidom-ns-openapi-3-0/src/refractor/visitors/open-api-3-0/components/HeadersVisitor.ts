@@ -1,5 +1,4 @@
-import { ObjectElement, Element, StringElement } from '@speclynx/apidom-datamodel';
-import { toValue } from '@speclynx/apidom-core';
+import { ObjectElement } from '@speclynx/apidom-datamodel';
 import { Path } from '@speclynx/apidom-traverse';
 
 import ReferenceElement from '../../../../elements/Reference.ts';
@@ -7,7 +6,7 @@ import ComponentsHeadersElement from '../../../../elements/nces/ComponentsHeader
 import MapVisitor, { SpecPath } from '../../generics/MapVisitor.ts';
 import { BaseMapVisitor, BaseMapVisitorOptions } from '../bases.ts';
 import { isReferenceLikeElement } from '../../../predicates.ts';
-import { isReferenceElement, isHeaderElement } from '../../../../predicates.ts';
+import { isReferenceElement } from '../../../../predicates.ts';
 
 /**
  * @public
@@ -40,12 +39,6 @@ class HeadersVisitor extends BaseMapVisitor {
     // @ts-ignore
     this.element.filter(isReferenceElement).forEach((referenceElement: ReferenceElement) => {
       referenceElement.meta.set('referenced-element', 'header');
-    });
-
-    // decorate every HeaderElement with metadata about their name
-    // @ts-ignore
-    this.element.filter(isHeaderElement).forEach((value: Element, key: StringElement) => {
-      value.meta.set('header-name', toValue(key));
     });
   }
 }
