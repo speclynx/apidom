@@ -83,7 +83,7 @@ const specification = {
               element: 'arazzo',
               $visitor: ArazzoSpecificationArazzoVisitor,
             },
-            $self: { $ref: '#/visitors/value' },
+            $self: { $ref: '#/visitors/value', since: '1.1.0' },
             info: {
               $ref: '#/visitors/document/objects/Info',
             },

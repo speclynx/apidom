@@ -234,6 +234,18 @@ export async function parseSourceDescriptions(
     options?.parse?.parserOpts?.sourceDescriptionsMaxDepth ??
     +Infinity;
 
+  // base URI for resolving source description URLs honors Arazzo `$self` field
+  let baseURI: string;
+  try {
+    baseURI = resolveArazzo$selfField(file.uri, api);
+  } catch (error: unknown) {
+    const annotation = new AnnotationElement(
+      `Cannot parse source descriptions: ${(error as Error).message}`,
+    );
+    annotation.classes.push('error');
+    return [new ParseResultElement([annotation])];
+  }
+
   // recursion state comes from shared key (works across JSON/YAML)
   const sharedOpts = options?.parse?.parserOpts?.[ARAZZO_RECURSION_KEY] ?? {};
   const currentDepth = sharedOpts.sourceDescriptionsDepth ?? 0;
@@ -255,8 +267,7 @@ export async function parseSourceDescriptions(
   }
 
   const ctx: ParseSourceDescriptionContext = {
-    // base URI for resolving source description URLs honors Arazzo `$self` field
-    baseURI: resolveArazzo$selfField(file.uri, api),
+    baseURI,
     options,
     currentDepth,
     ancestors,

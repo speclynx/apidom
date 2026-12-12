@@ -602,6 +602,67 @@ describe('dereference', function () {
           );
         });
 
+        context('given invalid $self', function () {
+          const fixturePath = path.join(rootFixturePath, '$self-unresolvable');
+          const uri = path.join(fixturePath, 'root.json');
+          const parseOptions = { mediaType: mediaTypes.latest('json') };
+
+          // the document with the given $self is provided as already parsed
+          const toReferenceSet = async ($self: string, entry?: string) => {
+            const parseResult = await parse(uri, { parse: parseOptions });
+            (parseResult.api as any).set('$self', $self);
+            const refSet = new ReferenceSet();
+            if (entry !== undefined) {
+              refSet.add(
+                new Reference({ uri: entry, value: await parse(entry, { parse: parseOptions }) }),
+              );
+            }
+            return refSet.add(new Reference({ uri, value: parseResult }));
+          };
+
+          ['http://', '%', 'http://[bad'].forEach(($self) => {
+            specify(`should fail with invalid $self "${$self}"`, async function () {
+              try {
+                await dereference(uri, {
+                  parse: parseOptions,
+                  dereference: { refSet: await toReferenceSet($self), continueOnError: true },
+                });
+                assert.fail('should throw DereferenceError');
+              } catch (error: any) {
+                assert.instanceOf(error, DereferenceError);
+                assert.strictEqual(
+                  (error.cause as Error).message,
+                  `Invalid $self "${$self}" of "${uri}"`,
+                );
+              }
+            });
+
+            specify(
+              `should report reference to a document with invalid $self "${$self}"`,
+              async function () {
+                const entry = path.join(fixturePath, 'entry.json');
+                const errors: UnresolvableReferenceError[] = [];
+                const actual = await dereference(entry, {
+                  parse: parseOptions,
+                  dereference: {
+                    refSet: await toReferenceSet($self, entry),
+                    continueOnError: (error: UnresolvableReferenceError) => errors.push(error),
+                  },
+                });
+
+                assert.deepEqual(
+                  errors.map((error: any) => [error.refFieldValue, error.cause.message]),
+                  [['./root.json#/components/inputs/Tag', `Invalid $self "${$self}" of "${uri}"`]],
+                );
+                assert.deepEqual(toValue((actual.api as any).components.inputs), {
+                  Referenced: { $ref: './root.json#/components/inputs/Tag' },
+                  External: { type: 'number' },
+                });
+              },
+            );
+          });
+        });
+
         context('given unrelated schema with invalid $id', function () {
           const fixturePath = path.join(rootFixturePath, '$id-invalid');
 

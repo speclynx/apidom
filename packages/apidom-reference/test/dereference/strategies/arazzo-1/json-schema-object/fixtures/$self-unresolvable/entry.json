@@ -1,0 +1,19 @@
+{
+  "arazzo": "1.1.0",
+  "info": {
+    "title": "Test",
+    "version": "1.0.0"
+  },
+  "sourceDescriptions": [],
+  "workflows": [],
+  "components": {
+    "inputs": {
+      "Referenced": {
+        "$ref": "./root.json#/components/inputs/Tag"
+      },
+      "External": {
+        "$ref": "./ex.json#/$defs/External"
+      }
+    }
+  }
+}

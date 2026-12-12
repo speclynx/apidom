@@ -25,6 +25,25 @@ describe('dereference', function () {
       assert.strictEqual(sdParseResult.meta.get('type'), 'openapi');
     });
 
+    specify('should report invalid $self as an error annotation', async function () {
+      const uri = path.join(__dirname, 'fixtures', 'root.json');
+      const parseResult = await parse(uri);
+      // $self is an Arazzo 1.1.0 field
+      (parseResult.api as any).set('arazzo', '1.1.0');
+      (parseResult.api as any).set('$self', 'http://[bad');
+
+      const sourceDescriptions = await dereferenceSourceDescriptions(parseResult, uri, options);
+
+      assert.strictEqual(sourceDescriptions.length, 1);
+      const annotation = sourceDescriptions[0]!.get(0);
+      assert.strictEqual(annotation?.element, 'annotation');
+      assert.isTrue(annotation?.classes.includes('error'));
+      assert.strictEqual(
+        annotation?.toValue(),
+        `Cannot dereference source descriptions: Invalid $self "http://[bad" of "${uri}"`,
+      );
+    });
+
     specify('should filter source descriptions by name', async function () {
       const uri = path.join(__dirname, 'fixtures', 'root-multi.json');
       const parseResult = await parse(uri);

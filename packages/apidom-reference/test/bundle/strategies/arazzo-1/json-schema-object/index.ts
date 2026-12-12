@@ -21,6 +21,7 @@ import {
   resolve,
 } from '../../../../../src/index.ts';
 import * as url from '../../../../../src/util/url.ts';
+import BundleError from '../../../../../src/errors/BundleError.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootFixturePath = path.join(__dirname, 'fixtures');
@@ -41,6 +42,25 @@ describe('bundle', function () {
               Tags: { type: 'array', items: { $ref: './ex.json' } },
               ex: { $id: 'ex.json', type: 'string' },
             });
+          });
+        });
+
+        context('given invalid $self', function () {
+          specify('should fail', async function () {
+            const rootFilePath = path.join(rootFixturePath, '$self-unresolvable', 'root.json');
+            try {
+              await bundle(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                bundle: { continueOnError: true },
+              });
+              assert.fail('should throw BundleError');
+            } catch (error: any) {
+              assert.instanceOf(error, BundleError);
+              assert.strictEqual(
+                (error.cause as Error).message,
+                `Invalid $self "http://[bad" of "${rootFilePath}"`,
+              );
+            }
           });
         });
 

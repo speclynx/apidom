@@ -35,6 +35,36 @@ describe('parsers', function () {
         assert.strictEqual(sdParseResult.meta.get('type'), 'openapi');
       });
 
+      specify('should report invalid $self as an error annotation', async function () {
+        const uri = path.join(__dirname, 'fixtures', 'source-descriptions', 'root.json');
+        const parseResult = await parse(fs.readFileSync(uri).toString());
+        // $self is an Arazzo 1.1.0 field
+        (parseResult.api as any).set('arazzo', '1.1.0');
+        (parseResult.api as any).set('$self', 'http://[bad');
+
+        const sourceDescriptions = await parseSourceDescriptions(parseResult, uri, options);
+
+        assert.strictEqual(sourceDescriptions.length, 1);
+        const annotation = sourceDescriptions[0]!.get(0);
+        assert.strictEqual(annotation?.element, 'annotation');
+        assert.isTrue(annotation?.classes.includes('error'));
+        assert.strictEqual(
+          annotation?.toValue(),
+          `Cannot parse source descriptions: Invalid $self "http://[bad" of "${uri}"`,
+        );
+      });
+
+      specify('should ignore $self of an Arazzo 1.0.x document', async function () {
+        const uri = path.join(__dirname, 'fixtures', 'source-descriptions', 'root.json');
+        const parseResult = await parse(fs.readFileSync(uri).toString());
+        (parseResult.api as any).set('$self', 'http://[bad');
+
+        const sourceDescriptions = await parseSourceDescriptions(parseResult, uri, options);
+
+        assert.strictEqual(sourceDescriptions.length, 1);
+        assert.isTrue(sourceDescriptions[0]!.classes.includes('source-description'));
+      });
+
       specify('should filter source descriptions by name', async function () {
         const uri = path.join(__dirname, 'fixtures', 'source-descriptions-filter', 'root.json');
         const data = fs.readFileSync(uri).toString();
