@@ -4,6 +4,7 @@ import {
   isObjectElement,
   isStringElement,
   isParseResultElement,
+  isPrimitiveElement,
   Element,
   ObjectElement,
   ParseResultElement,
@@ -70,9 +71,11 @@ import {
   resolveSchema$refField,
   resolveSchema$idField,
   resolveSchemaBaseURI,
-  maybeRefractToSchemaElement,
+  refractToSchemaElement,
+  type SourceContext,
   resolveOpenAPI$selfField,
   identifiedBy$self,
+  toSourceContext,
 } from '../../../dereference/strategies/openapi-3-1/util.ts';
 import {
   rebaseSchema$ref,
@@ -147,6 +150,8 @@ export interface OpenAPI3_1BundleVisitorOptions {
   readonly schema$idIndex?: Schema$idIndex;
   readonly placements?: ComponentPlacement[];
   readonly relocationBaseURI?: string;
+  // context of the visitor reaching the document, for a document that isn't OpenAPI
+  readonly sourceContext?: SourceContext;
 }
 
 /**
@@ -253,6 +258,8 @@ class OpenAPI3_1BundleVisitor {
    */
   protected readonly relocationBaseURI: string | undefined;
 
+  protected readonly inheritedSourceContext: SourceContext;
+
   constructor({
     reference,
     options,
@@ -262,6 +269,7 @@ class OpenAPI3_1BundleVisitor {
     schema$idIndex = new WeakMap(),
     placements = [],
     relocationBaseURI,
+    sourceContext,
   }: OpenAPI3_1BundleVisitorOptions) {
     this.reference = reference;
     this.baseURI = resolveOpenAPI$selfField(
@@ -275,6 +283,17 @@ class OpenAPI3_1BundleVisitor {
     this.schema$idIndex = schema$idIndex;
     this.placements = placements;
     this.relocationBaseURI = relocationBaseURI;
+    this.inheritedSourceContext = sourceContext;
+  }
+
+  /**
+   * The context elements of the document are refracted in: the root fields of the document
+   * when it's OpenAPI, otherwise the context of the visitor that reached it.
+   * Elements are refracted once per run, so a document that isn't OpenAPI, reached from
+   * documents with different contexts, takes the context of the first one to reach it.
+   */
+  protected get sourceContext(): SourceContext {
+    return toSourceContext(this.reference) ?? this.inheritedSourceContext;
   }
 
   protected getRefracted(source: Element, type: string): Element | undefined {
@@ -288,6 +307,15 @@ class OpenAPI3_1BundleVisitor {
       this.refractCache.set(source, byType);
     }
     byType.set(type, refracted);
+  }
+
+  /**
+   * A document as Schema Object for locating schemas within it: a generic document is
+   * refracted to Schema Object, a semantic one is used as it is.
+   */
+  protected toSchemaDocument(document: Element, sourceContext: SourceContext): Element {
+    if (!isPrimitiveElement(document)) return document;
+    return refractToSchemaElement(document, sourceContext);
   }
 
   protected toBaseURI(uri: string): string {
@@ -632,7 +660,10 @@ class OpenAPI3_1BundleVisitor {
           this.setRefracted(sourceElement, referencedElementType, referencedElement);
         } else {
           const sourceElement = referencedElement;
-          referencedElement = refract(referencedElement, { element: referencedElementType });
+          referencedElement = refract(referencedElement, {
+            element: referencedElementType,
+            sourceContext: toSourceContext(reference) ?? this.sourceContext,
+          });
           this.setRefracted(sourceElement, referencedElementType, referencedElement);
         }
       }
@@ -662,6 +693,7 @@ class OpenAPI3_1BundleVisitor {
         schema$idIndex: this.schema$idIndex,
         placements: this.placements,
         relocationBaseURI: this.entryBaseURI,
+        sourceContext: this.sourceContext,
       });
       const bundledElement = await traverseAsync(hoistedElement, visitor, { mutable: true });
 
@@ -761,7 +793,9 @@ class OpenAPI3_1BundleVisitor {
           referencedElement = cached;
         } else {
           const sourceElement = referencedElement;
-          referencedElement = refractPathItem(referencedElement);
+          referencedElement = refractPathItem(referencedElement, {
+            sourceContext: toSourceContext(reference) ?? this.sourceContext,
+          });
           this.setRefracted(sourceElement, 'pathItem', referencedElement);
         }
       }
@@ -791,6 +825,7 @@ class OpenAPI3_1BundleVisitor {
         schema$idIndex: this.schema$idIndex,
         placements: this.placements,
         relocationBaseURI: this.entryBaseURI,
+        sourceContext: this.sourceContext,
       });
       const bundledElement = (await traverseAsync(hoistedElement, visitor, {
         mutable: true,
@@ -915,7 +950,7 @@ class OpenAPI3_1BundleVisitor {
         try {
           uriEvaluate(
             $refBaseURI,
-            maybeRefractToSchemaElement(fragmentElement),
+            this.toSchemaDocument(fragmentElement, this.sourceContext),
             uriEvaluateOptions,
           );
           // a $ref that resolves (by $id/$anchor/pointer) within the traversed
@@ -932,7 +967,7 @@ class OpenAPI3_1BundleVisitor {
           ) {
             throw error;
           }
-          const documentAsSchema = maybeRefractToSchemaElement(documentElement);
+          const documentAsSchema = this.toSchemaDocument(documentElement, this.sourceContext);
           uriEvaluate($refBaseURI, documentAsSchema, uriEvaluateOptions);
           // the $id resource sits in the current document but outside the
           // traversed fragment, so it stays behind once the fragment is placed
@@ -949,8 +984,9 @@ class OpenAPI3_1BundleVisitor {
       } catch (error) {
         if (error instanceof EvaluationJsonSchemaUriError) {
           schemaReference = await this.toReference(url.unsanitize($refBaseURI));
-          const referenceAsSchema = maybeRefractToSchemaElement(
+          const referenceAsSchema = this.toSchemaDocument(
             (schemaReference.value as ParseResultElement).result as Element,
+            toSourceContext(schemaReference) ?? this.sourceContext,
           );
           if (isAnchor(uriToAnchor($refBaseURI))) {
             const selector = uriToAnchor($refBaseURI);
@@ -1043,6 +1079,7 @@ class OpenAPI3_1BundleVisitor {
         refractCache: this.refractCache,
         schema$idIndex: this.schema$idIndex,
         placements: this.placements,
+        sourceContext: this.sourceContext,
       });
       let bundledElement = (await traverseAsync(embeddedElement, visitor, {
         mutable: true,

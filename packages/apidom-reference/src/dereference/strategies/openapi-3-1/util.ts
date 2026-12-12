@@ -4,10 +4,12 @@ import {
   ArrayElement,
   Element,
   MemberElement,
+  ObjectElement,
   ParseResultElement,
   SourceMapElement,
   cloneShallow,
   isArrayElement,
+  isObjectElement,
   isPrimitiveElement,
   isStringElement,
 } from '@speclynx/apidom-datamodel';
@@ -23,6 +25,7 @@ import {
   refractSchema,
   isOpenApi3_1Element,
   OpenApi3_1Element,
+  type RefractorOptions,
 } from '@speclynx/apidom-ns-openapi-3-1';
 
 import * as url from '../../../util/url.ts';
@@ -210,19 +213,59 @@ export const identifiedBy$self =
     }
   };
 
+export type SourceContext = RefractorOptions['sourceContext'];
+
+const isOpenAPIDocumentRoot = (element: unknown): element is ObjectElement =>
+  isObjectElement(element) && isStringElement(element.get('openapi'));
+
 /**
- * Cached version of SchemaElement.refract.
+ * The root of the document the reference belongs to. A single element is resolved
+ * to its document, when that document is loaded.
  */
-export const refractToSchemaElement = <T extends Element>(element: T) => {
-  if (refractToSchemaElement.cache.has(element)) {
-    return refractToSchemaElement.cache.get(element);
+const toDocumentRoot = (reference: Reference): unknown => {
+  const retrievalURI = url.stripHash(reference.uri);
+  const document = reference.refSet?.find((ref) => ref.uri === retrievalURI) ?? reference;
+  return (document.value as ParseResultElement | undefined)?.result;
+};
+
+/**
+ * The root fields of the document the reference belongs to, when it's an OpenAPI document.
+ * Elements of a document that isn't OpenAPI, like a bare JSON Schema, are refracted
+ * in the context of the document that reached it.
+ */
+export const toSourceContext = (reference: Reference): SourceContext => {
+  const root = toDocumentRoot(reference);
+  if (!isOpenAPIDocumentRoot(root)) return undefined;
+
+  const openapi = toValue(root.get('openapi')) as string;
+  const jsonSchemaDialect = root.get('jsonSchemaDialect');
+  if (!isStringElement(jsonSchemaDialect)) return { openapi };
+  return { openapi, jsonSchemaDialect: toValue(jsonSchemaDialect) as string };
+};
+
+/**
+ * Cached version of SchemaElement.refract. The same element refracts differently
+ * in different source contexts.
+ */
+export const refractToSchemaElement = <T extends Element>(
+  element: T,
+  sourceContext: SourceContext,
+) => {
+  let byContext = refractToSchemaElement.cache.get(element);
+  if (byContext === undefined) {
+    byContext = new Map();
+    refractToSchemaElement.cache.set(element, byContext);
   }
 
-  const refracted = refractSchema(element);
-  refractToSchemaElement.cache.set(element, refracted);
+  const contextKey = JSON.stringify(sourceContext ?? {});
+  let refracted = byContext.get(contextKey);
+  if (refracted === undefined) {
+    refracted = refractSchema(element, { sourceContext });
+    byContext.set(contextKey, refracted);
+  }
   return refracted;
 };
-refractToSchemaElement.cache = new WeakMap();
+refractToSchemaElement.cache = new WeakMap<Element, Map<string, Element>>();
 
 /**
  * @public
@@ -233,7 +276,7 @@ export const maybeRefractToSchemaElement = <T extends Element>(element: T) => {
    * function for all non-primitive Element instances.
    */
   if (isPrimitiveElement(element)) {
-    return refractToSchemaElement(element);
+    return refractToSchemaElement(element, undefined);
   }
 
   return element;

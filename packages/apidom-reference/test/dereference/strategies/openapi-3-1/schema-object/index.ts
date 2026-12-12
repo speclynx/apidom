@@ -7,7 +7,14 @@ import { isSchemaElement, mediaTypes, SchemaElement } from '@speclynx/apidom-ns-
 import { evaluate } from '@speclynx/apidom-json-pointer';
 import { fileURLToPath } from 'node:url';
 
-import { dereference, parse, Reference, ReferenceSet, resolve } from '../../../../../src/index.ts';
+import {
+  dereference,
+  dereferenceApiDOM,
+  parse,
+  Reference,
+  ReferenceSet,
+  resolve,
+} from '../../../../../src/index.ts';
 import File from '../../../../../src/File.ts';
 import JSONParser from '../../../../../src/parse/parsers/json/index.ts';
 import FileResolver from '../../../../../src/resolve/resolvers/file/index-node.ts';
@@ -633,6 +640,92 @@ describe('dereference', function () {
               'https://spec.openapis.org/oas/3.1/dialect/base',
             );
           });
+        });
+
+        context('given Schema Objects pointing to external documents', function () {
+          const dereferenceFixture = (fixtureName: string) =>
+            dereference(path.join(rootFixturePath, fixtureName, 'root.json'), {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+          const inheritedDialectOf = (dereferenced: Element, jsonPointer: string) =>
+            toValue(
+              evaluate<Element>(dereferenced, jsonPointer).meta.get('inheritedDialectIdentifier'),
+            );
+
+          specify('should inherit the default dialect of the entry document', async function () {
+            const dereferenced = await dereferenceFixture('dialect-external');
+
+            assert.strictEqual(
+              inheritedDialectOf(dereferenced, '/0/components/schemas/User'),
+              'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+            );
+            assert.strictEqual(
+              inheritedDialectOf(dereferenced, '/0/components/schemas/User/properties/login'),
+              'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+            );
+          });
+
+          specify('should inherit jsonSchemaDialect of the entry document', async function () {
+            const dereferenced = await dereferenceFixture('dialect-external-explicit');
+
+            assert.strictEqual(
+              inheritedDialectOf(dereferenced, '/0/components/schemas/User'),
+              'https://example.com/dialect',
+            );
+          });
+
+          specify('should inherit the dialect of the referencing document', async function () {
+            const dereferenced = await dereferenceFixture('dialect-external-chain');
+
+            assert.strictEqual(
+              inheritedDialectOf(dereferenced, '/0/components/schemas/User'),
+              'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+            );
+          });
+
+          specify('should inherit the dialect through a chain of bare files', async function () {
+            const dereferenced = await dereferenceFixture('dialect-external-bare-chain');
+
+            assert.strictEqual(
+              inheritedDialectOf(dereferenced, '/0/components/schemas/User/properties/id'),
+              'https://example.com/dialect',
+            );
+          });
+
+          specify(
+            'should inherit the dialect of the document of a single element',
+            async function () {
+              const rootFilePath = path.join(rootFixturePath, 'dialect-external', 'root.json');
+              const parseResult = await parse(rootFilePath, {
+                parse: { mediaType: mediaTypes.latest('json') },
+              });
+              const schemaElement = evaluate<SchemaElement>(
+                parseResult.api!,
+                '/components/schemas/User',
+              );
+              const dereferenced = await dereferenceApiDOM(schemaElement, {
+                parse: { mediaType: mediaTypes.latest('json') },
+                resolve: { baseURI: `${rootFilePath}#/components/schemas/User` },
+              });
+
+              assert.strictEqual(
+                toValue(dereferenced.meta.get('inheritedDialectIdentifier')),
+                'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+              );
+            },
+          );
+
+          specify(
+            'should inherit the dialect of the referenced OpenAPI document',
+            async function () {
+              const dereferenced = await dereferenceFixture('dialect-external-openapi');
+
+              assert.strictEqual(
+                inheritedDialectOf(dereferenced, '/0/components/schemas/User'),
+                'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+              );
+            },
+          );
         });
 
         context('given Schema Objects with unrecognized $schema keyword defined', function () {

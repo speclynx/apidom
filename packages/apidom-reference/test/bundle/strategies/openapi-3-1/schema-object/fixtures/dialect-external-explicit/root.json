@@ -1,0 +1,11 @@
+{
+  "openapi": "3.2.0",
+  "jsonSchemaDialect": "https://example.com/dialect",
+  "components": {
+    "schemas": {
+      "User": {
+        "$ref": "./schemas.json#/User"
+      }
+    }
+  }
+}

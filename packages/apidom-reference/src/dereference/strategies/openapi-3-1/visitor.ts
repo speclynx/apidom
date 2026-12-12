@@ -55,6 +55,8 @@ import {
   resolveSchema$refField,
   resolveOpenAPI$selfField,
   identifiedBy$self,
+  toSourceContext,
+  type SourceContext,
 } from './util.ts';
 import type { ReferenceOptions } from '../../../options/index.ts';
 
@@ -78,6 +80,8 @@ export interface OpenAPI3_1DereferenceVisitorOptions {
   readonly options: ReferenceOptions;
   readonly schema$idIndex?: Schema$idIndex;
   readonly ancestorSchema$ids?: string[];
+  // context of the visitor reaching the document, for a document that isn't OpenAPI
+  readonly sourceContext?: SourceContext;
 }
 
 /**
@@ -104,15 +108,30 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
    */
   protected readonly ancestorSchema$ids: string[];
 
+  protected readonly inheritedSourceContext: SourceContext;
+
   constructor({
     reference,
     options,
     schema$idIndex = new WeakMap(),
     ancestorSchema$ids = [],
+    sourceContext,
   }: OpenAPI3_1DereferenceVisitorOptions) {
     super({ reference, options });
     this.schema$idIndex = schema$idIndex;
     this.ancestorSchema$ids = ancestorSchema$ids;
+    this.inheritedSourceContext = sourceContext;
+  }
+
+  /**
+   * The context elements of the document are refracted in: the root fields of the document
+   * when it's OpenAPI, otherwise the context of the visitor that reached it. Read when needed,
+   * as the document of a single element is loaded when dereferencing starts.
+   * Elements are refracted once per run, so a document that isn't OpenAPI, reached from
+   * documents with different contexts, takes the context of the first one to reach it.
+   */
+  protected get sourceContext(): SourceContext {
+    return toSourceContext(this.reference) ?? this.inheritedSourceContext;
   }
 
   /**
@@ -150,6 +169,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
       options: this.options,
       schema$idIndex: this.schema$idIndex,
       ancestorSchema$ids,
+      sourceContext: this.sourceContext,
     });
   }
 
@@ -167,13 +187,16 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
    * A generic structure holding a `$ref` is a Reference Object to the expected type,
    * unless the type has its own `$ref` field (Path Item Object, Schema Object).
    */
-  protected refractTo(element: Element, type: string): Element {
+  protected refractTo(element: Element, type: string, reference: Reference): Element {
     if (type !== SCHEMA_TYPE && type !== 'pathItem' && isReferenceLikeElement(element)) {
       const referenceElement = refractReference(element);
       referenceElement.meta.set('referenced-element', type);
       return referenceElement;
     }
-    return refract(element, { element: type });
+    return refract(element, {
+      element: type,
+      sourceContext: toSourceContext(reference) ?? this.sourceContext,
+    });
   }
 
   /**
@@ -221,7 +244,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
    * A document as Schema Object for locating schemas within it: a generic document is
    * refracted to Schema Object once per dereference run, a semantic one is used as it is.
    */
-  protected toSchemaDocument(document: Element): Element {
+  protected toSchemaDocument(document: Element, reference: Reference): Element {
     if (!isPrimitiveElement(document)) return document;
 
     let byType = this.run.refracted.get(document);
@@ -231,7 +254,9 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
     }
     let refracted = byType.get(SCHEMA_TYPE);
     if (refracted === undefined) {
-      refracted = refractSchema(document);
+      refracted = refractSchema(document, {
+        sourceContext: toSourceContext(reference) ?? this.sourceContext,
+      });
       byType.set(SCHEMA_TYPE, refracted);
     }
     return refracted;
@@ -770,7 +795,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
         try {
           // the fragment's $ids resolve against the base its enclosing chain
           // leaves in effect, which then also prefixes the located schema's chain
-          const fragmentAsSchema = this.toSchemaDocument(fragmentElement);
+          const fragmentAsSchema = this.toSchemaDocument(fragmentElement, reference);
           this.index$ids(fragmentAsSchema);
           ({
             element: referencedElement,
@@ -792,7 +817,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
           }
           // the document index is rooted at the document, so the located chain
           // is already document-relative and takes no prefix
-          const documentAsSchema = this.toSchemaDocument(documentElement);
+          const documentAsSchema = this.toSchemaDocument(documentElement, reference);
           this.index$ids(documentAsSchema);
           ({
             element: referencedElement,
@@ -844,7 +869,10 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
               jsonPointer,
             } = $anchorLocate(
               selector,
-              this.toSchemaDocument((reference.value as ParseResultElement).result as Element),
+              this.toSchemaDocument(
+                (reference.value as ParseResultElement).result as Element,
+                reference,
+              ),
             ));
           } else {
             // we're assuming here that we're dealing with JSON Pointer here
@@ -871,7 +899,10 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             }
             jsonPointer = URIFragmentIdentifier.fromURIReference($refBaseURI);
             ({ element: referencedElement, ancestorSchema$ids } = jsonPointerLocate(
-              this.toSchemaDocument((reference.value as ParseResultElement).result as Element),
+              this.toSchemaDocument(
+                (reference.value as ParseResultElement).result as Element,
+                reference,
+              ),
               jsonPointer,
             ));
           }
