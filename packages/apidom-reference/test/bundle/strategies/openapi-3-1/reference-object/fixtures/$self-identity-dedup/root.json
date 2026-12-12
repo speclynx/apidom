@@ -1,0 +1,10 @@
+{
+  "openapi": "3.2.0",
+  "info": { "title": "t", "version": "1" },
+  "components": {
+    "parameters": {
+      "ByRetrievalURI": { "$ref": "./ext.json#/components/parameters/Limit" },
+      "BySelf": { "$ref": "https://example.com/ext.json#/components/parameters/Limit" }
+    }
+  }
+}

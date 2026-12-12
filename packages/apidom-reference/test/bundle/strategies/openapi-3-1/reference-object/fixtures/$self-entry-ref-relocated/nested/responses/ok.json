@@ -1,0 +1,8 @@
+{
+  "description": "ok",
+  "content": {
+    "application/json": {
+      "schema": { "$ref": "../root.json#/components/schemas/Pet" }
+    }
+  }
+}

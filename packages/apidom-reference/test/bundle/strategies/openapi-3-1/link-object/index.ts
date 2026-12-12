@@ -15,6 +15,23 @@ describe('bundle', function () {
   context('strategies', function () {
     context('openapi-3-1', function () {
       context('Link Object', function () {
+        context('given OpenAPI 3.2 document with $self', function () {
+          const rootFilePath = path.join(rootFixturePath, '$self-base-uri', 'root.json');
+
+          specify('should rewrite operationRef against $self', async function () {
+            const bundled = await bundle(rootFilePath, {
+              parse: { mediaType: mediaTypes.latest('json') },
+            });
+
+            assert.deepEqual(toValue(evaluate(bundled.result as Element, '/components/links')), {
+              external: {
+                operationRef: 'https://example.com/api/ex.json#/paths/~1things/get',
+              },
+              bySelf: { operationRef: '#/paths/~1things/get' },
+            });
+          });
+        });
+
         context('given an external operationRef', function () {
           const fixturePath = path.join(rootFixturePath, 'operation-ref-external');
           const rootFilePath = path.join(fixturePath, 'root.json');

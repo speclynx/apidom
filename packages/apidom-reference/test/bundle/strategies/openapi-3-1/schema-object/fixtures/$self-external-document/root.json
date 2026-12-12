@@ -1,0 +1,9 @@
+{
+  "openapi": "3.2.0",
+  "info": { "title": "t", "version": "1" },
+  "components": {
+    "schemas": {
+      "User": { "$ref": "./other.json#/components/schemas/Pet" }
+    }
+  }
+}

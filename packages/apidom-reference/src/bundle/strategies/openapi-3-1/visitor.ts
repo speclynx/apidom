@@ -71,6 +71,8 @@ import {
   resolveSchema$idField,
   resolveSchemaBaseURI,
   maybeRefractToSchemaElement,
+  resolveOpenAPI$selfField,
+  identifiedBy$self,
 } from '../../../dereference/strategies/openapi-3-1/util.ts';
 import {
   rebaseSchema$ref,
@@ -153,15 +155,38 @@ export interface OpenAPI3_1BundleVisitorOptions {
 class OpenAPI3_1BundleVisitor {
   protected readonly reference: Reference;
 
+  /**
+   * Base URI of the current document for resolving relative references.
+   * Honors the `$self` field of an OpenAPI 3.2 document when present,
+   * otherwise falls back to the retrieval URI (`this.reference.uri`).
+   */
+  protected readonly baseURI: string;
+
   protected readonly options: ReferenceOptions;
 
   /**
-   * The base URI (without hash) of the entry document. A reference is
-   * considered internal when it resolves to this URI and external otherwise.
-   * Derived from the shared refSet's root reference.
+   * The retrieval URI (without hash) of the entry document. Derived from the
+   * shared refSet's root reference.
    */
   protected get entryURI(): string {
     return url.stripHash(this.reference.refSet?.rootRef?.uri ?? '');
+  }
+
+  /**
+   * Base URI of the entry document — its `$self` when present, otherwise its
+   * retrieval URI. Content placed into the entry document resolves relative
+   * references against it.
+   */
+  protected get entryBaseURI(): string {
+    return resolveOpenAPI$selfField(this.entryURI, this.entryResult);
+  }
+
+  /**
+   * A reference is internal when it resolves to the entry document, by either
+   * its base URI or its retrieval URI, and external otherwise.
+   */
+  protected isEntryDocumentURI(uri: string): boolean {
+    return uri === this.entryURI || uri === this.entryBaseURI;
   }
 
   /**
@@ -239,6 +264,10 @@ class OpenAPI3_1BundleVisitor {
     relocationBaseURI,
   }: OpenAPI3_1BundleVisitorOptions) {
     this.reference = reference;
+    this.baseURI = resolveOpenAPI$selfField(
+      reference.uri,
+      (reference.value as ParseResultElement | undefined)?.result,
+    );
     this.options = options;
     this.assignments = assignments;
     this.reservedNames = reservedNames;
@@ -262,7 +291,17 @@ class OpenAPI3_1BundleVisitor {
   }
 
   protected toBaseURI(uri: string): string {
-    return url.resolve(this.reference.uri, url.sanitize(url.stripHash(uri)));
+    return url.resolve(this.baseURI, url.sanitize(url.stripHash(uri)));
+  }
+
+  /**
+   * The retrieval URI of the loaded document `uri` identifies, by its retrieval
+   * URI or its `$self`; `uri` itself when no loaded document matches.
+   */
+  protected toDocumentURI(uri: string): string {
+    const { refSet } = this.reference as { refSet: ReferenceSet };
+    if (refSet.has(uri)) return uri;
+    return refSet.find(identifiedBy$self(uri))?.uri ?? uri;
   }
 
   protected async toReference(uri: string): Promise<Reference> {
@@ -274,7 +313,7 @@ class OpenAPI3_1BundleVisitor {
       );
     }
 
-    const baseURI = this.toBaseURI(uri);
+    const baseURI = this.toDocumentURI(this.toBaseURI(uri));
     const { refSet } = this.reference as { refSet: ReferenceSet };
 
     // we've already processed this Reference in past
@@ -515,7 +554,7 @@ class OpenAPI3_1BundleVisitor {
     }
     const $ref = toValue(referencingElement.$ref) as string;
     const retrievalURI = this.toBaseURI($ref);
-    const isInternalReference = this.entryURI === retrievalURI;
+    const isInternalReference = this.isEntryDocumentURI(retrievalURI);
     const isExternalReference = !isInternalReference;
 
     if (isInternalReference) {
@@ -544,7 +583,7 @@ class OpenAPI3_1BundleVisitor {
     const field =
       componentFieldByReferencedElement[referencedElementType] ??
       componentFieldByReferencedElement.schema;
-    const canonicalKey = `${field}\t${retrievalURI}#${jsonPointer}`;
+    const canonicalKey = `${field}\t${this.toDocumentURI(retrievalURI)}#${jsonPointer}`;
 
     // already hoisted (or being hoisted) — just rewrite the pointer.
     //
@@ -622,7 +661,7 @@ class OpenAPI3_1BundleVisitor {
         refractCache: this.refractCache,
         schema$idIndex: this.schema$idIndex,
         placements: this.placements,
-        relocationBaseURI: this.entryURI,
+        relocationBaseURI: this.entryBaseURI,
       });
       const bundledElement = await traverseAsync(hoistedElement, visitor, { mutable: true });
 
@@ -668,7 +707,7 @@ class OpenAPI3_1BundleVisitor {
 
     const $ref = toValue(pathItemElement.$ref) as string;
     const retrievalURI = this.toBaseURI($ref);
-    const isInternalReference = this.entryURI === retrievalURI;
+    const isInternalReference = this.isEntryDocumentURI(retrievalURI);
     const isExternalReference = !isInternalReference;
 
     if (isInternalReference) {
@@ -688,7 +727,7 @@ class OpenAPI3_1BundleVisitor {
     const $refBaseURI = url.resolve(retrievalURI, $ref);
     const jsonPointer = URIFragmentIdentifier.fromURIReference($refBaseURI);
     const field = cf.pathItems.name;
-    const canonicalKey = `${field}\t${retrievalURI}#${jsonPointer}`;
+    const canonicalKey = `${field}\t${this.toDocumentURI(retrievalURI)}#${jsonPointer}`;
 
     // already hoisted (or being hoisted) — just rewrite the pointer. The
     // assignment is reserved BEFORE recursing, so a circular Path Item chain
@@ -751,7 +790,7 @@ class OpenAPI3_1BundleVisitor {
         refractCache: this.refractCache,
         schema$idIndex: this.schema$idIndex,
         placements: this.placements,
-        relocationBaseURI: this.entryURI,
+        relocationBaseURI: this.entryBaseURI,
       });
       const bundledElement = (await traverseAsync(hoistedElement, visitor, {
         mutable: true,
@@ -802,21 +841,36 @@ class OpenAPI3_1BundleVisitor {
     const $ref = toValue(referencingElement.$ref) as string;
 
     try {
-      // compute baseURI using rules around $id and $ref keywords. The current
-      // document's URI is the retrieval URI — derive it directly (not via
-      // toReference) so an internal $ref needs no resolution and never trips the
+      // compute baseURI using rules around $self, $id and $ref keywords. The
+      // current document's base URI is derived directly (not via toReference)
+      // so an internal $ref needs no resolution and never trips the
       // resolve.maxDepth guard, matching how ReferenceElement returns early.
-      const retrievalURI = this.reference.uri;
-      const schemaBaseURI = resolveSchemaBaseURI(retrievalURI, path);
+      const schemaBaseURI = resolveSchemaBaseURI(this.baseURI, path);
       const $refBaseURI = resolveSchema$refField(schemaBaseURI, referencingElement)!;
       const $refBaseURIStrippedHash = url.stripHash($refBaseURI);
-      const isInternalReference = url.stripHash(this.reference.uri) === $refBaseURIStrippedHash;
+      const isInternalReference =
+        $refBaseURIStrippedHash === this.baseURI ||
+        $refBaseURIStrippedHash === url.stripHash(this.reference.uri);
       const isExternalReference = !isInternalReference;
 
       // internal Schema Object $refs resolve against the in-document $id graph;
       // leaving them untouched keeps that resolution valid. Unlike Reference
       // Objects, a JSON Schema $ref is NOT normalized to a bare fragment.
       if (isInternalReference) {
+        return;
+      }
+
+      // a $ref into the entry document (e.g. by its `$self` identity) is
+      // already part of the bundle. Content relocated into the entry document
+      // addresses it from the base it will have there.
+      if (this.isEntryDocumentURI($refBaseURIStrippedHash)) {
+        const relocatedBaseURI = this.relocatedSchemaBaseURI(path, $refBaseURI);
+        if (relocatedBaseURI !== undefined) {
+          referencingElement.set(
+            '$ref',
+            relocateSchema$ref($refBaseURI, this.entryBaseURI, relocatedBaseURI, false),
+          );
+        }
         return;
       }
 
@@ -852,7 +906,7 @@ class OpenAPI3_1BundleVisitor {
       const fragmentElement = isParseResultElement(rootNode)
         ? (rootNode.result as Element)
         : rootNode;
-      const uriEvaluateOptions = { baseURI: retrievalURI, index: this.schema$idIndex };
+      const uriEvaluateOptions = { baseURI: this.baseURI, index: this.schema$idIndex };
       let schemaReference = this.reference;
       let resourceRoot: SchemaElement;
       let resourceBaseURI: string;
@@ -907,12 +961,17 @@ class OpenAPI3_1BundleVisitor {
           }
 
           // the resource to embed is the WHOLE external document (its root
-          // schema), identified by its $id. A $ref into a fragment of the
-          // document embeds the entire document resource once; the fragment
-          // keeps resolving against the embedded $id.
+          // schema), identified by its $id, otherwise by the document's base URI
+          // (its `$self` when present). A $ref into a fragment of the document
+          // embeds the entire document resource once; the fragment keeps
+          // resolving against the embedded $id.
+          const documentBaseURI = resolveOpenAPI$selfField(
+            url.stripHash(schemaReference.uri),
+            (schemaReference.value as ParseResultElement).result,
+          );
           resourceRoot = referenceAsSchema as SchemaElement;
-          resource$id = resolveSchema$idField(url.stripHash(schemaReference.uri), resourceRoot);
-          resourceBaseURI = resource$id ?? url.stripHash(schemaReference.uri);
+          resource$id = resolveSchema$idField(documentBaseURI, resourceRoot);
+          resourceBaseURI = resource$id ?? documentBaseURI;
         } else {
           throw error;
         }
@@ -930,16 +989,23 @@ class OpenAPI3_1BundleVisitor {
       // (inside a hoisted Response, Parameter, Path Item, ...) is instead
       // rewritten to address the embedded resource from the base it will have
       // there, otherwise it dangles once placed. See relocateSchema$ref.
+      //
+      // a $ref by retrieval URI to a document identified by its `$self` is
+      // rewritten to address the resource relative to the $ref's own base.
       const relocatedBaseURI = this.relocatedSchemaBaseURI(path, $refBaseURI);
-      const rebased$ref =
-        relocatedBaseURI === undefined
-          ? rebaseSchema$ref($refBaseURI, resourceBaseURI)
-          : relocateSchema$ref(
-              $refBaseURI,
-              resourceBaseURI,
-              relocatedBaseURI,
-              resource$id !== undefined,
-            );
+      let rebased$ref: string | undefined;
+      if (relocatedBaseURI !== undefined) {
+        rebased$ref = relocateSchema$ref(
+          $refBaseURI,
+          resourceBaseURI,
+          relocatedBaseURI,
+          resource$id !== undefined,
+        );
+      } else if (resource$id !== undefined) {
+        rebased$ref = rebaseSchema$ref($refBaseURI, resourceBaseURI);
+      } else if ($refBaseURIStrippedHash !== resourceBaseURI) {
+        rebased$ref = relocateSchema$ref($refBaseURI, resourceBaseURI, schemaBaseURI, false);
+      }
 
       // resource already embedded (or being embedded) — point the referencing
       // $ref at it and stop. This also terminates circular external schema
@@ -995,7 +1061,7 @@ class OpenAPI3_1BundleVisitor {
           bundledElement = new SchemaElement();
           if (!isTrue) bundledElement.set('not', new SchemaElement());
         }
-        bundledElement.set('$id', url.relative(this.entryURI, resourceBaseURI));
+        bundledElement.set('$id', url.relative(this.entryBaseURI, resourceBaseURI));
       }
 
       // annotate the embedded resource with info about its origin
@@ -1046,7 +1112,7 @@ class OpenAPI3_1BundleVisitor {
 
     const externalValue = toValue(exampleElement.externalValue) as string;
     const retrievalURI = this.toBaseURI(externalValue);
-    const isInternalReference = this.entryURI === retrievalURI;
+    const isInternalReference = this.isEntryDocumentURI(retrievalURI);
     const isExternalReference = !isInternalReference;
 
     // honor the resolve.external switch
@@ -1104,7 +1170,7 @@ class OpenAPI3_1BundleVisitor {
 
     const operationRef = toValue(linkElement.operationRef) as string;
     const retrievalURI = this.toBaseURI(operationRef);
-    const isInternalReference = this.entryURI === retrievalURI;
+    const isInternalReference = this.isEntryDocumentURI(retrievalURI);
 
     if (isInternalReference) {
       // normalize a self-reference operationRef to a bare fragment so the bundled
@@ -1120,7 +1186,7 @@ class OpenAPI3_1BundleVisitor {
 
     // rewrite to an absolute URI so the link keeps resolving once the document
     // is treated as self-contained
-    const absoluteURI = url.resolve(this.reference.uri, operationRef);
+    const absoluteURI = url.resolve(this.baseURI, operationRef);
     if (absoluteURI !== operationRef) {
       linkElement.set('operationRef', absoluteURI);
     }

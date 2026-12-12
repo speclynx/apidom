@@ -1,0 +1,11 @@
+{
+  "openapi": "3.2.0",
+  "$self": "https://example.com/api/root.json",
+  "info": { "title": "t", "version": "1" },
+  "components": {
+    "links": {
+      "external": { "operationRef": "./ex.json#/paths/~1things/get" },
+      "bySelf": { "operationRef": "https://example.com/api/root.json#/paths/~1things/get" }
+    }
+  }
+}
