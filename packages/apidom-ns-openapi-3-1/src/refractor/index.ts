@@ -55,6 +55,11 @@ export interface RefractorOptions {
   readonly plugins?: RefractorPlugin[];
   readonly specificationObj?: typeof specification;
   readonly consume?: boolean;
+  /**
+   * Root fields of the OpenAPI document the value comes from, for a value refracted
+   * apart from that document. They determine the default dialect of Schema Objects.
+   */
+  readonly sourceContext?: { readonly openapi?: string; readonly jsonSchemaDialect?: string };
 }
 
 /**
@@ -67,6 +72,7 @@ const refract = <T extends Element>(
     plugins = [],
     specificationObj = specification,
     consume = false,
+    sourceContext,
   }: RefractorOptions = {},
 ): T => {
   const genericElement = baseRefract(value);
@@ -86,7 +92,7 @@ const refract = <T extends Element>(
   const RootVisitorClass = path(specPath, resolvedSpec) as new (
     options: Record<string, unknown>,
   ) => InstanceType<typeof VisitorClass>;
-  const rootVisitor = new RootVisitorClass({ specObj: resolvedSpec, consume });
+  const rootVisitor = new RootVisitorClass({ specObj: resolvedSpec, consume, sourceContext });
 
   traverse(genericElement, rootVisitor, { nodeTypeGetter: getNodePrimitiveType });
 

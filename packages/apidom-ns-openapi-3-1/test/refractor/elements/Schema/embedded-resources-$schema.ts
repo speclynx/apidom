@@ -33,7 +33,7 @@ describe('refractor', function () {
             const openApiElement = refractOpenApi3_1(genericObjectElement);
             const schemaElement = find(openApiElement, (path) => isSchemaElement(path.node))?.node;
             const actual = schemaElement?.meta.get('inheritedDialectIdentifier');
-            const expected = toValue(JsonSchemaDialectElement.default);
+            const expected = toValue(JsonSchemaDialectElement.openApi3_1);
 
             assert.strictEqual(actual, expected);
           });
@@ -102,6 +102,57 @@ describe('refractor', function () {
           });
         });
 
+        context('given sourceContext refract option', function () {
+          specify('should annotate Schema Object with dialect of openapi version', function () {
+            const schemaElement = refractSchema(
+              { properties: { login: { type: 'string' } } },
+              { sourceContext: { openapi: '3.2.0' } },
+            );
+            const loginElement = find(
+              schemaElement,
+              (path) => isSchemaElement(path.node) && path.node !== schemaElement,
+            )?.node;
+
+            assert.strictEqual(
+              schemaElement.meta.get('inheritedDialectIdentifier'),
+              'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+            );
+            assert.strictEqual(
+              loginElement?.meta.get('inheritedDialectIdentifier'),
+              'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+            );
+          });
+
+          specify('should annotate Schema Object with OAS 3.1 dialect', function () {
+            const schemaElement = refractSchema(
+              { type: 'string' },
+              { sourceContext: { openapi: '3.1.1' } },
+            );
+
+            assert.strictEqual(
+              schemaElement.meta.get('inheritedDialectIdentifier'),
+              toValue(JsonSchemaDialectElement.openApi3_1),
+            );
+          });
+
+          specify('should annotate Schema Object with jsonSchemaDialect', function () {
+            const schemaElement = refractSchema(
+              { type: 'string' },
+              {
+                sourceContext: {
+                  openapi: '3.2.0',
+                  jsonSchemaDialect: 'https://example.com/dialect',
+                },
+              },
+            );
+
+            assert.strictEqual(
+              schemaElement.meta.get('inheritedDialectIdentifier'),
+              'https://example.com/dialect',
+            );
+          });
+        });
+
         context('given OpenAPI 3.1 document without jsonSchemaDialect field', function () {
           specify('should annotate Schema Object with default dialect', function () {
             const genericObjectElement = new ObjectElement({
@@ -111,7 +162,7 @@ describe('refractor', function () {
             const openApiElement = refractOpenApi3_1(genericObjectElement);
             const schemaElement = find(openApiElement, (path) => isSchemaElement(path.node))?.node;
             const actual = schemaElement?.meta.get('inheritedDialectIdentifier');
-            const expected = toValue(JsonSchemaDialectElement.default);
+            const expected = toValue(JsonSchemaDialectElement.openApi3_1);
 
             assert.strictEqual(actual, expected);
           });
@@ -121,14 +172,11 @@ describe('refractor', function () {
           'given direct refracting to Schema Element from generic Object Element',
           function () {
             context('given no jsonSchemaDialect field', function () {
-              specify('should annotate Schema Object with default dialect', function () {
-                const genericObjectElement = { type: 'object' };
-
-                const schemaElement = refractSchema(genericObjectElement);
+              specify('should annotate Schema Object with the latest dialect', function () {
+                const schemaElement = refractSchema({ type: 'object' });
                 const actual = schemaElement.meta.get('inheritedDialectIdentifier');
-                const expected = toValue(JsonSchemaDialectElement.default);
 
-                assert.strictEqual(actual, expected);
+                assert.strictEqual(actual, toValue(JsonSchemaDialectElement.default));
               });
             });
           },
@@ -270,7 +318,7 @@ describe('refractor', function () {
                 isSchemaElement(path.node) && isElement(path.node.$id) && path.node.$id.equals('1'),
             )?.node;
             const actual = schemaElement?.meta.get('inheritedDialectIdentifier');
-            const expected = toValue(JsonSchemaDialectElement.default);
+            const expected = toValue(JsonSchemaDialectElement.openApi3_1);
 
             assert.strictEqual(actual, expected);
           });
@@ -308,7 +356,7 @@ describe('refractor', function () {
                 isSchemaElement(path.node) && isElement(path.node.$id) && path.node.$id.equals('4'),
             )?.node;
             const actual = schemaElement?.meta.get('inheritedDialectIdentifier');
-            const expected = toValue(JsonSchemaDialectElement.default);
+            const expected = toValue(JsonSchemaDialectElement.openApi3_1);
 
             assert.strictEqual(actual, expected);
           });

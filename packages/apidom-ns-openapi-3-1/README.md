@@ -104,6 +104,20 @@ const objectElement = new ObjectElement({
 InfoElement.refract(objectElement); // => InfoElement({ title = 'my title', description = 'my description', version = '0.1.0' })
 ```
 
+### Source context
+
+A value refracted apart from its document, like a Schema Object taken from an external file,
+can inherit the root fields of the document it comes from through the `sourceContext` option.
+Schema Objects use `openapi` and `jsonSchemaDialect` to determine their default dialect.
+
+```js
+import { refractSchema } from '@speclynx/apidom-ns-openapi-3-1';
+
+const schema = refractSchema({ type: 'string' }, { sourceContext: { openapi: '3.2.0' } });
+
+schema.meta.get('inheritedDialectIdentifier'); // => 'https://spec.openapis.org/oas/3.2/dialect/2025-09-17'
+```
+
 ### Refractor plugins
 
 Refractors can accept plugins as a second argument of refract static method.
