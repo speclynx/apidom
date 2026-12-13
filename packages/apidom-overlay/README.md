@@ -23,6 +23,20 @@ and applies all actions. Both documents are parsed with style preservation for r
 so values added by the overlay are written as they're written in the overlay when both are in the same
 format. Anchors, aliases and comments in the overlay aren't written to the target.
 
+Whether local files can be read depends on what you pass in:
+
+- `overlayURI` is a file path: yes, also for remote overlays it extends
+- `overlayURI` is a URL: no
+- `targetURI`: yes
+
+To change this, pass `fileAllowList` (`[]` denies local files):
+
+```js
+await applyOverlay('https://example.com/overlay.yaml', undefined, {
+  reference: { resolve: { resolverOpts: { fileAllowList: ['*'] } } },
+});
+```
+
 ```js
 import { applyOverlay } from '@speclynx/apidom-overlay';
 import { toYAML } from '@speclynx/apidom-core';

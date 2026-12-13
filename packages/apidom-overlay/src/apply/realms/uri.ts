@@ -29,6 +29,11 @@ const defaultReferenceOptions = {
       },
     },
   },
+};
+
+// granted only to documents the caller chose: a local overlay (and its `extends`) or `targetURI`
+const localFilesReferenceOptions = {
+  ...defaultReferenceOptions,
   resolve: {
     resolverOpts: {
       fileAllowList: ['*'],
@@ -53,6 +58,9 @@ export const defaultOptions: ApplyOverlayOptions = {
  * style preservation for round-trip fidelity, so values added by the overlay are
  * written as they're written in the overlay when both are in the same format.
  * Anchors, aliases and comments in the overlay aren't written to the target.
+ * An overlay that isn't a file system path (e.g. a URL) can't read local files through
+ * `extends`, unless `options.reference` allows them (`resolve.resolverOpts.fileAllowList`).
+ * A local overlay or a `targetURI` can, and so can every document its `extends` chain reaches.
  *
  * @param overlayURI - URI to the overlay document (file path or URL)
  * @param targetURI - URI to the target document; if omitted, uses the overlay's `extends` field
@@ -66,13 +74,19 @@ const applyOverlay = async (
   targetURI?: string,
   options: ApplyOverlayOptions = defaultOptions,
 ): Promise<ParseResultElement> => {
-  const mergedRefOptions = mergeOptions(
-    defaultReferenceOptions as unknown as ReferenceOptions,
-    (options.reference ?? {}) as Record<string, unknown>,
+  const referenceOptions = (options.reference ?? {}) as Record<string, unknown>;
+
+  // a remote overlay must not pick local files through `extends` (or `$self`)
+  const overlayDefaultReferenceOptions = url.isFileSystemPath(overlayURI)
+    ? localFilesReferenceOptions
+    : defaultReferenceOptions;
+  const overlayRefOptions = mergeOptions(
+    overlayDefaultReferenceOptions as unknown as ReferenceOptions,
+    referenceOptions,
   );
 
   // parse the overlay document along with document attached to `extends` field (if present)
-  const overlayParseResult = await parse(overlayURI, mergedRefOptions);
+  const overlayParseResult = await parse(overlayURI, overlayRefOptions);
   const overlayElement = overlayParseResult.api;
 
   if (!isOverlay1Element(overlayElement)) {
@@ -81,7 +95,11 @@ const applyOverlay = async (
 
   let targetParseResult;
   if (targetURI) {
-    targetParseResult = await parse(targetURI, mergedRefOptions);
+    const targetRefOptions = mergeOptions(
+      localFilesReferenceOptions as unknown as ReferenceOptions,
+      referenceOptions,
+    );
+    targetParseResult = await parse(targetURI, targetRefOptions);
   } else {
     const extendsElement = overlayElement.get('extends');
     targetParseResult = extendsElement?.meta?.get('parseResult') as ParseResultElement;
