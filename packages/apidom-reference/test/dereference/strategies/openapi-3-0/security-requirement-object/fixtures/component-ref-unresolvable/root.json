@@ -1,0 +1,9 @@
+{
+  "openapi": "3.0.3",
+  "security": [{ "viaRef": [] }],
+  "components": {
+    "securitySchemes": {
+      "viaRef": { "$ref": "missing.json#/x" }
+    }
+  }
+}

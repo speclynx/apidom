@@ -1,0 +1,10 @@
+{
+  "swagger": "2.0",
+  "info": { "title": "t", "version": "1" },
+  "paths": {
+    "/a": { "get": { "responses": {}, "security": [{ "api_key": [] }] } }
+  },
+  "securityDefinitions": {
+    "api_key": { "type": "apiKey", "name": "api_key", "in": "header" }
+  }
+}

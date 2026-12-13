@@ -1,0 +1,8 @@
+{
+  "openapi": "3.0.3",
+  "components": {
+    "securitySchemes": {
+      "key": { "type": "http", "scheme": "bearer" }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "openapi": "3.2.0",
+  "components": {
+    "pathItems": {
+      "a": { "get": { "security": [{ "MySecurity": [] }] } }
+    },
+    "securitySchemes": {
+      "MySecurity": { "type": "http", "scheme": "basic" }
+    }
+  }
+}

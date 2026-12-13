@@ -1,0 +1,10 @@
+{
+  "swagger": "2.0",
+  "info": { "title": "t", "version": "1" },
+  "paths": {},
+  "security": [{ "api_key": [], "oauth": ["read"], "unknown": [] }],
+  "securityDefinitions": {
+    "api_key": { "type": "apiKey", "name": "api_key", "in": "header" },
+    "oauth": { "type": "oauth2", "flow": "implicit", "authorizationUrl": "https://example.com/auth", "scopes": { "read": "read" } }
+  }
+}

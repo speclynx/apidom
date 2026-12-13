@@ -8,15 +8,17 @@ import {
   isPrimitiveElement,
   Element,
   BooleanElement,
+  MemberElement,
   ParseResultElement,
   cloneShallow,
   cloneDeep,
 } from '@speclynx/apidom-datamodel';
 import { toValue, fixedFields } from '@speclynx/apidom-core';
 import { ApiDOMStructuredError } from '@speclynx/apidom-error';
-import { traverse, find, type Path } from '@speclynx/apidom-traverse';
+import { traverse, traverseAsync, find, type Path } from '@speclynx/apidom-traverse';
 import {
   evaluate as jsonPointerEvaluate,
+  compile as jsonPointerCompile,
   URIFragmentIdentifier,
 } from '@speclynx/apidom-json-pointer';
 import {
@@ -31,6 +33,7 @@ import {
   isSchemaElement,
   isOperationElement,
   isOpenApi3_1Element,
+  SecurityRequirementElement,
   isBooleanJSONSchemaElement,
   refract,
   refractReference,
@@ -56,6 +59,7 @@ import {
   resolveOpenAPI$selfField,
   identifiedBy$self,
   toSourceContext,
+  has$selfField,
   type SourceContext,
 } from './util.ts';
 import type { ReferenceOptions } from '../../../options/index.ts';
@@ -88,7 +92,7 @@ export interface OpenAPI3_1DereferenceVisitorOptions {
  * Dereferences an OpenAPI 3.1 document. Reference Objects expect the type of their
  * `referenced-element` meta, Path Item `$ref`s a Path Item, Schema Object `$ref`s a Schema Object.
  * Link Objects get the Operation Object they point at attached, Example Objects
- * the external value.
+ * the external value, Security Requirement keys the Security Scheme Object they name.
  *
  * @public
  */
@@ -654,6 +658,137 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
         path,
       );
     }
+  }
+
+  /**
+   * Each Security Requirement key names a Security Scheme Object. A component name is looked up
+   * in the entry document, as OpenAPI recommends for referenced documents. In OpenAPI 3.2,
+   * a key that isn't a component name is the URI of a Security Scheme Object.
+   * A key can't be replaced, as its value is the scopes: the Security Scheme Object
+   * is attached to the key as `securityScheme` meta.
+   */
+  public async SecurityRequirementElement(path: Path<Element>) {
+    const securityRequirementElement = path.node as SecurityRequirementElement;
+
+    // the members are traversed below
+    path.skip();
+
+    if (this.isTranscluded(securityRequirementElement)) return;
+
+    // a single element being dereferenced is the root: the entry document is the one it belongs to
+    const rootReference = this.reference.refSet?.rootRef ?? this.reference;
+    const entryURI = url.stripHash(rootReference.uri);
+    const entryReference =
+      this.reference.refSet?.find((ref) => ref.uri === entryURI) ?? rootReference;
+    const entryElement = (entryReference.value as ParseResultElement).result;
+    const securitySchemes = isOpenApi3_1Element(entryElement)
+      ? entryElement.components?.securitySchemes
+      : undefined;
+
+    // a requirement may name several Security Scheme Objects: each member is a referencing element
+    await traverseAsync(securityRequirementElement, {
+      MemberElement: async (memberPath: Path<Element>) => {
+        memberPath.skip();
+
+        const memberElement = memberPath.node as MemberElement;
+        if (!isStringElement(memberElement.key)) return;
+
+        const keyElement = memberElement.key;
+        const name = toValue(keyElement) as string;
+
+        try {
+          let reference = entryReference;
+          let jsonPointer = jsonPointerCompile(['components', 'securitySchemes', name]);
+          let securitySchemeElement = isObjectElement(securitySchemes)
+            ? (securitySchemes.get(name) as Element | undefined)
+            : undefined;
+
+          if (securitySchemeElement === undefined) {
+            // URI keys came with OpenAPI 3.2, along with $self
+            if (!has$selfField(this.sourceContext?.openapi)) return;
+
+            const retrievalURI = this.toBaseURI(name);
+            const isInternalReference = [
+              url.stripHash(this.baseURI),
+              url.stripHash(this.reference.uri),
+            ].includes(retrievalURI);
+            const isExternalReference = !isInternalReference;
+
+            // ignore resolving internal Security Scheme Object reference
+            if (!this.options.resolve.internal && isInternalReference) return;
+            // ignore resolving external Security Scheme Object reference
+            if (!this.options.resolve.external && isExternalReference) return;
+
+            reference = isInternalReference
+              ? await this.toDocumentReference(name)
+              : await this.toReference(name);
+            jsonPointer = URIFragmentIdentifier.fromURIReference(name);
+            securitySchemeElement = jsonPointerEvaluate<Element>(
+              (reference.value as ParseResultElement).result as Element,
+              jsonPointer,
+            );
+          }
+
+          // a Reference Object is attached as the Security Scheme Object it resolves to
+          if (
+            isReferenceElement(securitySchemeElement) ||
+            isReferenceLikeElement(securitySchemeElement)
+          ) {
+            const dereferenced = await this.dereferenceAs(
+              {
+                source: securitySchemeElement,
+                type: 'securityScheme',
+                reference,
+                context: { ancestorSchema$ids: [] },
+              },
+              this.depth + 1,
+            );
+            // a chain that doesn't resolve leaves the key as it is, its error reported
+            if (dereferenced.unresolved || isReferenceElement(dereferenced.element)) return;
+            securitySchemeElement = dereferenced.element;
+          }
+
+          await this.addAttachment(
+            memberPath,
+            {
+              source: securitySchemeElement,
+              type: 'securityScheme',
+              reference,
+              context: { ancestorSchema$ids: [] },
+            },
+            (element, target) => {
+              // create shallow clone to be able to annotate with metadata
+              const securitySchemeCopy = cloneShallow(target);
+              // annotate security scheme element with info about origin and type; one reached
+              // through Reference Objects is annotated with where the chain ends already
+              if (target.isMetaEmpty || !target.meta.hasKey('ref-type')) {
+                securitySchemeCopy.meta.set('ref-origin', reference.uri);
+                securitySchemeCopy.meta.set('ref-origin-pointer', jsonPointer);
+              }
+              securitySchemeCopy.meta.set('ref-type', securityRequirementElement.element);
+
+              /**
+               * Transclude Security Requirement key containing Security Scheme Object in its meta.
+               */
+              const keyCopy = cloneShallow(keyElement);
+              keyCopy.meta.set('securityScheme', securitySchemeCopy);
+              const memberCopy = cloneShallow(element as MemberElement);
+              memberCopy.key = keyCopy;
+              return memberCopy;
+            },
+          );
+        } catch (error: unknown) {
+          this.handleError(
+            `Error while dereferencing Security Requirement Object. Cannot resolve "${name}": ${(error as Error).message}`,
+            error as Error,
+            securityRequirementElement,
+            name,
+            name,
+            path,
+          );
+        }
+      },
+    });
   }
 
   public async ExampleElement(path: Path<Element>) {

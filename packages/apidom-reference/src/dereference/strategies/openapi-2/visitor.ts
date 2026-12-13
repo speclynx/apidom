@@ -1,14 +1,17 @@
 import {
   isStringElement,
+  isObjectElement,
   Element,
+  MemberElement,
   ParseResultElement,
   cloneShallow,
 } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { ApiDOMStructuredError } from '@speclynx/apidom-error';
-import type { Path } from '@speclynx/apidom-traverse';
+import { traverseAsync, type Path } from '@speclynx/apidom-traverse';
 import {
   evaluate as jsonPointerEvaluate,
+  compile as jsonPointerCompile,
   URIFragmentIdentifier,
 } from '@speclynx/apidom-json-pointer';
 import {
@@ -17,7 +20,9 @@ import {
   ReferenceElement,
   JSONReferenceElement,
   PathItemElement,
+  SecurityRequirementElement,
   isPathItemElement,
+  isSwaggerElement,
   isReferenceElement,
   isJSONReferenceElement,
   refract,
@@ -42,6 +47,7 @@ export interface OpenAPI2DereferenceVisitorOptions {
 /**
  * Dereferences an OpenAPI 2.0 document. Reference Objects and JSON Reference Objects expect
  * the type of their `referenced-element` meta, Path Item `$ref`s a Path Item Object.
+ * Security Requirement keys get the Security Scheme Object they name attached.
  *
  * @public
  */
@@ -338,6 +344,81 @@ class OpenAPI2DereferenceVisitor extends DereferenceVisitor<undefined> {
         path,
       );
     }
+  }
+
+  /**
+   * Each Security Requirement key is the name of a Security Scheme Object, looked up in the
+   * Security Definitions Object of the entry document. A key can't be replaced, as its value
+   * is the scopes: the Security Scheme Object is attached to the key as `securityScheme` meta.
+   */
+  public async SecurityRequirementElement(path: Path<Element>) {
+    const securityRequirementElement = path.node as SecurityRequirementElement;
+
+    // the members are traversed below
+    path.skip();
+
+    if (this.isTranscluded(securityRequirementElement)) return;
+
+    const rootReference = this.reference.refSet?.rootRef ?? this.reference;
+    let entryReference = rootReference;
+    try {
+      // a single element being dereferenced is the root: the entry document is the one it belongs to
+      entryReference = await this.toReference(url.unsanitize(url.stripHash(rootReference.uri)));
+    } catch {
+      // without its document, the names are looked up in the root
+    }
+    const entryElement = (entryReference.value as ParseResultElement).result;
+    const securityDefinitions = isSwaggerElement(entryElement)
+      ? entryElement.securityDefinitions
+      : undefined;
+    // a key that names no Security Scheme Object is left as it is
+    if (!isObjectElement(securityDefinitions)) return;
+
+    // a requirement may name several Security Scheme Objects: each member is a referencing element
+    await traverseAsync(securityRequirementElement, {
+      MemberElement: async (memberPath: Path<Element>) => {
+        memberPath.skip();
+
+        const memberElement = memberPath.node as MemberElement;
+        if (!isStringElement(memberElement.key)) return;
+
+        const keyElement = memberElement.key;
+        const name = toValue(keyElement) as string;
+        const securitySchemeElement = securityDefinitions.get(name) as Element | undefined;
+        // a key that names no Security Scheme Object is left as it is
+        if (securitySchemeElement === undefined) return;
+
+        await this.addAttachment(
+          memberPath,
+          {
+            source: securitySchemeElement,
+            type: 'securityScheme',
+            reference: entryReference,
+            context: undefined,
+          },
+          (element, target) => {
+            // create shallow clone to be able to annotate with metadata
+            const securitySchemeCopy = cloneShallow(target);
+            // annotate security scheme element with info about origin and type
+            securitySchemeCopy.meta.set('ref-origin', entryReference.uri);
+            securitySchemeCopy.meta.set(
+              'ref-origin-pointer',
+              jsonPointerCompile(['securityDefinitions', name]),
+            );
+            securitySchemeCopy.meta.set('ref-type', securityRequirementElement.element);
+
+            /**
+             * Transclude Security Requirement key containing Security Scheme Object in its meta.
+             */
+            const keyCopy = cloneShallow(keyElement);
+            keyCopy.meta.set('securityScheme', securitySchemeCopy);
+            const memberCopy = cloneShallow(element as MemberElement);
+            memberCopy.key = keyCopy;
+            return memberCopy;
+          },
+        );
+      },
+    });
   }
 }
 

@@ -7,6 +7,8 @@ import {
   isPrimitiveElement,
   Element,
   ObjectElement,
+  MemberElement,
+  StringElement,
   ParseResultElement,
   AnnotationElement,
   cloneDeep,
@@ -18,6 +20,7 @@ import { traverseAsync, type Path } from '@speclynx/apidom-traverse';
 import {
   evaluate as jsonPointerEvaluate,
   escape,
+  unescape,
   parse as parseJSONPointer,
   URIFragmentIdentifier,
 } from '@speclynx/apidom-json-pointer';
@@ -44,6 +47,7 @@ import {
   isReferenceElement,
   isReferenceLikeElement,
   isPathItemElement,
+  SecurityRequirementElement,
   refract,
   refractReference,
   refractPathItem,
@@ -76,6 +80,7 @@ import {
   resolveOpenAPI$selfField,
   identifiedBy$self,
   toSourceContext,
+  has$selfField,
 } from '../../../dereference/strategies/openapi-3-1/util.ts';
 import {
   rebaseSchema$ref,
@@ -1227,6 +1232,156 @@ class OpenAPI3_1BundleVisitor {
     if (absoluteURI !== operationRef) {
       linkElement.set('operationRef', absoluteURI);
     }
+  }
+
+  /**
+   * In OpenAPI 3.2, a Security Requirement key that isn't a component name of the entry document
+   * is the URI of a Security Scheme Object. An external Security Scheme Object is hoisted into
+   * `components.securitySchemes`, as a Reference Object to it would be, and the key is renamed
+   * to its component name. Keys within the entry document are left as they are, a self-reference
+   * normalized to a bare fragment.
+   */
+  public async SecurityRequirementElement(path: Path<Element>) {
+    const securityRequirementElement = path.node as SecurityRequirementElement;
+
+    // the members are traversed below
+    path.skip();
+
+    // URI keys came with OpenAPI 3.2, along with $self
+    if (!has$selfField(this.sourceContext?.openapi)) return;
+
+    const securitySchemes = this.entryResult.components?.securitySchemes;
+    const field = componentFieldByReferencedElement.securityScheme;
+
+    // a requirement may name several Security Scheme Objects: each key is processed on its own
+    await traverseAsync(securityRequirementElement, {
+      MemberElement: async (memberPath: Path<Element>) => {
+        memberPath.skip();
+
+        const memberElement = memberPath.node as MemberElement;
+        if (!isStringElement(memberElement.key)) return;
+
+        const keyElement = memberElement.key as StringElement;
+        const name = toValue(keyElement) as string;
+        // a component name takes precedence over a URI
+        if (isObjectElement(securitySchemes) && securitySchemes.hasKey(name)) return;
+
+        try {
+          const retrievalURI = this.toBaseURI(name);
+
+          if (this.isEntryDocumentURI(retrievalURI)) {
+            keyElement.content = this.normalizeSelfReference(name);
+            return;
+          }
+
+          // honor the resolve.external switch
+          if (!this.options.resolve.external) return;
+
+          const jsonPointer = URIFragmentIdentifier.fromURIReference(
+            url.resolve(retrievalURI, name),
+          );
+          const canonicalKey = `${field}\t${this.toDocumentURI(retrievalURI)}#${jsonPointer}`;
+
+          // already hoisted, by this key or by a Reference Object
+          if (this.assignments.has(canonicalKey)) {
+            const internalPointer = this.assignments.get(canonicalKey)!;
+            keyElement.content = unescape(
+              internalPointer.slice(internalPointer.lastIndexOf('/') + 1),
+            );
+            return;
+          }
+
+          // detect maximum depth of bundling
+          if (this.reference.depth >= this.options.bundle.maxDepth) {
+            throw new MaximumBundleDepthError(
+              `Maximum bundle depth of "${this.options.bundle.maxDepth}" has been exceeded in file "${this.reference.uri}"`,
+              { maxDepth: this.options.bundle.maxDepth, uri: this.reference.uri },
+            );
+          }
+
+          const reference = await this.toReference(name);
+
+          // possibly non-semantic fragment
+          let securitySchemeElement = jsonPointerEvaluate<Element>(
+            (reference.value as ParseResultElement).result as Element,
+            jsonPointer,
+          );
+
+          // apply semantics to the fragment so nested references become Reference Objects
+          if (
+            securitySchemeElement.element !== 'securityScheme' &&
+            !isReferenceElement(securitySchemeElement)
+          ) {
+            const cached = this.getRefracted(securitySchemeElement, 'securityScheme');
+            if (cached !== undefined) {
+              securitySchemeElement = cached;
+            } else if (isReferenceLikeElement(securitySchemeElement)) {
+              const sourceElement = securitySchemeElement;
+              securitySchemeElement = refractReference(securitySchemeElement);
+              securitySchemeElement.meta.set('referenced-element', 'securityScheme');
+              this.setRefracted(sourceElement, 'securityScheme', securitySchemeElement);
+            } else {
+              const sourceElement = securitySchemeElement;
+              securitySchemeElement = refract(securitySchemeElement, {
+                element: 'securityScheme',
+                sourceContext: toSourceContext(reference) ?? this.sourceContext,
+              });
+              this.setRefracted(sourceElement, 'securityScheme', securitySchemeElement);
+            }
+          }
+
+          const preferredName = this.baseName(
+            securitySchemeElement,
+            field,
+            jsonPointer,
+            retrievalURI,
+          );
+          const componentName = this.uniqueName(preferredName, field);
+
+          this.reportNameCollision(preferredName, componentName, field);
+
+          // reserve the assignment and component name before recursing so cyclic
+          // references terminate
+          this.assignments.set(canonicalKey, `#/components/${field}/${escape(componentName)}`);
+          if (!this.reservedNames.has(field)) this.reservedNames.set(field, new Set<string>());
+          this.reservedNames.get(field)!.add(componentName);
+
+          // own a copy of the fragment and bundle its own external references
+          const hoistedElement = cloneDeep(securitySchemeElement);
+          const visitor = new OpenAPI3_1BundleVisitor({
+            reference,
+            options: this.options,
+            assignments: this.assignments,
+            reservedNames: this.reservedNames,
+            refractCache: this.refractCache,
+            schema$idIndex: this.schema$idIndex,
+            placements: this.placements,
+            relocationBaseURI: this.entryBaseURI,
+            sourceContext: this.sourceContext,
+          });
+          const bundledElement = await traverseAsync(hoistedElement, visitor, { mutable: true });
+
+          // annotate the hoisted fragment with info about its origin
+          if (isElement(bundledElement)) {
+            bundledElement.meta.set('ref-origin', reference.uri);
+          }
+
+          // queue the bundled fragment for placement into the entry document's components
+          this.placements.push({ field, name: componentName, element: bundledElement });
+
+          keyElement.content = componentName;
+        } catch (error: unknown) {
+          this.handleError(
+            `Error while bundling Security Requirement Object. Cannot resolve "${name}": ${(error as Error).message}`,
+            error as Error,
+            securityRequirementElement,
+            name,
+            name,
+            path,
+          );
+        }
+      },
+    });
   }
 }
 

@@ -2,15 +2,18 @@ import { isUndefined } from 'ramda-adjunct';
 import {
   isElement,
   isStringElement,
+  isObjectElement,
   Element,
+  MemberElement,
   ParseResultElement,
   cloneShallow,
 } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { ApiDOMStructuredError } from '@speclynx/apidom-error';
-import { find, type Path } from '@speclynx/apidom-traverse';
+import { find, traverseAsync, type Path } from '@speclynx/apidom-traverse';
 import {
   evaluate as jsonPointerEvaluate,
+  compile as jsonPointerCompile,
   URIFragmentIdentifier,
 } from '@speclynx/apidom-json-pointer';
 import {
@@ -22,6 +25,8 @@ import {
   isPathItemElement,
   isReferenceElement,
   isOperationElement,
+  isOpenApi3_0Element,
+  SecurityRequirementElement,
   refract,
   refractReference,
 } from '@speclynx/apidom-ns-openapi-3-0';
@@ -43,7 +48,8 @@ export interface OpenAPI3_0DereferenceVisitorOptions {
 /**
  * Dereferences an OpenAPI 3.0 document. Reference Objects expect the type of their
  * `referenced-element` meta, Path Item `$ref`s a Path Item Object. Link Objects get the
- * Operation Object they point at attached, Example Objects the external value.
+ * Operation Object they point at attached, Example Objects the external value,
+ * Security Requirement keys the Security Scheme Object they name.
  *
  * @public
  */
@@ -388,6 +394,101 @@ class OpenAPI3_0DereferenceVisitor extends DereferenceVisitor<undefined> {
         path,
       );
     }
+  }
+
+  /**
+   * Each Security Requirement key is the name of a Security Scheme Object, looked up in the entry
+   * document, as OpenAPI recommends for referenced documents. A key can't be replaced,
+   * as its value is the scopes: the Security Scheme Object is attached to the key
+   * as `securityScheme` meta.
+   */
+  public async SecurityRequirementElement(path: Path<Element>) {
+    const securityRequirementElement = path.node as SecurityRequirementElement;
+
+    // the members are traversed below
+    path.skip();
+
+    if (this.isTranscluded(securityRequirementElement)) return;
+
+    const rootReference = this.reference.refSet?.rootRef ?? this.reference;
+    let entryReference = rootReference;
+    try {
+      // a single element being dereferenced is the root: the entry document is the one it belongs to
+      entryReference = await this.toReference(url.unsanitize(url.stripHash(rootReference.uri)));
+    } catch {
+      // without its document, the names are looked up in the root
+    }
+    const entryElement = (entryReference.value as ParseResultElement).result;
+    const securitySchemes = isOpenApi3_0Element(entryElement)
+      ? entryElement.components?.securitySchemes
+      : undefined;
+    // a key that names no Security Scheme Object is left as it is
+    if (!isObjectElement(securitySchemes)) return;
+
+    // a requirement may name several Security Scheme Objects: each member is a referencing element
+    await traverseAsync(securityRequirementElement, {
+      MemberElement: async (memberPath: Path<Element>) => {
+        memberPath.skip();
+
+        const memberElement = memberPath.node as MemberElement;
+        if (!isStringElement(memberElement.key)) return;
+
+        const keyElement = memberElement.key;
+        const name = toValue(keyElement) as string;
+        let securitySchemeElement = securitySchemes.get(name) as Element | undefined;
+        // a key that names no Security Scheme Object is left as it is
+        if (securitySchemeElement === undefined) return;
+
+        // a Reference Object is attached as the Security Scheme Object it resolves to
+        if (isReferenceElement(securitySchemeElement)) {
+          const dereferenced = await this.dereferenceAs(
+            {
+              source: securitySchemeElement,
+              type: 'securityScheme',
+              reference: entryReference,
+              context: undefined,
+            },
+            this.depth + 1,
+          );
+          // a chain that doesn't resolve leaves the key as it is, its error reported
+          if (dereferenced.unresolved || isReferenceElement(dereferenced.element)) return;
+          securitySchemeElement = dereferenced.element;
+        }
+
+        await this.addAttachment(
+          memberPath,
+          {
+            source: securitySchemeElement,
+            type: 'securityScheme',
+            reference: entryReference,
+            context: undefined,
+          },
+          (element, target) => {
+            // create shallow clone to be able to annotate with metadata
+            const securitySchemeCopy = cloneShallow(target);
+            // annotate security scheme element with info about origin and type; one reached
+            // through Reference Objects is annotated with where the chain ends already
+            if (target.isMetaEmpty || !target.meta.hasKey('ref-type')) {
+              securitySchemeCopy.meta.set('ref-origin', entryReference.uri);
+              securitySchemeCopy.meta.set(
+                'ref-origin-pointer',
+                jsonPointerCompile(['components', 'securitySchemes', name]),
+              );
+            }
+            securitySchemeCopy.meta.set('ref-type', securityRequirementElement.element);
+
+            /**
+             * Transclude Security Requirement key containing Security Scheme Object in its meta.
+             */
+            const keyCopy = cloneShallow(keyElement);
+            keyCopy.meta.set('securityScheme', securitySchemeCopy);
+            const memberCopy = cloneShallow(element as MemberElement);
+            memberCopy.key = keyCopy;
+            return memberCopy;
+          },
+        );
+      },
+    });
   }
 
   public async ExampleElement(path: Path<Element>) {

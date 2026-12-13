@@ -1,0 +1,11 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/a": { "$ref": "other.json#/components/pathItems/a" }
+  },
+  "components": {
+    "securitySchemes": {
+      "MySecurity": { "type": "http", "scheme": "bearer" }
+    }
+  }
+}

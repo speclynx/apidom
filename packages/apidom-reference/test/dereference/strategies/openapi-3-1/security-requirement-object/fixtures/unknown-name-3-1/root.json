@@ -1,0 +1,9 @@
+{
+  "openapi": "3.1.0",
+  "security": [{ "other.json#/components/securitySchemes/key": [], "api_key": [] }],
+  "components": {
+    "securitySchemes": {
+      "api_key": { "type": "apiKey", "name": "api_key", "in": "header" }
+    }
+  }
+}
