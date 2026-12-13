@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.5.0](https://github.com/speclynx/apidom/compare/v7.4.1...v7.5.0) (2026-12-13)
+
+### Features
+
+- **reference:** resolve security requirement keys to schemes ([16fcb93](https://github.com/speclynx/apidom/commit/16fcb93678bcc273b497156220d64b82344e717b)), closes [#940](https://github.com/speclynx/apidom/issues/940)
+
 ## [7.4.1](https://github.com/speclynx/apidom/compare/v7.4.0...v7.4.1) (2026-12-13)
 
 **Note:** Version bump only for package @speclynx/apidom-reference
