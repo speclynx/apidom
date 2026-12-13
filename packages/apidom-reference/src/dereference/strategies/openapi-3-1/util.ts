@@ -151,6 +151,16 @@ export const resolveSchema$idField = (
 };
 
 /**
+ * Whether `$self` is a field of the OpenAPI version: OpenAPI 3.2 and later.
+ */
+export const has$selfField = (version: unknown): boolean => {
+  if (!isString(version)) return false;
+
+  const fields = fixedFields(OpenApi3_1Element, { indexed: true, version });
+  return Object.hasOwn(fields, '$self');
+};
+
+/**
  * Computes the base URI of an OpenAPI document.
  *
  * When the OpenAPI Object of an OpenAPI 3.2 document carries a `$self` field, it
@@ -168,13 +178,7 @@ export const resolveOpenAPI$selfField = (retrievalURI: string, element: unknown)
     return retrievalURI;
   }
 
-  const version = toValue(element.openapi);
-  if (!isString(version)) {
-    return retrievalURI;
-  }
-
-  const fields = fixedFields(OpenApi3_1Element, { indexed: true, version });
-  if (!Object.hasOwn(fields, '$self')) {
+  if (!has$selfField(toValue(element.openapi))) {
     return retrievalURI;
   }
 

@@ -1,0 +1,10 @@
+{
+  "swagger": "2.0",
+  "info": { "title": "t", "version": "1" },
+  "paths": {
+    "/a": { "$ref": "other.json#/paths/~1a" }
+  },
+  "securityDefinitions": {
+    "MySecurity": { "type": "apiKey", "name": "X-Entry", "in": "header" }
+  }
+}

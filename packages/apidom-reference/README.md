@@ -2125,6 +2125,9 @@ through `$id` when a single element of a document is dereferenced.
 Fields defined next to a `$ref` and merged into the transcluded element are written in the referencing document.
 The Operation Object attached to a Link Object (`operationRef`, `operationId`) and the value attached to an Example Object
 (`externalValue`) carry both metas as well; an external value is the whole document, so its pointer is empty.
+A Security Requirement Object key gets the Security Scheme Object it names attached as `securityScheme` meta, with both
+metas: a component name (Security Definitions name in OpenAPI 2.0) of the entry document or, in OpenAPI 3.2, a URI.
+In OpenAPI 3.2, a key that names no component of the entry document is resolved as a URI and fails like an unresolvable reference.
 Frozen elements aren't edited: when the dereferenced element, a document of the `dereference.refSet` or its parsed
 result is frozen, `dereference.immutable: false` dereferences as `dereference.immutable: true` does, for the whole run.
 Only these are checked: a frozen element within an unfrozen document is dereferenced in place.
@@ -3139,7 +3142,8 @@ in the `openapi-3-0` strategy: every external reference is resolved and lifted i
 over 3.0 is **Path Item Objects** — OpenAPI 3.1 adds a `components.pathItems` field, so an external Path
 Item is hoisted there (and its `$ref` rewritten to `#/components/pathItems/<name>`) instead of being
 inlined in place. Example Object `externalValue` content is inlined, and an external Link Object
-`operationRef` is rewritten to an absolute URI so the link stays resolvable.
+`operationRef` is rewritten to an absolute URI so the link stays resolvable. In OpenAPI 3.2, an external
+Security Requirement Object URI key is hoisted into `components.securitySchemes` and renamed to the component name.
 
 **Schema Objects** are a [JSON Schema 2020-12](https://json-schema.org/draft/2020-12) dialect and are
 bundled per the [JSON Schema Compound Document](https://json-schema.org/blog/posts/bundling-json-schema-compound-documents)

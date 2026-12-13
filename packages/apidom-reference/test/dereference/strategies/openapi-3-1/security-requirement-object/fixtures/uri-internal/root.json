@@ -1,0 +1,7 @@
+{
+  "openapi": "3.2.0",
+  "security": [{ "#/x-schemes/key": [] }],
+  "x-schemes": {
+    "key": { "type": "http", "scheme": "bearer" }
+  }
+}

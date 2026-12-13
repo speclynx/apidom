@@ -1,0 +1,13 @@
+{
+  "openapi": "3.2.0",
+  "security": [
+    { "other.json#/components/securitySchemes/key": ["read"] },
+    { "./root.json#/x-schemes/key": [] }
+  ],
+  "paths": {
+    "/a": { "get": { "security": [{ "other.json#/components/securitySchemes/key": [] }] } }
+  },
+  "x-schemes": {
+    "key": { "type": "http", "scheme": "bearer" }
+  }
+}
