@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { assert, expect } from 'chai';
+import type { ObjectElement } from '@speclynx/apidom-datamodel';
 import { toJSON, toYAML, toValue } from '@speclynx/apidom-core';
 import { url } from '@speclynx/apidom-reference';
 
@@ -246,19 +247,25 @@ describe('applyOverlay (URI-level)', function () {
         reference: { resolve: { resolverOpts: { fileAllowList: ['*'] } } },
       });
 
-      assert.strictEqual(toValue(parseResult.api!.get('info').get('title')), 'Updated Title');
+      const api = parseResult.api as ObjectElement;
+
+      assert.strictEqual(toValue((api.get('info') as ObjectElement).get('title')), 'Updated Title');
     });
 
     specify('should apply to a remote extends target', async function () {
       const parseResult = await applyOverlay(`${baseURL}/remote-extends.json`);
 
-      assert.strictEqual(toValue(parseResult.api!.get('info').get('title')), 'Updated Title');
+      const api = parseResult.api as ObjectElement;
+
+      assert.strictEqual(toValue((api.get('info') as ObjectElement).get('title')), 'Updated Title');
     });
 
     specify('should apply to a local targetURI', async function () {
       const parseResult = await applyOverlay(`${baseURL}/no-extends.json`, localTarget);
 
-      assert.strictEqual(toValue(parseResult.api!.get('info').get('title')), 'Updated Title');
+      const api = parseResult.api as ObjectElement;
+
+      assert.strictEqual(toValue((api.get('info') as ObjectElement).get('title')), 'Updated Title');
     });
   });
 
