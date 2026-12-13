@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.4.1](https://github.com/speclynx/apidom/compare/v7.4.0...v7.4.1) (2026-12-13)
+
+### Bug Fixes
+
+- **json-path:** update @swaggerexpert/jsonpath to v5 ([b868a1d](https://github.com/speclynx/apidom/commit/b868a1dc91b791d8d2f792f6b4a639e3ef721263))
+
 # [7.4.0](https://github.com/speclynx/apidom/compare/v7.3.0...v7.4.0) (2026-12-12)
 
 **Note:** Version bump only for package @speclynx/apidom-json-path

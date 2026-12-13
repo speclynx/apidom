@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.4.1](https://github.com/speclynx/apidom/compare/v7.4.0...v7.4.1) (2026-12-13)
+
+### Bug Fixes
+
+- **overlay:** stop remote overlays from reading local files ([8dbed82](https://github.com/speclynx/apidom/commit/8dbed82fe416d49a03fc5b7feb0e80c83616e6f8))
+
 # [7.4.0](https://github.com/speclynx/apidom/compare/v7.3.0...v7.4.0) (2026-12-12)
 
 **Note:** Version bump only for package @speclynx/apidom-overlay

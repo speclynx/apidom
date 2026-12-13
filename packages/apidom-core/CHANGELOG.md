@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.4.1](https://github.com/speclynx/apidom/compare/v7.4.0...v7.4.1) (2026-12-13)
+
+### Bug Fixes
+
+- **core:** trim YAML block scalar empty lines in linear time ([79f1c8d](https://github.com/speclynx/apidom/commit/79f1c8da062fc3ea3a45117b5db870bd76d8ce31))
+
 # [7.4.0](https://github.com/speclynx/apidom/compare/v7.3.0...v7.4.0) (2026-12-12)
 
 ### Bug Fixes
