@@ -518,7 +518,9 @@ const toYAMLNode = (element: unknown, context: NodeContext): unknown => {
     const raw = style.rawContent.replace(/\r\n/g, '\n');
     // the empty lines after a clip or strip block aren't part of its value, but separate it from
     // what follows in its source, so they're dropped; a keep block's are part of its value
-    const text = raw.replace(/^[|>][1-9]?\+/.test(raw) ? /\n$/ : /\n+$/, '');
+    // the lookbehind lets a match start only at the first line break of a run; without it the regex
+    // rescans the run from every line break in it, which is quadratic
+    const text = raw.replace(/^[|>][1-9]?\+/.test(raw) ? /\n$/ : /(?<!\n)\n+$/, '');
     scalar.value = new RawBlockScalar(scalar.value, text);
   }
 

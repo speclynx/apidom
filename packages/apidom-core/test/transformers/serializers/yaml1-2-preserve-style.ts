@@ -96,6 +96,16 @@ describe('serializers', function () {
         (element.get('a') as StringElement).content = 'x\n\n';
         assert.strictEqual(serialize(element, { preserveStyle: true }), 'a: |+\n  x\n\nb: 1\n');
       });
+
+      specify('should trim a block with many inner empty lines in linear time', function () {
+        const emptyLines = '\n'.repeat(200000);
+        const element = block(`|\n  x${emptyLines}  y\n\n`);
+        (element.get('a') as StringElement).content = `x${emptyLines}y\n`;
+        assert.strictEqual(
+          serialize(element, { preserveStyle: true }),
+          `a: |\n  x${emptyLines}  y\nb: 1\n`,
+        );
+      });
     });
 
     context('given NumberElement with exponential rawContent', function () {
