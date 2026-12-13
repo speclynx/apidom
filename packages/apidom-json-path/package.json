@@ -64,7 +64,7 @@
     "@babel/runtime-corejs3": "^8.1.4",
     "@speclynx/apidom-datamodel": "7.4.0",
     "@speclynx/apidom-error": "7.4.0",
-    "@swaggerexpert/jsonpath": "^4.1.0"
+    "@swaggerexpert/jsonpath": "^5.0.0"
   },
   "files": [
     "src/**/*.mjs",
