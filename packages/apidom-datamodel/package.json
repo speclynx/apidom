@@ -61,7 +61,7 @@
   "author": "Vladimir Gorej",
   "license": "Apache-2.0",
   "dependencies": {
-    "@babel/runtime-corejs3": "^8.1.4",
+    "@babel/runtime-corejs3": "^8.1.7",
     "@speclynx/apidom-error": "7.5.0",
     "ramda": "~0.32.0"
   },
