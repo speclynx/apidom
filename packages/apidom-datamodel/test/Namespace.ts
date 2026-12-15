@@ -118,6 +118,17 @@ describe('Namespace', function () {
     specify('should return ElementClass for unknown elements', function () {
       assert.strictEqual(namespace.getElementClass('unknown'), namespace.Element);
     });
+
+    specify('should return ElementClass for names inherited from Object.prototype', function () {
+      ['constructor', 'toString', 'hasOwnProperty', 'valueOf', '__proto__'].forEach((name) => {
+        assert.strictEqual(namespace.getElementClass(name), namespace.Element, name);
+      });
+    });
+
+    specify('should return a class registered under an inherited name', function () {
+      namespace.register('constructor', StringElementClass);
+      assert.strictEqual(namespace.getElementClass('constructor'), StringElementClass);
+    });
   });
 
   describe('#elements', function () {
@@ -173,6 +184,19 @@ describe('Namespace', function () {
 
       assert.instanceOf(element, StringElement);
       assert.strictEqual(element.toValue(), 'hello');
+    });
+
+    specify('fromRefract falls back to Element for inherited element names', function () {
+      ['constructor', 'toString', 'hasOwnProperty', '__proto__'].forEach((name) => {
+        const element = namespace.fromRefract({
+          element: name,
+          content: 'hello',
+        });
+
+        assert.instanceOf(element, Element, name);
+        assert.strictEqual(element.element, name);
+        assert.strictEqual(element.toValue(), 'hello');
+      });
     });
 
     specify('provides a convenience toRefract', function () {

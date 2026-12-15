@@ -190,7 +190,11 @@ class Namespace {
    * Get an element class given an element name.
    */
   getElementClass(element: string): ElementClass {
-    const ElementClass = this.elementMap[element];
+    // Own properties only: names inherited from Object.prototype
+    // (e.g. `constructor`, `toString`, `__proto__`) are not registered elements.
+    const ElementClass = Object.hasOwn(this.elementMap, element)
+      ? this.elementMap[element]
+      : undefined;
 
     if (ElementClass === undefined) {
       // Fall back to the base element. We may not know what
