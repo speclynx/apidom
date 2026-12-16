@@ -1,7 +1,8 @@
 import { expect } from 'chai';
-import { sexprs } from '@speclynx/apidom-core';
+import { Namespace } from '@speclynx/apidom-datamodel';
+import { sexprs, toValue } from '@speclynx/apidom-core';
 
-import { refractSchema } from '../../../../src/index.ts';
+import openApi3_1, { refractSchema } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -129,6 +130,18 @@ describe('refractor', function () {
           });
 
           expect(sexprs(schemaElement)).toMatchSnapshot();
+        });
+      });
+
+      context('given links keyword', function () {
+        specify('should survive serialization', function () {
+          const namespace = new Namespace().use(openApi3_1);
+          const schemaElement = refractSchema({ links: [{ rel: 'x' }] });
+          const serialized = namespace.toRefract(schemaElement);
+          const deserialized = namespace.fromRefract({ ...serialized });
+
+          expect(toValue(deserialized)).to.deep.equal(toValue(schemaElement));
+          expect(toValue(deserialized)).to.deep.equal({ links: [{ rel: 'x' }] });
         });
       });
     });
