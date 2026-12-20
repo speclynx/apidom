@@ -1,4 +1,5 @@
 import type { NamespacePlugin } from '@speclynx/apidom-datamodel';
+import { LinkDescriptionElement } from '@speclynx/apidom-ns-json-schema-draft-7';
 
 /**
  * AsyncApi >= 2.0.0 <=2.6.0 specification elements.
@@ -159,6 +160,7 @@ const asyncApi2: NamespacePlugin = {
     base.register('identifier', IdentifierElement);
     base.register('info', InfoElement);
     base.register('license', LicenseElement);
+    base.register('linkDescription', LinkDescriptionElement);
     base.register('message', MessageElement);
     base.register('messageBindings', MessageBindingsElement);
     base.register('messageExample', MessageExampleElement);

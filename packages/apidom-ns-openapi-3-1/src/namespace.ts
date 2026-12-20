@@ -1,4 +1,5 @@
 import { NamespacePlugin } from '@speclynx/apidom-datamodel';
+import { LinkDescriptionElement } from '@speclynx/apidom-ns-json-schema-2020-12';
 
 import CallbackElement from './elements/Callback.ts';
 import ComponentsElement from './elements/Components.ts';
@@ -52,6 +53,7 @@ const openApi3_1: NamespacePlugin = {
     base.register('jsonSchemaDialect', JsonSchemaDialectElement);
     base.register('license', LicenseElement);
     base.register('link', LinkElement);
+    base.register('linkDescription', LinkDescriptionElement);
     base.register('mediaType', MediaTypeElement);
     base.register('oAuthFlow', OAuthFlowElement);
     base.register('oAuthFlows', OAuthFlowsElement);
