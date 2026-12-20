@@ -178,6 +178,10 @@ export type {
   $RefVisitorOptions as ReusableReferenceVisitorOptions,
 } from './refractor/visitors/arazzo-1/reusable/ReferenceVisitor.ts';
 export type {
+  default as ReusableValueVisitor,
+  ValueVisitorOptions as ReusableValueVisitorOptions,
+} from './refractor/visitors/arazzo-1/reusable/ValueVisitor.ts';
+export type {
   default as SelectorVisitor,
   SelectorVisitorOptions,
 } from './refractor/visitors/arazzo-1/selector/index.ts';

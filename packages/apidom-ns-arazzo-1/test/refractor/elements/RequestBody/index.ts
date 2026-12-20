@@ -1,5 +1,6 @@
 import { assert, expect } from 'chai';
 import { sexprs } from '@speclynx/apidom-core';
+import { ArrayElement, ObjectElement } from '@speclynx/apidom-datamodel';
 
 import {
   refractRequestBody,
@@ -82,6 +83,38 @@ describe('refractor', function () {
           });
 
           assert.isTrue(isSelectorElement(requestBodyElement.payload));
+        });
+      });
+
+      context('given payload containing Runtime Expressions', function () {
+        specify('should mark whole Runtime Expression string values at any depth', function () {
+          const requestBodyElement = refractRequestBody<RequestBodyElement>({
+            payload: {
+              petId: '$inputs.pet_id',
+              status: 'sold',
+              note: 'id {$inputs.pet_id}',
+              '$inputs.key': 'value',
+              tags: [{ owner: '$steps.getOwner.outputs.name' }],
+            },
+          });
+          const payload = requestBodyElement.payload as ObjectElement;
+          const tags = payload.get('tags') as ArrayElement;
+          const tag = tags.get(0) as ObjectElement;
+          const keyMember = payload.getMember('$inputs.key')!;
+
+          assert.deepEqual(payload.get('petId')!.classes, ['runtime-expression']);
+          assert.deepEqual(tag.get('owner')!.classes, ['runtime-expression']);
+          assert.deepEqual(payload.get('status')!.classes, []);
+          assert.deepEqual(payload.get('note')!.classes, []);
+          assert.deepEqual(keyMember.key!.classes, []);
+        });
+
+        specify('should mark payload that is a whole Runtime Expression', function () {
+          const requestBodyElement = refractRequestBody<RequestBodyElement>({
+            payload: '$inputs.petOrderRequest',
+          });
+
+          assert.deepEqual(requestBodyElement.payload!.classes, ['runtime-expression']);
         });
       });
     });

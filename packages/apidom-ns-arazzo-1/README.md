@@ -111,6 +111,21 @@ const objectElement = new ObjectElement({
 refractInfo(objectElement); // => InfoElement({ title = 'my title', summary = 'my summary', description = 'my description', version = '0.1.0' })
 ```
 
+### Runtime Expressions
+
+String elements evaluated as a [Runtime Expression](https://spec.openapis.org/arazzo/latest.html#runtime-expressions) get the `runtime-expression` class:
+
+- always: Workflow/Step `outputs` values, Criterion/Selector `context`, Reusable `reference`
+- when the whole string is a valid expression: Parameter/Payload Replacement `value` and Request Body `payload` (at any depth), Reusable `value`
+
+Object keys, strings with embedded expressions (`id={$inputs.id}`) and Selector Object fields other than `context` are not marked.
+
+```js
+import { refractParameter } from '@speclynx/apidom-ns-arazzo-1';
+
+refractParameter({ name: 'id', in: 'query', value: '$inputs.id' }).value.classes; // => ['runtime-expression']
+```
+
 ### Refractor plugins
 
 Refractors can accept plugins as a second argument of the refract function.
