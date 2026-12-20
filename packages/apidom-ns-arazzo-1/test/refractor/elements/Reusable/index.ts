@@ -27,6 +27,15 @@ describe('refractor', function () {
         ]);
         assert.deepEqual(reusableElement.value!.classes, []);
       });
+
+      specify('should mark value that is a whole Runtime Expression', function () {
+        const reusableElement = refractReusable<ReusableElement>({
+          reference: '$components.parameters.page',
+          value: '$inputs.page',
+        });
+
+        assert.deepEqual(reusableElement.value!.classes, ['runtime-expression']);
+      });
     });
   });
 });

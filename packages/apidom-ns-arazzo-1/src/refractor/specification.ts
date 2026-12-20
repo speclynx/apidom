@@ -37,6 +37,7 @@ import ComponentsSuccessActionsVisitor from './visitors/arazzo-1/components/Succ
 import ComponentsFailureActionsVisitor from './visitors/arazzo-1/components/FailureActionsVisitor.ts';
 import ReusableVisitor from './visitors/arazzo-1/reusable/index.ts';
 import ReusableReferenceVisitor from './visitors/arazzo-1/reusable/ReferenceVisitor.ts';
+import ReusableValueVisitor from './visitors/arazzo-1/reusable/ValueVisitor.ts';
 import CriterionVisitor from './visitors/arazzo-1/criterion/index.ts';
 import CriterionContextVisitor from './visitors/arazzo-1/criterion/ContextVisitor.ts';
 import CriterionTypeVisitor from './visitors/arazzo-1/criterion/TypeVisitor.ts';
@@ -205,7 +206,7 @@ const specification = {
           $visitor: ReusableVisitor,
           fixedFields: {
             reference: ReusableReferenceVisitor,
-            value: { $ref: '#/visitors/value' },
+            value: ReusableValueVisitor,
           },
         },
         Criterion: {
