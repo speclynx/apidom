@@ -1,7 +1,7 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import { sexprs } from '@speclynx/apidom-core';
 
-import { refractReusable } from '../../../../src/index.ts';
+import { refractReusable, ReusableElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -13,6 +13,19 @@ describe('refractor', function () {
         });
 
         expect(sexprs(reusableElement)).toMatchSnapshot();
+      });
+
+      specify('should mark reference as runtime-expression', function () {
+        const reusableElement = refractReusable<ReusableElement>({
+          reference: '$components.parameters.page',
+          value: 'override',
+        });
+
+        assert.deepEqual(reusableElement.reference!.classes, [
+          'reference-value',
+          'runtime-expression',
+        ]);
+        assert.deepEqual(reusableElement.value!.classes, []);
       });
     });
   });

@@ -94,6 +94,10 @@ export type {
   CriterionVisitorOptions,
 } from './refractor/visitors/arazzo-1/criterion/index.ts';
 export type {
+  default as CriterionContextVisitor,
+  ContextVisitorOptions as CriterionContextVisitorOptions,
+} from './refractor/visitors/arazzo-1/criterion/ContextVisitor.ts';
+export type {
   default as CriterionTypeVisitor,
   TypeVisitorOptions as CriterionTypeVisitorOptions,
 } from './refractor/visitors/arazzo-1/criterion/TypeVisitor.ts';
@@ -177,6 +181,10 @@ export type {
   default as SelectorVisitor,
   SelectorVisitorOptions,
 } from './refractor/visitors/arazzo-1/selector/index.ts';
+export type {
+  default as SelectorContextVisitor,
+  ContextVisitorOptions as SelectorContextVisitorOptions,
+} from './refractor/visitors/arazzo-1/selector/ContextVisitor.ts';
 export type {
   default as SelectorTypeVisitor,
   TypeVisitorOptions as SelectorTypeVisitorOptions,

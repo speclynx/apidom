@@ -122,6 +122,8 @@ describe('refractor', function () {
 
           assert.isTrue(isSelectorElement(stepElement.outputs!.get('userEmail')));
           assert.isFalse(isSelectorElement(stepElement.outputs!.get('rawBody')));
+          assert.deepEqual(stepElement.outputs!.get('rawBody')!.classes, ['runtime-expression']);
+          assert.notInclude(stepElement.outputs!.get('userEmail')!.classes, 'runtime-expression');
           expect(sexprs(stepElement)).toMatchSnapshot();
         });
 
