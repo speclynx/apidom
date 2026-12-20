@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.6.0](https://github.com/speclynx/apidom/compare/v7.5.0...v7.6.0) (2026-12-20)
+
+**Note:** Version bump only for package @speclynx/apidom-ns-json-schema-draft-6
+
 # [7.5.0](https://github.com/speclynx/apidom/compare/v7.4.1...v7.5.0) (2026-12-13)
 
 **Note:** Version bump only for package @speclynx/apidom-ns-json-schema-draft-6

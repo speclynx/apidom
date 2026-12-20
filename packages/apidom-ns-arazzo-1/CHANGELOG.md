@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.6.0](https://github.com/speclynx/apidom/compare/v7.5.0...v7.6.0) (2026-12-20)
+
+### Features
+
+- **ns-arazzo-1:** mark expression strings in any-typed fields ([6e50330](https://github.com/speclynx/apidom/commit/6e50330b21762321e0539313b545a79a5e4fc1fb)), closes [#956](https://github.com/speclynx/apidom/issues/956)
+- **ns-arazzo-1:** mark runtime expression strings with a class ([0e0a003](https://github.com/speclynx/apidom/commit/0e0a003f2c5c54ce11be4112e4877e032ad945f5)), closes [#956](https://github.com/speclynx/apidom/issues/956)
+
 # [7.5.0](https://github.com/speclynx/apidom/compare/v7.4.1...v7.5.0) (2026-12-13)
 
 **Note:** Version bump only for package @speclynx/apidom-ns-arazzo-1
