@@ -38,10 +38,12 @@ import ComponentsFailureActionsVisitor from './visitors/arazzo-1/components/Fail
 import ReusableVisitor from './visitors/arazzo-1/reusable/index.ts';
 import ReusableReferenceVisitor from './visitors/arazzo-1/reusable/ReferenceVisitor.ts';
 import CriterionVisitor from './visitors/arazzo-1/criterion/index.ts';
+import CriterionContextVisitor from './visitors/arazzo-1/criterion/ContextVisitor.ts';
 import CriterionTypeVisitor from './visitors/arazzo-1/criterion/TypeVisitor.ts';
 import ExpressionTypeVisitor from './visitors/arazzo-1/expression-type/index.ts';
 import ExpressionTypeVersionVisitor from './visitors/arazzo-1/expression-type/VersionVisitor.ts';
 import SelectorVisitor from './visitors/arazzo-1/selector/index.ts';
+import SelectorContextVisitor from './visitors/arazzo-1/selector/ContextVisitor.ts';
 import SelectorTypeVisitor from './visitors/arazzo-1/selector/TypeVisitor.ts';
 import RequestBodyVisitor from './visitors/arazzo-1/request-body/index.ts';
 import RequestBodyPayloadVisitor from './visitors/arazzo-1/request-body/PayloadVisitor.ts';
@@ -210,7 +212,7 @@ const specification = {
           element: 'criterion',
           $visitor: CriterionVisitor,
           fixedFields: {
-            context: { $ref: '#/visitors/value' },
+            context: CriterionContextVisitor,
             condition: { $ref: '#/visitors/value' },
             type: CriterionTypeVisitor,
           },
@@ -227,7 +229,7 @@ const specification = {
           element: 'selector',
           $visitor: SelectorVisitor,
           fixedFields: {
-            context: { $ref: '#/visitors/value' },
+            context: SelectorContextVisitor,
             selector: { $ref: '#/visitors/value' },
             type: SelectorTypeVisitor,
           },

@@ -32,6 +32,17 @@ describe('refractor', function () {
           expect(sexprs(selectorElement)).toMatchSnapshot();
         });
       });
+
+      specify('should mark context as runtime-expression', function () {
+        const selectorElement = refractSelector<SelectorElement>({
+          context: '$response.body',
+          selector: '$.user.profile.email',
+          type: 'jsonpath',
+        });
+
+        assert.deepEqual(selectorElement.context!.classes, ['runtime-expression']);
+        assert.deepEqual(selectorElement.selector!.classes, []);
+      });
     });
   });
 });

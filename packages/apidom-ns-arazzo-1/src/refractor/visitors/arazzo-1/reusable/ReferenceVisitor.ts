@@ -14,6 +14,7 @@ export class ReferenceVisitor extends FallbackVisitor {
   StringElement(path: Path<StringElement>) {
     super.enter(path);
     this.element.classes.push('reference-value');
+    this.element.classes.push('runtime-expression');
   }
 }
 

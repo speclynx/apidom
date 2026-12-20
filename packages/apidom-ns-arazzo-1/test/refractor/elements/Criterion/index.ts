@@ -32,6 +32,17 @@ describe('refractor', function () {
           expect(sexprs(criterionElement)).toMatchSnapshot();
         });
       });
+
+      specify('should mark context as runtime-expression', function () {
+        const criterionElement = refractCriterion<CriterionElement>({
+          context: '$response.body',
+          condition: '$.pets',
+          type: 'jsonpath',
+        });
+
+        assert.deepEqual(criterionElement.context!.classes, ['runtime-expression']);
+        assert.deepEqual(criterionElement.condition!.classes, []);
+      });
     });
   });
 });

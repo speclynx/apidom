@@ -70,6 +70,24 @@ describe('refractor', function () {
           assert.isTrue(isSelectorElement(workflowElement.outputs!.get('orderId')));
           expect(sexprs(workflowElement)).toMatchSnapshot();
         });
+
+        specify('should mark string values as runtime-expression', function () {
+          const workflowElement = refractWorkflow<WorkflowElement>({
+            workflowId: 'uniqueWorkflowId',
+            outputs: {
+              orderId: {
+                context: '$steps.confirmOrder.outputs.payload',
+                selector: '$.orderId',
+                type: 'jsonpath',
+              },
+              rawBody: '$steps.confirmOrder.outputs.payload',
+            },
+          });
+          const { outputs } = workflowElement;
+
+          assert.deepEqual(outputs!.get('rawBody')!.classes, ['runtime-expression']);
+          assert.notInclude(outputs!.get('orderId')!.classes, 'runtime-expression');
+        });
       });
     });
   });
