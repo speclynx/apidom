@@ -1,8 +1,8 @@
 diff --git a/src/scanner.c b/src/scanner.c
-index cffd4b7..f788854 100644
+index 78c7b9e..08a213a 100644
 --- a/src/scanner.c
 +++ b/src/scanner.c
-@@ -853,7 +853,10 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+@@ -861,7 +861,10 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
              leading_spaces = 0;
              skp_nwl(scanner, lexer);
          } else if (allow_comment && lexer->lookahead == '#') {
