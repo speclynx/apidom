@@ -1,7 +1,8 @@
 import { expect, assert } from 'chai';
+import { Namespace } from '@speclynx/apidom-datamodel';
 import { sexprs, toValue } from '@speclynx/apidom-core';
 
-import { refractSchema, SchemaElement } from '../../../../src/index.ts';
+import openApi2, { refractSchema, SchemaElement } from '../../../../src/index.ts';
 
 describe('refractor', function () {
   context('elements', function () {
@@ -96,6 +97,16 @@ describe('refractor', function () {
           const referencedElementMeta = referenceElement?.meta.get('referenced-element');
 
           assert.strictEqual(toValue(referencedElementMeta), 'schema');
+        });
+
+        specify('should survive serialization', function () {
+          const namespace = new Namespace().use(openApi2);
+          const serialized = namespace.toRefract(schemaElement);
+          const deserialized = namespace.fromRefract({ ...serialized });
+
+          assert.deepEqual(toValue(deserialized), {
+            properties: { prop1: { $ref: '#/path/to/schema' } },
+          });
         });
       });
     });

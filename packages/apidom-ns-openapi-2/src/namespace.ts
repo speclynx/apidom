@@ -1,4 +1,5 @@
 import { NamespacePlugin } from '@speclynx/apidom-datamodel';
+import { JSONReferenceElement } from '@speclynx/apidom-ns-json-schema-draft-4';
 
 import SwaggerElement from './elements/Swagger.ts';
 import SwaggerVersionElement from './elements/SwaggerVersion.ts';
@@ -53,6 +54,7 @@ const openApi2: NamespacePlugin = {
     base.register('header', HeaderElement);
     base.register('tag', TagElement);
     base.register('reference', ReferenceElement);
+    base.register('JSONReference', JSONReferenceElement);
     base.register('schema', SchemaElement);
     base.register('xml', XmlElement);
     base.register('definitions', DefinitionsElement);
