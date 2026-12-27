@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.1](https://github.com/speclynx/apidom/compare/v7.6.0...v7.6.1) (2026-12-27)
+
+### Bug Fixes
+
+- **core:** don't map inherited names to element types ([#960](https://github.com/speclynx/apidom/issues/960)) ([748c2e3](https://github.com/speclynx/apidom/commit/748c2e3eaf03dd26a5219767acce4b93e66a8ae6))
+
 # [7.6.0](https://github.com/speclynx/apidom/compare/v7.5.0...v7.6.0) (2026-12-20)
 
 **Note:** Version bump only for package @speclynx/apidom-core

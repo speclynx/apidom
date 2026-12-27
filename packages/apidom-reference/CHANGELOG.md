@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.1](https://github.com/speclynx/apidom/compare/v7.6.0...v7.6.1) (2026-12-27)
+
+### Bug Fixes
+
+- **ns-openapi-3-1:** refract schemas in links to Schema Objects ([3fb628f](https://github.com/speclynx/apidom/commit/3fb628fbd277eb25af9cd1ff15a0ebaf9b56d41b)), closes [#843](https://github.com/speclynx/apidom/issues/843)
+
 # [7.6.0](https://github.com/speclynx/apidom/compare/v7.5.0...v7.6.0) (2026-12-20)
 
 **Note:** Version bump only for package @speclynx/apidom-reference

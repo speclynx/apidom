@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.1](https://github.com/speclynx/apidom/compare/v7.6.0...v7.6.1) (2026-12-27)
+
+### Bug Fixes
+
+- **datamodel:** ignore inherited names in getElementClass ([4165193](https://github.com/speclynx/apidom/commit/4165193748265d8b5e84095b787c918839fe0aa7))
+- **datamodel:** register "**proto**" as an element name ([#959](https://github.com/speclynx/apidom/issues/959)) ([5a86c78](https://github.com/speclynx/apidom/commit/5a86c78934e1edf624b11dfdcf8ac7d2d5c461d1)), closes [#952](https://github.com/speclynx/apidom/issues/952)
+
 # [7.6.0](https://github.com/speclynx/apidom/compare/v7.5.0...v7.6.0) (2026-12-20)
 
 **Note:** Version bump only for package @speclynx/apidom-datamodel

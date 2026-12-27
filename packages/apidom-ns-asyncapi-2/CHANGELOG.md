@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.1](https://github.com/speclynx/apidom/compare/v7.6.0...v7.6.1) (2026-12-27)
+
+### Bug Fixes
+
+- **ns-asyncapi-2:** replace empty values in links of a schema ([060137c](https://github.com/speclynx/apidom/commit/060137cd9cb990daf1e0b7c2b0111f08997213ad))
+- **ns:** register linkDescription element ([#954](https://github.com/speclynx/apidom/issues/954)) ([826c560](https://github.com/speclynx/apidom/commit/826c5605943e784121b36bb1e08d5c6d3933cbac))
+
 # [7.6.0](https://github.com/speclynx/apidom/compare/v7.5.0...v7.6.0) (2026-12-20)
 
 **Note:** Version bump only for package @speclynx/apidom-ns-asyncapi-2

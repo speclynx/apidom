@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.1](https://github.com/speclynx/apidom/compare/v7.6.0...v7.6.1) (2026-12-27)
+
+### Bug Fixes
+
+- **core:** don't map inherited names to element types ([#960](https://github.com/speclynx/apidom/issues/960)) ([748c2e3](https://github.com/speclynx/apidom/commit/748c2e3eaf03dd26a5219767acce4b93e66a8ae6))
+- **datamodel:** ignore inherited names in getElementClass ([4165193](https://github.com/speclynx/apidom/commit/4165193748265d8b5e84095b787c918839fe0aa7))
+- **datamodel:** register "**proto**" as an element name ([#959](https://github.com/speclynx/apidom/issues/959)) ([5a86c78](https://github.com/speclynx/apidom/commit/5a86c78934e1edf624b11dfdcf8ac7d2d5c461d1)), closes [#952](https://github.com/speclynx/apidom/issues/952)
+- **ns-asyncapi-2:** replace empty values in links of a schema ([060137c](https://github.com/speclynx/apidom/commit/060137cd9cb990daf1e0b7c2b0111f08997213ad))
+- **ns-openapi-2:** register the JSONReference element ([3a1c9c8](https://github.com/speclynx/apidom/commit/3a1c9c8e57ec1ce1dcbb8aebca9deaaab887d68c))
+- **ns-openapi-3-1:** refract schemas in links to Schema Objects ([3fb628f](https://github.com/speclynx/apidom/commit/3fb628fbd277eb25af9cd1ff15a0ebaf9b56d41b)), closes [#843](https://github.com/speclynx/apidom/issues/843)
+- **ns-openapi-3-1:** replace empty values in links of a schema ([a4c1b85](https://github.com/speclynx/apidom/commit/a4c1b8514cef75bbb992a00afede7a9b95e03f30))
+- **ns:** register linkDescription element ([#954](https://github.com/speclynx/apidom/issues/954)) ([826c560](https://github.com/speclynx/apidom/commit/826c5605943e784121b36bb1e08d5c6d3933cbac))
+- **parser-adapter-yaml-1-2:** parse documents nested up to 336 levels ([#958](https://github.com/speclynx/apidom/issues/958)) ([f6c79fd](https://github.com/speclynx/apidom/commit/f6c79fd1f8db4c62c28ff202a3051796bd2bb48f)), closes [tree-sitter-grammars/tree-sitter-yaml#53](https://github.com/tree-sitter-grammars/tree-sitter-yaml/issues/53) [tree-sitter-grammars/tree-sitter-yaml#35](https://github.com/tree-sitter-grammars/tree-sitter-yaml/issues/35) [tree-sitter-grammars/tree-sitter-yaml#47](https://github.com/tree-sitter-grammars/tree-sitter-yaml/issues/47)
+
 # [7.6.0](https://github.com/speclynx/apidom/compare/v7.5.0...v7.6.0) (2026-12-20)
 
 ### Features

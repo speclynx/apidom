@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.1](https://github.com/speclynx/apidom/compare/v7.6.0...v7.6.1) (2026-12-27)
+
+### Bug Fixes
+
+- **ns-openapi-3-1:** refract schemas in links to Schema Objects ([3fb628f](https://github.com/speclynx/apidom/commit/3fb628fbd277eb25af9cd1ff15a0ebaf9b56d41b)), closes [#843](https://github.com/speclynx/apidom/issues/843)
+- **ns-openapi-3-1:** replace empty values in links of a schema ([a4c1b85](https://github.com/speclynx/apidom/commit/a4c1b8514cef75bbb992a00afede7a9b95e03f30))
+- **ns:** register linkDescription element ([#954](https://github.com/speclynx/apidom/issues/954)) ([826c560](https://github.com/speclynx/apidom/commit/826c5605943e784121b36bb1e08d5c6d3933cbac))
+
 # [7.6.0](https://github.com/speclynx/apidom/compare/v7.5.0...v7.6.0) (2026-12-20)
 
 **Note:** Version bump only for package @speclynx/apidom-ns-openapi-3-1

@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.1](https://github.com/speclynx/apidom/compare/v7.6.0...v7.6.1) (2026-12-27)
+
+### Bug Fixes
+
+- **parser-adapter-yaml-1-2:** parse documents nested up to 336 levels ([#958](https://github.com/speclynx/apidom/issues/958)) ([f6c79fd](https://github.com/speclynx/apidom/commit/f6c79fd1f8db4c62c28ff202a3051796bd2bb48f)), closes [tree-sitter-grammars/tree-sitter-yaml#53](https://github.com/tree-sitter-grammars/tree-sitter-yaml/issues/53) [tree-sitter-grammars/tree-sitter-yaml#35](https://github.com/tree-sitter-grammars/tree-sitter-yaml/issues/35) [tree-sitter-grammars/tree-sitter-yaml#47](https://github.com/tree-sitter-grammars/tree-sitter-yaml/issues/47)
+
 # [7.6.0](https://github.com/speclynx/apidom/compare/v7.5.0...v7.6.0) (2026-12-20)
 
 **Note:** Version bump only for package @speclynx/apidom-parser-adapter-yaml-1-2
