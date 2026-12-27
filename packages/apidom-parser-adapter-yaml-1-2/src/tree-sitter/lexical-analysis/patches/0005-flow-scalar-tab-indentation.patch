@@ -1,8 +1,8 @@
 diff --git a/src/scanner.c b/src/scanner.c
-index 91febfc..f8aaac0 100644
+index 8c54784..aa903ca 100644
 --- a/src/scanner.c
 +++ b/src/scanner.c
-@@ -926,8 +926,9 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+@@ -934,8 +934,9 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
          return true;
      }
  
@@ -13,7 +13,7 @@ index 91febfc..f8aaac0 100644
          return true;
      }
  
-@@ -1354,16 +1355,27 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+@@ -1362,16 +1363,27 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
              if (lexer->lookahead == 0 || !is_nwl(lexer->lookahead)) {
                  break;
              }

@@ -1646,7 +1646,7 @@ describe('adapter', function () {
     });
   });
 
-  // https://github.com/tree-sitter-grammars/tree-sitter-yaml/pull/35
+  // https://github.com/tree-sitter-grammars/tree-sitter-yaml/pull/53
   context('given YAML 1.2 with more than 32768 lines', function () {
     specify('should parse', async function () {
       this.timeout(10000);
@@ -1670,14 +1670,14 @@ describe('adapter', function () {
       Array.from({ length: depth }, (_, i) => `${'  '.repeat(i)}k:`).join('\n') + ' 1\n';
 
     specify('should report syntax error', async function () {
-      const parseResult = await adapter.parse(nested(300));
+      const parseResult = await adapter.parse(nested(400));
 
       assert.isUndefined(parseResult.result);
       assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
     });
 
     specify('should keep parsing other documents', async function () {
-      for (const depth of [100, 200, 250, 256, 260, 300]) {
+      for (const depth of [100, 200, 250, 256, 260, 300, 336, 337, 400]) {
         await adapter.parse(nested(depth));
       }
       const parseResult = await adapter.parse('a: 1\n');

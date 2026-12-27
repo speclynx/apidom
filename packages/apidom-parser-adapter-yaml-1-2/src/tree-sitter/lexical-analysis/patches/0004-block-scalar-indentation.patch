@@ -1,8 +1,8 @@
 diff --git a/src/scanner.c b/src/scanner.c
-index f788854..91febfc 100644
+index 08a213a..8c54784 100644
 --- a/src/scanner.c
 +++ b/src/scanner.c
-@@ -713,7 +713,8 @@ static bool scn_blk_str_bgn(Scanner *scanner, TSLexer *lexer, TSSymbol result_sy
+@@ -721,7 +721,8 @@ static bool scn_blk_str_bgn(Scanner *scanner, TSLexer *lexer, TSSymbol result_sy
      }
      mrk_end(scanner, lexer);
      if (ind != -1) {
@@ -12,7 +12,7 @@ index f788854..91febfc 100644
      } else {
          ind = cur_ind;
          while (is_wsp(lexer->lookahead)) {
-@@ -732,10 +733,11 @@ static bool scn_blk_str_bgn(Scanner *scanner, TSLexer *lexer, TSSymbol result_sy
+@@ -740,10 +741,11 @@ static bool scn_blk_str_bgn(Scanner *scanner, TSLexer *lexer, TSSymbol result_sy
              if (lexer->lookahead == ' ') {
                  adv(scanner, lexer);
              } else if (is_nwl(lexer->lookahead)) {
