@@ -52,4 +52,24 @@ describe('resolveSpecification', function () {
       assert.strictEqual(resolved.visitors.document.fixedFields.field, Visitor);
     });
   });
+
+  context('given objects with element property', function () {
+    const specification = {
+      visitors: { document: { element: 'document', $visitor: Visitor } },
+    };
+
+    specify('should map element types to their paths', function () {
+      const { elementMap } = resolveSpecification(specification);
+
+      assert.deepEqual(elementMap.document, ['visitors', 'document', '$visitor']);
+    });
+
+    specify('should not map names inherited from Object.prototype', function () {
+      const { elementMap } = resolveSpecification(specification);
+
+      ['constructor', 'toString', '__proto__'].forEach((name) => {
+        assert.isUndefined(elementMap[name], name);
+      });
+    });
+  });
 });

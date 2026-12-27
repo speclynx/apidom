@@ -27,7 +27,8 @@ export const resolveSpecification = <T extends ResolvedSpecification = ResolvedS
     return specCache.get(specification)! as T;
   }
 
-  const elementMap: Record<string, string[]> = {};
+  // no prototype: inherited names like `toString` aren't element types
+  const elementMap: Record<string, string[]> = Object.create(null);
 
   const traverse = (
     obj: Record<string, unknown>,
