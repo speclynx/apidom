@@ -446,3 +446,47 @@ describe('given replaced empty value filled in and refracted again', function ()
     expect(toValue(refracted.info)).to.deep.equal({ title: 'API' });
   });
 });
+
+describe('given empty value for links keyword', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            schemas:
+              Schema1:
+                links:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty values for LinkDescriptionElement fields', function () {
+  it('should replace empty values with semantic elements', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            schemas:
+              Schema1:
+                links:
+                  - rel: self
+                    hrefSchema:
+                    targetSchema:
+                    submissionSchema:
+                    headerSchema:
+                    templatePointers:
+                    templateRequired:
+                    targetHints:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});

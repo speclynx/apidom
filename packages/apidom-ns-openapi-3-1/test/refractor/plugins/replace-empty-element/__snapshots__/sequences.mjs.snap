@@ -77,6 +77,26 @@ exports[`given empty value instead of ServerElement should replace empty value w
       (ServerElement))))
 `;
 
+exports[`given empty values instead of LinkDescriptionElement for links keyword should replace empty values with semantic elements 1`] = `
+(OpenApi3_1Element
+  (MemberElement
+    (StringElement)
+    (OpenapiElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement
+          (MemberElement
+            (StringElement)
+            (SchemaElement
+              (MemberElement
+                (StringElement)
+                (ArrayElement
+                  (LinkDescriptionElement))))))))))
+`;
+
 exports[`given empty values instead of SchemaElement for allOf keyword should replace empty values with semantic elements 1`] = `
 (OpenApi3_1Element
   (MemberElement
