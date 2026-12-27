@@ -10,6 +10,25 @@ exports[`given AsyncAPI definition with no empty values should do nothing 1`] = 
     (IdentifierElement)))
 `;
 
+exports[`given empty value for links keyword should replace empty value with semantic element 1`] = `
+(AsyncApi2Element
+  (MemberElement
+    (StringElement)
+    (AsyncApiVersionElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement
+          (MemberElement
+            (StringElement)
+            (SchemaElement
+              (MemberElement
+                (StringElement)
+                (ArrayElement)))))))))
+`;
+
 exports[`given empty value instead for AsyncAPI.components.schemas should replace empty value with semantic element 1`] = `
 (AsyncApi2Element
   (MemberElement
@@ -145,4 +164,48 @@ exports[`given empty value instead of Message.payload with unsupported schema fo
               (MemberElement
                 (StringElement)
                 (ObjectElement)))))))))
+`;
+
+exports[`given empty values for LinkDescriptionElement fields should replace empty values with semantic elements 1`] = `
+(AsyncApi2Element
+  (MemberElement
+    (StringElement)
+    (AsyncApiVersionElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement
+          (MemberElement
+            (StringElement)
+            (SchemaElement
+              (MemberElement
+                (StringElement)
+                (ArrayElement
+                  (LinkDescriptionElement
+                    (MemberElement
+                      (StringElement)
+                      (StringElement))
+                    (MemberElement
+                      (StringElement)
+                      (SchemaElement))
+                    (MemberElement
+                      (StringElement)
+                      (SchemaElement))
+                    (MemberElement
+                      (StringElement)
+                      (SchemaElement))
+                    (MemberElement
+                      (StringElement)
+                      (SchemaElement))
+                    (MemberElement
+                      (StringElement)
+                      (ObjectElement))
+                    (MemberElement
+                      (StringElement)
+                      (ArrayElement))
+                    (MemberElement
+                      (StringElement)
+                      (ObjectElement))))))))))))
 `;
