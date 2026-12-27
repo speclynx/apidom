@@ -1,5 +1,6 @@
 import JSONSerialiser from './serialisers/JSONSerialiser.ts';
 import * as elements from './registration.ts';
+import setProperty from './util.ts';
 import type Element from './primitives/Element.ts';
 import type ElementConstructor from './primitives/Element.ts';
 import type KeyValuePairConstructor from './KeyValuePair.ts';
@@ -135,7 +136,7 @@ class Namespace {
    */
   register(name: string, ElementClass: ElementClass): this {
     this._elements = undefined;
-    this.elementMap[name] = ElementClass;
+    setProperty(this.elementMap, name, ElementClass);
     return this;
   }
 
@@ -236,7 +237,7 @@ class Namespace {
         // Currently, all registered element types use a camelCaseName.
         // Converting to PascalCase is as simple as upper-casing the first letter.
         const pascal = name[0].toUpperCase() + name.substring(1);
-        this._elements![pascal] = this.elementMap[name];
+        setProperty(this._elements!, pascal, this.elementMap[name]);
       });
     }
 
