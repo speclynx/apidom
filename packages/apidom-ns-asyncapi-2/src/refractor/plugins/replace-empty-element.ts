@@ -13,6 +13,7 @@ import {
 } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { Path, getNodeType } from '@speclynx/apidom-traverse';
+import { LinkDescriptionElement } from '@speclynx/apidom-ns-json-schema-draft-7';
 
 import mediaTypes from '../../media-types.ts';
 /**
@@ -783,8 +784,36 @@ const schema = {
       element.classes.push('json-schema-definitions');
       return element;
     },
+    links(...args: any[]) {
+      const element = new ArrayElement(...args);
+      element.classes.push('json-schema-links');
+      return element;
+    },
     externalDocs(...args: any[]) {
       return new ExternalDocumentationElement(...args);
+    },
+  },
+  LinkDescriptionElement: {
+    hrefSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
+    targetSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
+    submissionSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
+    headerSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
+    templatePointers(...args: any[]) {
+      return new ObjectElement(...args);
+    },
+    templateRequired(...args: any[]) {
+      return new ArrayElement(...args);
+    },
+    targetHints(...args: any[]) {
+      return new ObjectElement(...args);
     },
   },
   HttpOperationBindingElement: {
@@ -1023,6 +1052,11 @@ const schema = {
   'json-schema-oneOf': {
     '<*>': function asterisk(...args: any[]) {
       return new SchemaElement(...args);
+    },
+  },
+  'json-schema-links': {
+    '<*>': function asterisk(...args: any[]) {
+      return new LinkDescriptionElement(...args);
     },
   },
 };

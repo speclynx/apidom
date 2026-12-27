@@ -207,3 +207,47 @@ describe('given empty values of scalar fields', function () {
     expect(toValue(asyncApiElement)).to.deep.equal({ asyncapi: null, defaultContentType: null });
   });
 });
+
+describe('given empty value for links keyword', function () {
+  it('should replace empty value with semantic element', async function () {
+    const yamlDefinition = dedent`
+          asyncapi: 2.6.0
+          components:
+            schemas:
+              Schema1:
+                links:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const asyncApiElement = refractAsyncApi2(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(asyncApiElement)).toMatchSnapshot();
+  });
+});
+
+describe('given empty values for LinkDescriptionElement fields', function () {
+  it('should replace empty values with semantic elements', async function () {
+    const yamlDefinition = dedent`
+          asyncapi: 2.6.0
+          components:
+            schemas:
+              Schema1:
+                links:
+                  - rel: self
+                    hrefSchema:
+                    targetSchema:
+                    submissionSchema:
+                    headerSchema:
+                    templatePointers:
+                    templateRequired:
+                    targetHints:
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const asyncApiElement = refractAsyncApi2(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(asyncApiElement)).toMatchSnapshot();
+  });
+});

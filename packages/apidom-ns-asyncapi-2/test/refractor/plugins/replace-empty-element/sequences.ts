@@ -103,3 +103,22 @@ describe('given empty values instead of SchemaElement for allOf keyword', functi
     expect(sexprs(asyncApiElement)).toMatchSnapshot();
   });
 });
+
+describe('given empty values instead of LinkDescriptionElement for links keyword', function () {
+  it('should replace empty values with semantic elements', async function () {
+    const yamlDefinition = dedent`
+          asyncapi: 2.6.0
+          components:
+            schemas:
+              Schema1:
+                links:
+                  -
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const asyncApiElement = refractAsyncApi2(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(asyncApiElement)).toMatchSnapshot();
+  });
+});

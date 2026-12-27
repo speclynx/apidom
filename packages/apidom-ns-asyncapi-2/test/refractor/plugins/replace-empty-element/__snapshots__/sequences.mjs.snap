@@ -37,6 +37,26 @@ exports[`given empty value instead of SecurityRequirementElement should replace 
               (SecurityRequirementElement))))))))
 `;
 
+exports[`given empty values instead of LinkDescriptionElement for links keyword should replace empty values with semantic elements 1`] = `
+(AsyncApi2Element
+  (MemberElement
+    (StringElement)
+    (AsyncApiVersionElement))
+  (MemberElement
+    (StringElement)
+    (ComponentsElement
+      (MemberElement
+        (StringElement)
+        (ObjectElement
+          (MemberElement
+            (StringElement)
+            (SchemaElement
+              (MemberElement
+                (StringElement)
+                (ArrayElement
+                  (LinkDescriptionElement))))))))))
+`;
+
 exports[`given empty values instead of SchemaElement for allOf keyword should replace empty values with semantic elements 1`] = `
 (AsyncApi2Element
   (MemberElement
