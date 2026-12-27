@@ -115,3 +115,22 @@ describe('given empty values instead of SchemaElement for allOf keyword', functi
     expect(sexprs(openApiElement)).toMatchSnapshot();
   });
 });
+
+describe('given empty values instead of LinkDescriptionElement for links keyword', function () {
+  it('should replace empty values with semantic elements', async function () {
+    const yamlDefinition = dedent`
+          openapi: 3.1.0
+          components:
+            schemas:
+              Schema1:
+                links:
+                  -
+        `;
+    const apiDOM = await parse(yamlDefinition);
+    const openApiElement = refractOpenApi3_1(apiDOM.result, {
+      plugins: [refractorPluginReplaceEmptyElement()],
+    });
+
+    expect(sexprs(openApiElement)).toMatchSnapshot();
+  });
+});

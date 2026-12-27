@@ -11,6 +11,7 @@ import {
 } from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { Path, getNodeType } from '@speclynx/apidom-traverse';
+import { LinkDescriptionElement } from '@speclynx/apidom-ns-json-schema-2020-12';
 import {
   ServersElement,
   SecurityElement,
@@ -472,6 +473,11 @@ const schema = {
     contentSchema(...args: any[]) {
       return new SchemaElement(...args);
     },
+    links(...args: any[]) {
+      const element = new ArrayElement(...args);
+      element.classes.push('json-schema-links');
+      return element;
+    },
     discriminator(...args: any[]) {
       return new DiscriminatorElement(...args);
     },
@@ -480,6 +486,29 @@ const schema = {
     },
     externalDocs(...args: any[]) {
       return new ExternalDocumentationElement(...args);
+    },
+  },
+  LinkDescriptionElement: {
+    hrefSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
+    targetSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
+    submissionSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
+    headerSchema(...args: any[]) {
+      return new SchemaElement(...args);
+    },
+    templatePointers(...args: any[]) {
+      return new ObjectElement(...args);
+    },
+    templateRequired(...args: any[]) {
+      return new ArrayElement(...args);
+    },
+    targetHints(...args: any[]) {
+      return new ObjectElement(...args);
     },
   },
   DiscriminatorElement: {
@@ -731,6 +760,11 @@ const schema = {
   'json-schema-prefixItems': {
     '<*>': function asterisk(...args: any[]) {
       return new SchemaElement(...args);
+    },
+  },
+  'json-schema-links': {
+    '<*>': function asterisk(...args: any[]) {
+      return new LinkDescriptionElement(...args);
     },
   },
 };
