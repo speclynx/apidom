@@ -489,6 +489,13 @@ const specification = {
         },
         LinkDescription: {
           ...LinkDescriptionVisitor,
+          fixedFields: {
+            ...LinkDescriptionVisitor.fixedFields,
+            targetSchema: { $ref: '#/visitors/document/objects/Schema' },
+            hrefSchema: { $ref: '#/visitors/document/objects/Schema' },
+            headerSchema: { $ref: '#/visitors/document/objects/Schema' },
+            submissionSchema: { $ref: '#/visitors/document/objects/Schema' },
+          },
         },
         Schema: {
           element: 'schema',

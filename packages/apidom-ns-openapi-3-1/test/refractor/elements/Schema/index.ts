@@ -134,6 +134,23 @@ describe('refractor', function () {
       });
 
       context('given links keyword', function () {
+        specify('should refract to semantic ApiDOM tree', function () {
+          const schemaElement = refractSchema({
+            links: [
+              {
+                rel: 'self',
+                href: '/x',
+                targetSchema: {},
+                hrefSchema: {},
+                headerSchema: {},
+                submissionSchema: {},
+              },
+            ],
+          });
+
+          expect(sexprs(schemaElement)).toMatchSnapshot();
+        });
+
         specify('should survive serialization', function () {
           const namespace = new Namespace().use(openApi3_1);
           const schemaElement = refractSchema({ links: [{ rel: 'x' }] });
@@ -142,6 +159,22 @@ describe('refractor', function () {
 
           expect(toValue(deserialized)).to.deep.equal(toValue(schemaElement));
           expect(toValue(deserialized)).to.deep.equal({ links: [{ rel: 'x' }] });
+        });
+
+        specify('should survive serialization of nested schemas', function () {
+          const namespace = new Namespace().use(openApi3_1);
+          const links = [
+            {
+              targetSchema: { type: 'object' },
+              hrefSchema: { type: 'object' },
+              headerSchema: { type: 'object' },
+              submissionSchema: { type: 'object' },
+            },
+          ];
+          const serialized = namespace.toRefract(refractSchema({ links }));
+          const deserialized = namespace.fromRefract({ ...serialized });
+
+          expect(toValue(deserialized)).to.deep.equal({ links });
         });
       });
     });

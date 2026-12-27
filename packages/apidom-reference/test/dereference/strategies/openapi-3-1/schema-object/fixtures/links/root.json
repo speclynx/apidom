@@ -1,0 +1,31 @@
+{
+  "openapi": "3.1.2",
+  "components": {
+    "schemas": {
+      "User": {
+        "type": "object",
+        "links": [
+          {
+            "rel": "self",
+            "href": "/users",
+            "targetSchema": {
+              "$ref": "#/components/schemas/Tag"
+            },
+            "hrefSchema": {
+              "$ref": "#/components/schemas/Tag"
+            },
+            "headerSchema": {
+              "$ref": "#/components/schemas/Tag"
+            },
+            "submissionSchema": {
+              "$ref": "#/components/schemas/Tag"
+            }
+          }
+        ]
+      },
+      "Tag": {
+        "type": "string"
+      }
+    }
+  }
+}

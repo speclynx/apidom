@@ -1,0 +1,33 @@
+[
+  {
+    "openapi": "3.1.2",
+    "components": {
+      "schemas": {
+        "User": {
+          "type": "object",
+          "links": [
+            {
+              "rel": "self",
+              "href": "/users",
+              "targetSchema": {
+                "type": "string"
+              },
+              "hrefSchema": {
+                "type": "string"
+              },
+              "headerSchema": {
+                "type": "string"
+              },
+              "submissionSchema": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "Tag": {
+          "type": "string"
+        }
+      }
+    }
+  }
+]
