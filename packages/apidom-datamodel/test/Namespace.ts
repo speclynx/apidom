@@ -89,6 +89,15 @@ describe('Namespace', function () {
       namespace.register('test', ObjectElementClass);
       assert.strictEqual(namespace.elementMap.test, ObjectElementClass);
     });
+
+    specify('should add "__proto__" as an entry instead of setting the prototype', function () {
+      namespace.register('__proto__', ObjectElementClass);
+
+      assert.isTrue(Object.hasOwn(namespace.elementMap, '__proto__'));
+      assert.strictEqual(Object.getPrototypeOf(namespace.elementMap), Object.prototype);
+      assert.strictEqual(namespace.getElementClass('__proto__'), ObjectElementClass);
+      assert.isTrue(Object.hasOwn(namespace.elements, '__proto__'));
+    });
   });
 
   describe('#unregister', function () {
