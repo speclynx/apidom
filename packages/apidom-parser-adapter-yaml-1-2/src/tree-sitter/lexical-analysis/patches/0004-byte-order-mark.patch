@@ -1,0 +1,195 @@
+diff --git a/src/scanner.c b/src/scanner.c
+index 47e877d..5cc32e3 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -159,8 +159,7 @@ static inline bool is_quoted_char(int32_t c) { return c == '\t' || (c >= 0x20 &&
+ 
+ // ns-char
+ static inline bool is_nonspace(int32_t c) {
+-    return (c >= 0x21 && c <= 0x7e) || c == 0x85 || (c >= 0xa0 && c <= 0xd7ff) || (c >= 0xe000 && c <= 0xfefe) ||
+-           (c >= 0xff00 && c <= 0xfffd) || (c >= 0x10000 && c <= 0x10ffff);
++    return (c >= 0x21 && c <= 0x7e) || c == 0x85 || (c >= 0xa0 && c <= 0xd7ff) || (c >= 0xe000 && c <= 0xfffd) || (c >= 0x10000 && c <= 0x10ffff);
+ }
+ 
+ static inline bool is_flow_indicator(int32_t c) { return c == ',' || c == '[' || c == ']' || c == '{' || c == '}'; }
+@@ -1015,6 +1014,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+     }
+ 
+     Space space = {0, false};
++    bool has_byte_order_mark = false;
+     for (;; lexer->advance(lexer, true)) {
+         if (lexer->lookahead == ' ') {
+             space.indent += !space.has_tab;
+@@ -1026,11 +1026,32 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+             space = (Space){0, false};
+             scanner->row++;
+             scanner->column = 0;
++        } else if (lexer->lookahead == 0xFEFF && scanner->column == 0 && scanner->flow_depth == 0) {
++            // has no width
++            has_byte_order_mark = true;
+         } else {
+             break;
+         }
+     }
+ 
++    // A byte order mark is only allowed in front of a document, which starts with `---` unless the previous one ended.
++    if (has_byte_order_mark && (is_recovering || !valid_symbols[YAML_DIRECTIVE_BEGIN])) {
++        if (valid_symbols[DEDENT] && array_back(&scanner->blocks)->type == BLOCK_SCALAR) {
++            return close_block(scanner, lexer);
++        }
++        if (scanner->column != 0 || lexer->lookahead != '-') {
++            return false;
++        }
++        advance(scanner, lexer);
++        if (!scan_document_marker(scanner, lexer)) {
++            return false;
++        }
++        if (valid_symbols[DEDENT] && scanner->blocks.size > 1) {
++            return close_block(scanner, lexer);
++        }
++        return valid_symbols[DOCUMENT_START] && finish_here(scanner, lexer, DOCUMENT_START);
++    }
++
+     bool is_new_line = scanner->row > 0;
+     bool is_block_scalar = array_back(&scanner->blocks)->type == BLOCK_SCALAR;
+ 
+diff --git a/test/corpus/99_issues.txt b/test/corpus/99_issues.txt
+index e55cbf1..72d908a 100644
+--- a/test/corpus/99_issues.txt
++++ b/test/corpus/99_issues.txt
+@@ -778,3 +778,135 @@ g: 2
+           value: (flow_node
+             (plain_scalar
+               (integer_scalar))))))))
++
++================================================================================
++Byte order mark after a document end marker
++================================================================================
++
++a: 1
++...
++﻿# comment
++b: 2
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar)))))))
++  (comment)
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Byte order mark before a directives end marker
++================================================================================
++
++a:
++  b: 1
++﻿---
++c: 2
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar))))))))))
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Byte order mark after a block scalar
++================================================================================
++
++a: |
++  b
++﻿c: 1
++d: 2
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_scalar)))
++        (ERROR
++          (UNEXPECTED '\n'))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Byte order mark within scalars
++================================================================================
++
++a: b﻿c
++d: |
++  ﻿e
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_scalar)))))))

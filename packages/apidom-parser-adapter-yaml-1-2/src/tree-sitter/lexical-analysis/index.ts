@@ -1,4 +1,4 @@
-import { Parser, Tree, Language } from 'web-tree-sitter';
+import { Parser, Tree, Language, Edit } from 'web-tree-sitter';
 import treeSitter from 'web-tree-sitter/web-tree-sitter.wasm';
 import { ApiDOMError } from '@speclynx/apidom-error';
 
@@ -6,6 +6,29 @@ import treeSitterYaml from './tree-sitter-yaml.wasm';
 
 let parser: Parser | null = null;
 let parserInitLock: Promise<Parser> | null = null;
+
+// positions in the tree don't include the added line break
+const parseWithFinalLineBreak = (yamlParser: Parser, source: string): Tree => {
+  const cst = yamlParser.parse(`${source}\n`) as Tree;
+  const { endPosition } = cst.rootNode;
+  const sourceEndPosition = {
+    row: endPosition.row - 1,
+    column: source.length - (source.lastIndexOf('\n') + 1),
+  };
+
+  cst.edit(
+    new Edit({
+      startIndex: source.length,
+      oldEndIndex: source.length + 1,
+      newEndIndex: source.length,
+      startPosition: sourceEndPosition,
+      oldEndPosition: endPosition,
+      newEndPosition: sourceEndPosition,
+    }),
+  );
+
+  return cst;
+};
 
 /**
  * Lexical Analysis of source string using WebTreeSitter.
@@ -43,7 +66,15 @@ const analyze = async (source: string): Promise<Tree> => {
     );
   }
 
-  return parser.parse(source) as Tree;
+  const cst = parser.parse(source) as Tree;
+
+  // the grammar can't recover from a syntax error at the end of the source without a line break
+  if (cst.rootNode.isError && !source.endsWith('\n')) {
+    cst.delete();
+    return parseWithFinalLineBreak(parser, source);
+  }
+
+  return cst;
 };
 
 export default analyze;

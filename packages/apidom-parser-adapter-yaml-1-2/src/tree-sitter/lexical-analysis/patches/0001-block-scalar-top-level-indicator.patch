@@ -1,0 +1,37 @@
+diff --git a/src/scanner.c b/src/scanner.c
+index 994e9dd..82e65d9 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -561,7 +561,8 @@ static bool scan_block_scalar_header(Scanner *scanner, TSLexer *lexer, TokenType
+ 
+     int32_t column = parent;
+     if (indent > 0) {
+-        column += indent - 1;
++        // the indentation indicator of a top-level block scalar counts from column 0
++        column = (parent < 0 ? 0 : parent) + indent - 1;
+     } else {
+         // detect the indentation from the first line that is not empty
+         while (!is_newline(lexer->lookahead) && !lexer->eof(lexer)) {
+diff --git a/test/corpus/08_blocks.txt b/test/corpus/08_blocks.txt
+index 26e63a9..2e25ef8 100644
+--- a/test/corpus/08_blocks.txt
++++ b/test/corpus/08_blocks.txt
+@@ -780,3 +780,18 @@ long:
+                     (string_scalar)))
+                 (flow_node
+                   (flow_mapping))))))))))
++
++================================================================================
++Top-level block scalar indentation indicator and column 0 comment
++================================================================================
++|1
++  a
++# c
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_scalar)))
++  (comment))

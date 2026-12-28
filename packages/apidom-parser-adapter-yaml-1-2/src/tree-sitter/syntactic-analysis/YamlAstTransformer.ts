@@ -100,6 +100,12 @@ const detectIndent = (node: YamlStream): number => {
   return 2;
 };
 
+// ERROR nodes and tokens the grammar recovered by inserting them (e.g. a missing ":" or closing quote)
+const isSyntaxError = (child: unknown): boolean => {
+  const { type } = (child ?? {}) as TypedNode;
+  return type === 'error' || type === 'literal';
+};
+
 // strip leading '#' from each line of comment text; yaml library adds '#' during
 // stringification; a bare '#' becomes a single space — the yaml library's encoding
 // for an empty comment, which its stringifier turns back into '#' (plain '' would
@@ -156,6 +162,9 @@ const collectComments = (children: unknown[], containerStartCol?: number): Comme
       }
       continue;
     }
+
+    // syntax errors don't transform to elements
+    if (isSyntaxError(child)) continue;
 
     // non-comment node: attach any pending comments as commentBefore
     if (pending.length > 0) {
@@ -379,7 +388,7 @@ const collectStreamComments = (node: YamlStream) => {
       // comments after an explicit document start (---) or before an explicit document end (...)
       // are the document's own children, around its root node
       const children = (child.children || []) as unknown[];
-      const rootIndex = children.findIndex((c) => !isComment(c));
+      const rootIndex = children.findIndex((c) => !isComment(c) && !isSyntaxError(c));
       if (rootIndex === -1) break;
       children.slice(0, rootIndex).filter(isComment).forEach(collect);
       root = children[rootIndex] as TypedNode;
@@ -519,6 +528,12 @@ const transformMapping = (node: YamlMapping, ctx: TransformContext): ObjectEleme
   return element;
 };
 
+const reportSyntaxErrors = (node: { children: unknown[] }, ctx: TransformContext): void => {
+  for (const child of node.children) {
+    if (isSyntaxError(child)) transform(child, ctx);
+  }
+};
+
 // KeyValuePair: Transforms to MemberElement
 const transformKeyValuePair = (node: YamlKeyValuePair, ctx: TransformContext): MemberElement => {
   const element = new MemberElement();
@@ -553,14 +568,7 @@ const transformKeyValuePair = (node: YamlKeyValuePair, ctx: TransformContext): M
 
   maybeAddSourceMap(node as unknown as TypedNode, element, ctx);
 
-  // Process any errors in children
-  (node.children || [])
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .filter((child: any) => child?.type === 'error')
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .forEach((errorNode: any) => {
-      transformErrorAsAnnotation(errorNode as Error, ctx);
-    });
+  reportSyntaxErrors(node, ctx);
 
   return element;
 };
@@ -602,6 +610,7 @@ const transformScalar = (node: YamlScalar, ctx: TransformContext): Element => {
   }
 
   maybeAddSourceMap(node as unknown as TypedNode, element, ctx);
+  reportSyntaxErrors(node, ctx);
   return element;
 };
 
@@ -620,28 +629,13 @@ const transformComment = (node: YamlComment, ctx: TransformContext): CommentElem
   return null;
 };
 
-// Literal: Handles missing nodes (creates warning annotation)
+// Literal: Handles missing nodes (creates error annotation)
 const transformLiteral = (node: Literal, ctx: TransformContext): null => {
   if (node.isMissing) {
-    const message = `(Missing ${node.value})`;
-    const element = new AnnotationElement(message);
-    element.classes.push('warning');
-    maybeAddSourceMap(node as unknown as TypedNode, element, ctx);
-    ctx.annotations.push(element);
+    transformError(node as unknown as Error, ctx);
   }
 
   return null;
-};
-
-// Error as annotation (used by keyValuePair)
-const transformErrorAsAnnotation = (node: Error, ctx: TransformContext): void => {
-  const message = node.isUnexpected
-    ? '(Unexpected YAML syntax error)'
-    : '(Error YAML syntax error)';
-  const element = new AnnotationElement(message);
-  element.classes.push('error');
-  maybeAddSourceMap(node as unknown as TypedNode, element, ctx);
-  ctx.annotations.push(element);
 };
 
 // Error: Creates error annotation (adds to annotations array)
