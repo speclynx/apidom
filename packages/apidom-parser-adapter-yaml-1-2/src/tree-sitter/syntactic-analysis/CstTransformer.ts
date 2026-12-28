@@ -249,7 +249,7 @@ const processKeyValuePairChildren = (
         value = transform(cursor, ctx, transformerMap, siblings);
         siblings = {};
         seenValue = true;
-      } else if (info.type === 'ERROR') {
+      } else if (info.type === 'ERROR' || info.isMissing) {
         const errorResult = transform(cursor, ctx, transformerMap, siblings);
         if (errorResult !== null) {
           errors.push(errorResult);
@@ -804,6 +804,7 @@ const createTransformers = (transformerMap: TransformerMap): TransformerMap => (
     const anchor = siblings.anchor ? toYamlAnchor(siblings.anchor) : undefined;
 
     const scalarNode = new YamlScalar({
+      children: info.hasError ? processChildren(cursor, ctx, transformerMap) : [],
       content: info.text,
       anchor,
       tag,
@@ -828,6 +829,7 @@ const createTransformers = (transformerMap: TransformerMap): TransformerMap => (
     const anchor = siblings.anchor ? toYamlAnchor(siblings.anchor) : undefined;
 
     const scalarNode = new YamlScalar({
+      children: info.hasError ? processChildren(cursor, ctx, transformerMap) : [],
       content: info.text,
       anchor,
       tag,
@@ -871,7 +873,9 @@ const createTransformers = (transformerMap: TransformerMap): TransformerMap => (
           info.endIndex - following.startIndex,
           nextIndex - following.startIndex,
         );
-        trailingLines = gap.slice(0, gap.lastIndexOf('\n') + 1);
+        // a byte order mark belongs to the next document
+        const [blankLines] = gap.split('\ufeff');
+        trailingLines = blankLines.slice(0, blankLines.lastIndexOf('\n') + 1);
       }
       following.delete();
     }
@@ -890,6 +894,7 @@ const createTransformers = (transformerMap: TransformerMap): TransformerMap => (
     );
 
     const scalarNode = new YamlScalar({
+      children: info.hasError ? processChildren(cursor, ctx, transformerMap) : [],
       content: rebased,
       anchor,
       tag,

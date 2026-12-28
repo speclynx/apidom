@@ -1,0 +1,411 @@
+diff --git a/src/scanner.c b/src/scanner.c
+index 8080caa..47e877d 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -616,9 +616,15 @@ static inline void update_schema(Scanner *scanner) {
+ }
+ 
+ // Skips the rest of a line of a plain scalar. Returns whether the scalar can continue on the next line.
+-static bool scan_plain_line(Scanner *scanner, TSLexer *lexer) {
++static bool scan_plain_line(Scanner *scanner, TSLexer *lexer, bool is_continuation) {
++    // An implicit key can't span multiple lines in block context. If a line continues the scalar with a key, which is
++    // a syntax error, the scalar ends in front of it. Hence words are only added after their last character.
++    bool can_be_key = is_continuation && scanner->flow_depth == 0;
+     for (;;) {
+         int32_t c = lexer->lookahead;
++        if (can_be_key && is_nonspace(scanner->previous) && at_space(lexer)) {
++            mark_end(scanner, lexer);
++        }
+         if (is_blank(c)) {
+             advance(scanner, lexer);
+             update_schema(scanner);
+@@ -631,7 +637,9 @@ static bool scan_plain_line(Scanner *scanner, TSLexer *lexer) {
+         if (c == ':' && !is_plain_char(scanner, lexer->lookahead)) {
+             return false; // a value indicator
+         }
+-        mark_end(scanner, lexer);
++        if (!can_be_key) {
++            mark_end(scanner, lexer);
++        }
+         update_schema(scanner);
+     }
+ }
+@@ -679,7 +687,9 @@ static bool scan_plain(Scanner *scanner, TSLexer *lexer, int32_t first, int32_t
+     }
+     mark_end(scanner, lexer);
+ 
+-    while (scan_plain_line(scanner, lexer)) {
++    bool can_continue = scan_plain_line(scanner, lexer, false);
++    TokenType token = plain_token(scanner->schema_result);
++    while (can_continue) {
+         // a tab doesn't count as indentation (YAML 1.2 §6.1)
+         if (scan_line_breaks(scanner, lexer) <= parent || lexer->eof(lexer)) {
+             break;
+@@ -691,8 +701,9 @@ static bool scan_plain(Scanner *scanner, TSLexer *lexer, int32_t first, int32_t
+             }
+             mark_end(scanner, lexer);
+         }
++        can_continue = scan_plain_line(scanner, lexer, true);
+     }
+-    return finish(scanner, lexer, scanner->end_row == first_row ? plain_token(scanner->schema_result) : PLAIN_STRING);
++    return finish(scanner, lexer, scanner->end_row == first_row ? token : PLAIN_STRING);
+ }
+ 
+ static bool scan_comment(Scanner *scanner, TSLexer *lexer) {
+@@ -730,7 +741,12 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
+     int32_t c = lexer->lookahead;
+     int32_t column = scanner->column;
+     bool is_same = space.indent == block.column && !space.has_tab;
+-    bool is_deeper = space.indent > block.column;
++    // During error recovery, the parser may have discarded the innermost block. Opening another one inside of it
++    // would leave the scanner with more open blocks than the parser, so such lines are skipped.
++    bool can_open = !valid_symbols[ERROR_RECOVERY] || block.type == BLOCK_ROOT;
++    bool is_deeper = space.indent > block.column && can_open;
++    // during error recovery, all tokens are valid, also in blocks that aren't mappings
++    bool is_next_pair = is_same && valid_symbols[NEWLINE] && block.type == BLOCK_MAPPING;
+     // a sequence with the same indentation as the mapping it is a value of
+     bool is_unindented = block.type == BLOCK_SEQUENCE && block.column == parent.column;
+ 
+@@ -755,11 +771,14 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
+         if (is_same && at_space(lexer)) {
+             if (c == '-' && valid_symbols[NEXT_ITEM]) {
+                 if (block.type == BLOCK_MAPPING) {
++                    if (!can_open) {
++                        return false;
++                    }
+                     open_block(scanner, BLOCK_SEQUENCE, column);
+                 }
+                 return finish_here(scanner, lexer, NEXT_ITEM);
+             }
+-            if (c == ':' && valid_symbols[NEXT_VALUE]) {
++            if (c == ':' && valid_symbols[NEXT_VALUE] && block.type == BLOCK_MAPPING) {
+                 return finish_here(scanner, lexer, NEXT_VALUE);
+             }
+         }
+@@ -772,10 +791,10 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
+         if (is_same && is_unindented && valid_symbols[DEDENT]) {
+             return close_block(scanner, lexer); // a key that starts with a dash
+         }
+-        if (!(is_same && valid_symbols[NEWLINE]) && !(is_deeper && valid_symbols[INDENT])) {
++        if (!is_next_pair && !(is_deeper && valid_symbols[INDENT])) {
+             return false;
+         }
+-        finish(scanner, lexer, is_same ? NEWLINE : INDENT);
++        finish(scanner, lexer, is_next_pair ? NEWLINE : INDENT);
+         scanner->skip_newline = skip_newline;
+         return true;
+     }
+@@ -783,7 +802,7 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
+     if (c == '%' && column == 0 && valid_symbols[YAML_DIRECTIVE_BEGIN]) {
+         return scan_directive(scanner, lexer);
+     }
+-    if (is_same && valid_symbols[NEWLINE]) {
++    if (is_next_pair) {
+         return finish_here(scanner, lexer, NEWLINE);
+     }
+     if (is_deeper && valid_symbols[INDENT]) {
+@@ -960,6 +979,21 @@ static bool scan_token(Scanner *scanner, TSLexer *lexer, const bool *valid_symbo
+     return scan_plain(scanner, lexer, c, column);
+ }
+ 
++// Skips a line that doesn't fit into the open blocks together with the lines nested below it, which would otherwise
++// continue one of these blocks.
++static bool skip_nested_lines(Scanner *scanner, TSLexer *lexer, int32_t column) {
++    do {
++        while (!is_newline(lexer->lookahead) && !lexer->eof(lexer)) {
++            advance(scanner, lexer);
++        }
++        mark_end(scanner, lexer);
++        while (is_newline(lexer->lookahead) || lexer->lookahead == ' ') {
++            advance(scanner, lexer);
++        }
++    } while (scanner->column > column && !lexer->eof(lexer));
++    return finish(scanner, lexer, ERROR_RECOVERY);
++}
++
+ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+     const bool is_recovering = valid_symbols[ERROR_RECOVERY];
+     const int32_t end_column = scanner->column;
+@@ -1003,7 +1037,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+     if (lexer->eof(lexer)) {
+         // the remaining blocks extend to the end of the file
+         mark_end(scanner, lexer);
+-        if (valid_symbols[DEDENT]) {
++        if (valid_symbols[DEDENT] && scanner->blocks.size > 1) {
+             return close_block(scanner, lexer);
+         }
+         return valid_symbols[END_OF_FILE] && finish(scanner, lexer, END_OF_FILE);
+@@ -1026,7 +1060,9 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+         if (is_block_scalar && !is_recovering) {
+             return scan_block_scalar(scanner, lexer, valid_symbols, space);
+         }
+-        return scan_layout(scanner, lexer, valid_symbols, space);
++        int32_t column = scanner->column;
++        return scan_layout(scanner, lexer, valid_symbols, space) ||
++               (is_recovering && skip_nested_lines(scanner, lexer, column));
+     }
+     if (needs_layout) {
+         // Flow collections must be indented, except for the closing bracket.
+diff --git a/test/corpus/07_flows.txt b/test/corpus/07_flows.txt
+index 15d3335..5138d8a 100644
+--- a/test/corpus/07_flows.txt
++++ b/test/corpus/07_flows.txt
+@@ -748,8 +748,7 @@ a: tab
+           (flow_node
+             (plain_scalar
+               (string_scalar))))
+-        (ERROR
+-          (UNEXPECTED '\n'))))))
++        (ERROR)))))
+ 
+ ================================================================================
+ Plain continuation line with a tab after the indentation
+diff --git a/test/corpus/99_issues.txt b/test/corpus/99_issues.txt
+index ef3a0b8..e55cbf1 100644
+--- a/test/corpus/99_issues.txt
++++ b/test/corpus/99_issues.txt
+@@ -537,3 +537,244 @@ Explicit flow key without a value
+           value: (flow_node
+             (plain_scalar
+               (string_scalar))))))))
++
++================================================================================
++Error recovery: too deeply indented line
++================================================================================
++
++a: 1
++b:
++  c: '1'
++   d: 2
++e: 3
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (single_quote_scalar)))
++              (ERROR))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Error recovery: sequence after a skipped key
++================================================================================
++
++a: 1
++b:
++  c: '1'
++   d:
++  - e
++f: 3
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (single_quote_scalar)))
++              (ERROR))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Error recovery: lines nested below a skipped key
++================================================================================
++
++a:
++  b:
++    c: 1
++   d:
++    c: 2
++  e: 3
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar))))
++                    (ERROR))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar)))))))))))
++
++================================================================================
++Error recovery: end of file
++================================================================================
++
++a: 1
++---
++@b
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar)))))))
++  (document)
++  (ERROR
++    (UNEXPECTED '@')))
++
++================================================================================
++Error recovery: key in a sequence
++================================================================================
++
++a:
++  - b: 1
++  c: 2
++  : 3
++  - d
++e: 3
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_sequence
++              (block_sequence_item
++                (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (ERROR)
++              (block_sequence_item
++                (flow_node
++                  (plain_scalar
++                    (string_scalar)))))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Error recovery: key below a plain scalar
++================================================================================
++
++a
++b: c d
++  e
++  f: 1
++g: 2
++
++--------------------------------------------------------------------------------
++
++(stream
++  (ERROR
++    (flow_node
++      (plain_scalar
++        (string_scalar))))
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar))))
++        (ERROR)
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))

@@ -1,0 +1,82 @@
+diff --git a/src/scanner.c b/src/scanner.c
+index 82e65d9..8080caa 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -680,8 +680,8 @@ static bool scan_plain(Scanner *scanner, TSLexer *lexer, int32_t first, int32_t
+     mark_end(scanner, lexer);
+ 
+     while (scan_plain_line(scanner, lexer)) {
+-        scan_line_breaks(scanner, lexer);
+-        if (lexer->eof(lexer) || scanner->column <= parent) {
++        // a tab doesn't count as indentation (YAML 1.2 §6.1)
++        if (scan_line_breaks(scanner, lexer) <= parent || lexer->eof(lexer)) {
+             break;
+         }
+         if (can_start_document_marker(scanner, lexer)) {
+diff --git a/test/corpus/07_flows.txt b/test/corpus/07_flows.txt
+index 4f63ac9..15d3335 100644
+--- a/test/corpus/07_flows.txt
++++ b/test/corpus/07_flows.txt
+@@ -727,3 +727,62 @@ Flow Nodes
+     (block_sequence_item
+      (flow_node
+       (tag)))))))
++
++================================================================================
++Plain continuation line starting with a tab
++================================================================================
++
++a: tab
++	  next
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          (flow_node
++            (plain_scalar
++              (string_scalar)))
++          (flow_node
++            (plain_scalar
++              (string_scalar))))
++        (ERROR
++          (UNEXPECTED '\n'))))))
++
++================================================================================
++Plain continuation line with a tab after the indentation
++================================================================================
++
++a: tab
++ 	next
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          (flow_node
++            (plain_scalar
++              (string_scalar)))
++          (flow_node
++            (plain_scalar
++              (string_scalar))))))))
++
++================================================================================
++Top-level plain continuation line starting with a tab
++================================================================================
++
++tab
++	next
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (flow_node
++      (plain_scalar
++        (string_scalar)))))

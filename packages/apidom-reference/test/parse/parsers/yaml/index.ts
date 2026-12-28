@@ -76,6 +76,15 @@ describe('parsers', function () {
       });
     });
 
+    context('canParse given binary data of unknown media type', function () {
+      specify('should return false', async function () {
+        const data = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
+        const file = new File({ uri: '/path/to/image.png', data });
+
+        assert.isFalse(await new YAMLParser().canParse(file));
+      });
+    });
+
     context('parse', function () {
       context('given generic YAML data', function () {
         specify('should return parse result', async function () {

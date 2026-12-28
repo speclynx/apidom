@@ -88,16 +88,81 @@ describe('adapter', function () {
       });
     }
 
-    specify('should detect YAML with syntax errors as without the option', async function () {
-      const source = 'openapi: 3.0.0\n  bad: [\n';
+    specify(
+      'should not detect YAML with syntax errors and a value not matching',
+      async function () {
+        const source = 'openapi: 3.0.0\n  bad: [\n';
 
-      assert.strictEqual(await adapter.detect(source, { rootField }), await adapter.detect(source));
+        assert.isTrue(await adapter.detect(source));
+        assert.isFalse(await adapter.detect(source, { rootField }));
+      },
+    );
+
+    specify(
+      'should not detect matching field within a scalar after a syntax error',
+      async function () {
+        const source = 'openapi: 3.0.0\ntitle: "x" y\ndescription: |\n  "openapi": "3.1.0"\n';
+
+        assert.isFalse(await adapter.detect(source, { rootField }));
+      },
+    );
+
+    specify('should detect YAML with the field lost to a syntax error', async function () {
+      assert.isTrue(await adapter.detect('info: {}\nopenapi 3.1.0\npaths: {}\n', { rootField }));
+    });
+
+    specify('should not detect text with a mapping after a syntax error', async function () {
+      for (const source of [
+        'import a from "a";\n\ntype: b\nname: c\n',
+        '---\n]\ntype: b\n',
+        '&a ,\ntype: b\n',
+      ]) {
+        const cst = await adapter.lexicalAnalysis(source);
+
+        assert.isTrue(cst.rootNode.hasError, source);
+        cst.delete();
+        assert.isFalse(await adapter.detect(source), source);
+        assert.isFalse(await adapter.detect(source, { rootField }), source);
+      }
+    });
+
+    specify(
+      'should detect sequence with a syntax error only without root field',
+      async function () {
+        const source = '- a: 1\n  b 2\n- c\n';
+
+        assert.isTrue(await adapter.detect(source));
+        assert.isFalse(await adapter.detect(source, { rootField }));
+      },
+    );
+
+    specify(
+      'should not detect YAML with syntax errors and a value not a string',
+      async function () {
+        assert.isFalse(await adapter.detect('openapi: [1]\nbad: [\n', { rootField }));
+      },
+    );
+
+    specify('should detect matching field after a syntax error', async function () {
+      assert.isTrue(await adapter.detect('%YAML 1.2\nopenapi: 3.1.0\n', { rootField }));
     });
   });
 
   context('given non YAML 1.2', function () {
     specify('should detect proper media type', async function () {
-      assert.isFalse(
+      for (const source of [
+        '{invalid:',
+        '\ufffdPNG\r\n\u001a\n\0\0\0\rIHDR\0\0',
+        "import a from 'a';\n\nexport default {\n  b: 1,\n};\n",
+      ]) {
+        assert.isFalse(await adapter.detect(source), source);
+      }
+    });
+  });
+
+  context('given YAML 1.2 with many syntax errors', function () {
+    specify('should detect proper media type', async function () {
+      assert.isTrue(
         await adapter.detect(`
       !!Invalid yaml:
          "some: key" :
@@ -206,8 +271,231 @@ describe('adapter', function () {
       `;
       const parseResult = await adapter.parse(syntaxErrorSpec, { sourceMap: true });
 
-      assert.isTrue(parseResult.isEmpty);
+      assert.deepEqual(toValue(parseResult.result), {
+        asyncapi: '2.4.0',
+        info: { version: '1.0.0', 'title Something': null },
+      });
+      assert.lengthOf(parseResult.errors, 1);
       assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+    });
+  });
+
+  context('given YAML 1.2 with syntax error', function () {
+    specify('should parse entries after the error', async function () {
+      const source = 'openapi: 3.1.0\ninfo:\n  title: "x" y\n  version: 1.0.0\npaths: {}\n';
+      const parseResult = await adapter.parse(source);
+
+      assert.deepEqual(toValue(parseResult.result), {
+        openapi: '3.1.0',
+        info: { title: 'x', version: '1.0.0' },
+        paths: {},
+      });
+      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+    });
+  });
+
+  context('given YAML 1.2 with a key being typed between entries', function () {
+    specify('should parse all entries', async function () {
+      const parseResult = await adapter.parse('openapi: 3.1.0\nin\npaths: {}\n');
+
+      assert.deepEqual(toValue(parseResult.result), { openapi: '3.1.0', paths: {} });
+      assert.lengthOf(parseResult.errors, 1);
+    });
+  });
+
+  context('given YAML 1.2 with a line indented too deep or too little', function () {
+    for (const [name, source, expected] of [
+      [
+        'below a quoted scalar',
+        "a: 1\nb:\n  c: '1'\n   d: 2\ne: 3\n",
+        { a: 1, b: { c: '1' }, e: 3 },
+      ],
+      [
+        'above nested lines',
+        'a:\n  b:\n    c: 1\n   d:\n    c: 2\n  e: 3\n',
+        { a: { b: { c: 1 }, e: 3 } },
+      ],
+      [
+        'at the column of sequence items',
+        'a:\n  - b: 1\n  c: 2\n  - d\ne: 3\n',
+        { a: [{ b: 1 }, 'd'], e: 3 },
+      ],
+      [
+        'at the column of sequence items and starts with a colon',
+        'a:\n  - b: 1\n  : c\n  - d\ne: 3\n',
+        { a: [{ b: 1 }, 'd'], e: 3 },
+      ],
+      [
+        'below a plain scalar',
+        '$ref: ./b.yaml\n  type: string\nx: 1\n',
+        { $ref: './b.yaml', x: 1 },
+      ],
+      ['in a block scalar', 'a: 1\nb: |\n    x\n  y\nc: 2\n', { a: 1, b: 'x\n', c: 2 }],
+    ] as [string, string, unknown][]) {
+      specify(`should parse the other entries given it is ${name}`, async function () {
+        const parseResult = await adapter.parse(source);
+
+        assert.deepEqual(toValue(parseResult.result), expected);
+        assert.lengthOf(parseResult.errors, 1);
+      });
+    }
+  });
+
+  context('given YAML 1.2 with a key being typed above the first entry', function () {
+    specify('should parse the entries', async function () {
+      const parseResult = await adapter.parse('op\ninfo:\n  title: a\nopenapi: 3.1.0\n');
+
+      assert.deepEqual(toValue(parseResult.result), { info: { title: 'a' }, openapi: '3.1.0' });
+      assert.lengthOf(parseResult.errors, 1);
+    });
+  });
+
+  context(
+    'given YAML 1.2 with syntax error at the end and without a final line break',
+    function () {
+      const source = 'openapi: 3.1.0\ninfo:\n  title: a\npat';
+
+      specify('should parse all entries', async function () {
+        const parseResult = await adapter.parse(source);
+
+        assert.deepEqual(toValue(parseResult.result), {
+          openapi: '3.1.0',
+          info: { title: 'a' },
+          pat: null,
+        });
+        assert.lengthOf(parseResult.errors, 1);
+      });
+
+      specify('should generate source maps within the source', async function () {
+        const { result } = await adapter.parse(source, { sourceMap: true });
+
+        assert.strictEqual(result?.endOffset, source.length);
+        assert.strictEqual(result?.endLine, 3);
+        assert.strictEqual(result?.endCharacter, 3);
+      });
+
+      specify('should detect it', async function () {
+        const rootField = { key: 'openapi', pattern: /"openapi":"3\.1\.\d+"/ };
+
+        assert.isTrue(await adapter.detect(source));
+        assert.isTrue(await adapter.detect(source, { rootField }));
+      });
+    },
+  );
+
+  context('given YAML 1.2 with byte order mark not in front of a document', function () {
+    specify('should report syntax error', async function () {
+      for (const [source, expected] of [
+        ['a: 1\n\ufeff  ---\nb: 2\n', { a: 1, b: 2 }],
+        ['a: |\n  x\n\ufeffb: 2\nc: 3\n', { a: 'x\n', c: 3 }],
+      ] as [string, unknown][]) {
+        const parseResult = await adapter.parse(source);
+
+        assert.deepEqual(toValue(parseResult.result), expected, source);
+        assert.lengthOf(parseResult.errors, 1, source);
+      }
+    });
+  });
+
+  context('given YAML 1.2 with syntax error at the start of the second document', function () {
+    specify('should parse the first document', async function () {
+      for (const source of ['a: 1\n---\n@b\n', 'a: 1\n...\n}\n', 'a: 1\n---\n\ufeffb: 2\n']) {
+        const parseResult = await adapter.parse(source);
+
+        assert.deepEqual(toValue(parseResult.result), { a: 1 }, source);
+        assert.lengthOf(parseResult.errors, 1, source);
+        assert.isTrue(await adapter.detect(source), source);
+      }
+    });
+  });
+
+  context('given YAML 1.2 with syntax error parsed with style', function () {
+    specify('should keep comment above the first entry', async function () {
+      const parseResult = await adapter.parse('---\n]\n# before a\na: 1\n', { style: true });
+
+      assert.strictEqual(
+        toYAML(parseResult.result as ObjectElement, { preserveStyle: true }),
+        '# before a\na: 1\n',
+      );
+    });
+
+    specify('should keep comments at their entries', async function () {
+      const source = 'a: "x" y\nb: 1\n# before c\nc: 2\nd: 3\n';
+      const parseResult = await adapter.parse(source, { style: true });
+
+      assert.strictEqual(
+        toYAML(parseResult.result as ObjectElement, { preserveStyle: true }),
+        'a: "x"\nb: 1\n# before c\nc: 2\nd: 3\n',
+      );
+    });
+  });
+
+  context('given YAML 1.2 with syntax error within a scalar', function () {
+    for (const [name, source] of [
+      ['unclosed double quote', 'a:\n  "b\n  c: 1\n'],
+      ['unclosed single quote', "a:\n  'b\n  c: 1\n"],
+      ['tab in block scalar indentation', 'a:\n  - b: |\n    \t text\n  - c\n'],
+    ]) {
+      specify(`should produce syntax error annotation for ${name}`, async function () {
+        const parseResult = await adapter.parse(source, { sourceMap: true });
+
+        assert.lengthOf(parseResult.errors, 1);
+        assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      });
+    }
+  });
+
+  context('given YAML 1.2 with syntax error outside of key-value pairs and scalars', function () {
+    for (const [name, source, offset] of [
+      ['unclosed flow sequence', 'a: [1, 2\n', 8],
+      ['unclosed flow mapping', 'a: {b: 1\n', 8],
+      ['second document', 'a: 1\n---\nb: [c\n', 14],
+      ['node properties', 'a: &x ,\n  !!str\nb: 2\n', 5],
+    ] as [string, string, number][]) {
+      specify(`should produce syntax error annotation for ${name}`, async function () {
+        const parseResult = await adapter.parse(source, { sourceMap: true });
+        const error = parseResult.errors.get(0)!;
+
+        assert.lengthOf(parseResult.errors, 1);
+        assert.strictEqual(toValue(error), '(Error YAML syntax error)');
+        assert.strictEqual(error.startOffset, offset);
+      });
+    }
+  });
+
+  context('given YAML 1.2 with syntax error and unrecognized tag', function () {
+    specify('should produce syntax error annotation', async function () {
+      const parseResult = await adapter.parse('a: "x" y\nb: !custom 1\n');
+
+      assert.isUndefined(parseResult.result);
+      assert.lengthOf(parseResult.errors, 1);
+      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+    });
+  });
+
+  context('given double-quoted scalar continuing on an unindented line', function () {
+    specify('should produce syntax error annotation', async function () {
+      const parseResult = await adapter.parse('root: "a\nb"\n');
+
+      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+    });
+  });
+
+  context('given key starting with a dash after unindented sequence', function () {
+    specify('should parse it as key', async function () {
+      const parseResult = await adapter.parse('a:\n- x\n--flag: y\n');
+
+      assert.lengthOf(parseResult.errors, 0);
+      assert.deepEqual(toValue(parseResult.result), { a: ['x'], '--flag': 'y' });
+    });
+  });
+
+  context('given non-specific tag before a flow indicator', function () {
+    specify('should parse it as empty node', async function () {
+      const parseResult = await adapter.parse('[!, a]\n');
+
+      assert.lengthOf(parseResult.errors, 0);
+      assert.lengthOf(parseResult.result as ArrayElement, 2);
     });
   });
 
@@ -1665,21 +1953,73 @@ describe('adapter', function () {
     });
   });
 
-  context('given YAML 1.2 nested deeper than the scanner state can hold', function () {
+  context('given YAML 1.2 with byte order mark within scalars', function () {
+    specify('should parse', async function () {
+      const parseResult = await adapter.parse('a: b\ufeffc\nd: |\n  \ufeffe\n  f\ng: 1\n');
+
+      assert.deepEqual(toValue(parseResult.result), { a: 'b\ufeffc', d: '\ufeffe\nf\n', g: 1 });
+      assert.lengthOf(parseResult.errors, 0);
+    });
+  });
+
+  context('given YAML 1.2 with byte order mark in front of the second document', function () {
+    specify('should not add it to a block scalar', async function () {
+      const parseResult = await adapter.parse('a: |\n  x\n\n\ufeff\n---\nb: 2\n');
+
+      assert.deepEqual(toValue(parseResult.result), { a: 'x\n' });
+      assert.lengthOf(parseResult.errors, 0);
+    });
+
+    specify('should parse the first document', async function () {
+      for (const source of [
+        'a: 1\n...\n\ufeffb: 2\n',
+        'a: 1\n...\n\ufeff# c\n',
+        'a: 1\n...\n\ufeff',
+        'a: 1\n\ufeff---\nb: 2\n',
+      ]) {
+        const parseResult = await adapter.parse(source);
+
+        assert.deepEqual(toValue(parseResult.result), { a: 1 });
+        assert.lengthOf(parseResult.errors, 0);
+        assert.isTrue(await adapter.detect(source));
+      }
+    });
+  });
+
+  context('given deeply nested YAML 1.2', function () {
     const nested = (depth: number) =>
       Array.from({ length: depth }, (_, i) => `${'  '.repeat(i)}k:`).join('\n') + ' 1\n';
 
-    specify('should report syntax error', async function () {
+    specify('should have syntax error in CST beyond the scanner limit', async function () {
+      const cst = await adapter.lexicalAnalysis(nested(1100));
+
+      assert.isTrue(cst.rootNode.hasError);
+      cst.delete();
+    });
+
+    specify('should parse 400 levels', async function () {
       const parseResult = await adapter.parse(nested(400));
 
-      assert.isUndefined(parseResult.result);
-      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      assert.isTrue(isObjectElement(parseResult.result));
+      assert.lengthOf(parseResult.errors, 0);
+    });
+
+    specify('should report error when nested too deep to transform', async function () {
+      for (const source of [nested(1000), `${'['.repeat(5000)}${']'.repeat(5000)}`]) {
+        const parseResult = await adapter.parse(source, { sourceMap: true });
+
+        assert.isUndefined(parseResult.result);
+        assert.lengthOf(parseResult.errors, 1);
+        assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML nested too deep)');
+        assert.strictEqual(parseResult.errors.get(0)?.startLine, 0);
+      }
     });
 
     specify('should keep parsing other documents', async function () {
       for (const depth of [100, 200, 250, 256, 260, 300, 336, 337, 400]) {
         await adapter.parse(nested(depth));
       }
+      (await adapter.lexicalAnalysis(nested(1100))).delete();
       const parseResult = await adapter.parse('a: 1\n');
 
       assert.deepEqual(toValue(parseResult.result), { a: 1 });

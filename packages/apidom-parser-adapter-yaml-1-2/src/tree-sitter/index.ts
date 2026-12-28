@@ -35,19 +35,43 @@ export const detect = async (
   try {
     cst = await lexicalAnalysis(source);
     if (cst.rootNode.isError) return false;
-    // a tree with syntax errors doesn't reliably tell the root mapping's fields apart
-    if (rootField === undefined || cst.rootNode.hasError) return true;
+    const { hasError } = cst.rootNode;
+    if (rootField === undefined && !hasError) return true;
 
     // only the first document of a stream is parsed; nodes are found by type, as directives,
     // comments, a tag and an anchor can surround them, and a flow sequence can hold pairs too
-    const value = cst.rootNode.namedChildren
-      .find((node) => node.type === 'document')
-      ?.namedChildren.find((node) => node.type === 'block_node' || node.type === 'flow_node')
-      ?.namedChildren.find((node) => node.type === 'block_mapping' || node.type === 'flow_mapping')
-      ?.namedChildren.slice()
+    const document = cst.rootNode.namedChildren.find((node) => node.type === 'document');
+    const rootNode = document?.namedChildren.find(
+      (node) => node.type === 'block_node' || node.type === 'flow_node',
+    );
+    const mapping = rootNode?.namedChildren.find(
+      (node) => node.type === 'block_mapping' || node.type === 'flow_mapping',
+    );
+    const sequence = rootNode?.namedChildren.find(
+      (node) => node.type === 'block_sequence' || node.type === 'flow_sequence',
+    );
+    const collection = mapping ?? sequence;
+    if (collection === undefined) return false;
+
+    // text that isn't YAML can recover to a collection too, but mostly to one after an error,
+    // or to a flow collection with an error (e.g. one that isn't closed)
+    const precedingNodes = [cst.rootNode, document, rootNode]
+      .flatMap((parent) => parent?.children ?? [])
+      .filter((node) => node.startIndex < collection.startIndex);
+    const isAfterError = precedingNodes.some((node) => node.isError);
+    const isFlow = collection.type === 'flow_mapping' || collection.type === 'flow_sequence';
+    const isUnreliable = isAfterError || (isFlow && collection.hasError);
+
+    if (rootField === undefined) return !isUnreliable;
+    if (mapping === undefined) return false;
+
+    const value = mapping.namedChildren
+      .slice()
       .reverse()
       .find((pair) => stringContent(pair.childForFieldName('key')) === rootField.key)
       ?.childForFieldName('value');
+    // the field can be lost to a syntax error
+    if (hasError && value === undefined) return !isUnreliable;
     const content = stringContent(value);
 
     return (
