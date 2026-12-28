@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, assert } from 'chai';
-import { isObjectElement, isParseResultElement } from '@speclynx/apidom-datamodel';
-import { sexprs, toJSON } from '@speclynx/apidom-core';
+import { isArrayElement, isObjectElement, isParseResultElement } from '@speclynx/apidom-datamodel';
+import { sexprs, toJSON, toValue } from '@speclynx/apidom-core';
 
 import * as adapter from '../src/adapter.ts';
 
@@ -140,6 +140,30 @@ describe('adapter', function () {
       } catch {
         assert.fail('Parsing unexpectedly threw an error.');
       }
+    });
+  });
+
+  context('given deeply nested JSON', function () {
+    specify('should report error when nested too deep to transform', async function () {
+      for (const source of [
+        `${'['.repeat(20000)}${']'.repeat(20000)}`,
+        `${'{"a":'.repeat(20000)}1${'}'.repeat(20000)}`,
+      ]) {
+        const parseResult = await adapter.parse(source, { sourceMap: true });
+
+        assert.isUndefined(parseResult.result);
+        assert.lengthOf(parseResult.errors, 1);
+        assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error JSON nested too deep)');
+        assert.strictEqual(parseResult.errors.get(0)?.startLine, 0);
+        assert.strictEqual(parseResult.errors.get(0)?.endOffset, source.length);
+      }
+    });
+
+    specify('should parse 400 levels', async function () {
+      const parseResult = await adapter.parse(`${'['.repeat(400)}${']'.repeat(400)}`);
+
+      assert.isTrue(isArrayElement(parseResult.result));
+      assert.lengthOf(parseResult.errors, 0);
     });
   });
 
