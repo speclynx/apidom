@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.2](https://github.com/speclynx/apidom/compare/v7.6.1...v7.6.2) (2026-12-28)
+
+### Bug Fixes
+
+- **parser-adapter-json:** report error for JSON nested too deep ([#966](https://github.com/speclynx/apidom/issues/966)) ([ec54538](https://github.com/speclynx/apidom/commit/ec54538daeebad571ee0d5fe923839b59d08bd9d))
+
 ## [7.6.1](https://github.com/speclynx/apidom/compare/v7.6.0...v7.6.1) (2026-12-27)
 
 **Note:** Version bump only for package @speclynx/apidom-parser-adapter-json

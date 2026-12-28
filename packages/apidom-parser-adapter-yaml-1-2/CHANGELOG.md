@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.2](https://github.com/speclynx/apidom/compare/v7.6.1...v7.6.2) (2026-12-28)
+
+### Bug Fixes
+
+- **parser-adapter-yaml-1-2:** recover from YAML syntax errors ([#965](https://github.com/speclynx/apidom/issues/965)) ([bdc7a20](https://github.com/speclynx/apidom/commit/bdc7a2070ee260fe600dd63502f6ca43a5461d9c)), closes [#711](https://github.com/speclynx/apidom/issues/711)
+
 ## [7.6.1](https://github.com/speclynx/apidom/compare/v7.6.0...v7.6.1) (2026-12-27)
 
 ### Bug Fixes

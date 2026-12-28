@@ -1,7 +1,7 @@
 {
   "packages": ["packages/*"],
   "npmClient": "npm",
-  "version": "7.6.1",
+  "version": "7.6.2",
   "changelogPreset": "angular",
   "command": {
     "bootstrap": {
