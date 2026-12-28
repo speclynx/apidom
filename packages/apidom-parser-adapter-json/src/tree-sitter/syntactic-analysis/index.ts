@@ -313,6 +313,10 @@ const createTransformers = (transformerMap: TransformerMap): TransformerMap => (
 const transformers: TransformerMap = {};
 Object.assign(transformers, createTransformers(transformers));
 
+// thrown as RangeError by V8 and JavaScriptCore, and as InternalError by SpiderMonkey
+const isStackOverflow = (error: unknown): boolean =>
+  error instanceof RangeError || (error instanceof Error && error.name === 'InternalError');
+
 /**
  * Syntactic analysis translates TreeSitter CST directly into ApiDOM.
  *
@@ -336,6 +340,14 @@ const analyze = (cst: Tree, { sourceMap = false, style = false } = {}): ParseRes
   let result;
   try {
     result = transform(cursor, transformers, ctx);
+  } catch (error: unknown) {
+    // the transformation is recursive
+    if (!isStackOverflow(error)) throw error;
+    const element = new AnnotationElement('(Error JSON nested too deep)');
+    element.classes.push('error');
+    cursor.reset(cst.rootNode);
+    maybeAddSourceMap(getCursorInfo(cursor), element, ctx);
+    return new ParseResultElement([element]);
   } finally {
     cursor.delete();
   }
