@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.6.3](https://github.com/speclynx/apidom/compare/v7.6.2...v7.6.3) (2026-12-29)
+
+### Bug Fixes
+
+- **ns-openapi-3-0:** return servers from the Operation getter ([#970](https://github.com/speclynx/apidom/issues/970)) ([3c5c7fe](https://github.com/speclynx/apidom/commit/3c5c7fe05819bd31ce3ba6cb85cb4feae9abfeec))
+
 ## [7.6.2](https://github.com/speclynx/apidom/compare/v7.6.1...v7.6.2) (2026-12-28)
 
 ### Bug Fixes

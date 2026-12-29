@@ -1,6 +1,6 @@
 {
   "name": "@speclynx/apidom-json-path",
-  "version": "7.6.2",
+  "version": "7.6.3",
   "description": "Evaluate JSONPath expressions against ApiDOM.",
   "keywords": [
     "apidom",
@@ -62,8 +62,8 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@babel/runtime-corejs3": "^8.1.8",
-    "@speclynx/apidom-datamodel": "7.6.2",
-    "@speclynx/apidom-error": "7.6.2",
+    "@speclynx/apidom-datamodel": "7.6.3",
+    "@speclynx/apidom-error": "7.6.3",
     "@swaggerexpert/jsonpath": "^5.0.0"
   },
   "files": [
