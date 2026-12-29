@@ -74,6 +74,37 @@ describe('refractor', function () {
         });
       });
 
+      context('given Operation.servers defined', function () {
+        specify('should keep Server Objects of Operation.servers', async function () {
+          const yamlDefinition = dedent`
+              openapi: 3.1.0
+              servers:
+                - url: https://example.com/top
+              paths:
+                /root:
+                  get:
+                    servers:
+                      - url: https://example.com/operation
+                /path-item:
+                  servers:
+                    - url: https://example.com/inner
+                  get:
+                    servers:
+                      - url: https://example.com/operation
+            `;
+          const apiDOM = await parse(yamlDefinition);
+          const openApiElement = refractOpenApi3_1(apiDOM.result, {
+            plugins: [refractorPluginNormalizeServers()],
+          });
+          // @ts-ignore
+          const { paths } = toValue(openApiElement);
+          const expected = [{ url: 'https://example.com/operation' }];
+
+          expect(paths['/root'].get.servers).to.deep.equal(expected);
+          expect(paths['/path-item'].get.servers).to.deep.equal(expected);
+        });
+      });
+
       context('given no servers field is defined', function () {
         specify('should create default Server Object and duplicate', async function () {
           const yamlDefinition = dedent`

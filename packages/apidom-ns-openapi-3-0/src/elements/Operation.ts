@@ -113,7 +113,7 @@ class Operation extends ObjectElement {
   }
 
   get servers(): ArrayElement | undefined {
-    return this.get('severs') as ArrayElement | undefined;
+    return this.get('servers') as ArrayElement | undefined;
   }
 
   set servers(servers: ArrayElement | undefined) {

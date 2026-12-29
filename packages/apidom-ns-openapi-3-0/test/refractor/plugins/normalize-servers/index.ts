@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import dedent from 'dedent';
-import { sexprs } from '@speclynx/apidom-core';
+import { sexprs, toValue } from '@speclynx/apidom-core';
 import { parse } from '@speclynx/apidom-parser-adapter-yaml-1-2';
 
 import { refractOpenApi3_0, refractorPluginNormalizeServers } from '../../../../src/index.ts';
@@ -71,6 +71,37 @@ describe('refractor', function () {
           });
 
           expect(openApiElement).toMatchSnapshot();
+        });
+      });
+
+      context('given Operation.servers defined', function () {
+        specify('should keep Server Objects of Operation.servers', async function () {
+          const yamlDefinition = dedent`
+              openapi: 3.0.4
+              servers:
+                - url: https://example.com/top
+              paths:
+                /root:
+                  get:
+                    servers:
+                      - url: https://example.com/operation
+                /path-item:
+                  servers:
+                    - url: https://example.com/inner
+                  get:
+                    servers:
+                      - url: https://example.com/operation
+            `;
+          const apiDOM = await parse(yamlDefinition);
+          const openApiElement = refractOpenApi3_0(apiDOM.result, {
+            plugins: [refractorPluginNormalizeServers()],
+          });
+          // @ts-ignore
+          const { paths } = toValue(openApiElement);
+          const expected = [{ url: 'https://example.com/operation' }];
+
+          expect(paths['/root'].get.servers).to.deep.equal(expected);
+          expect(paths['/path-item'].get.servers).to.deep.equal(expected);
         });
       });
 
