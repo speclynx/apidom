@@ -79,13 +79,29 @@ This adapter supports two parsing modes:
 - Provides error recovery for malformed YAML
 - Supports source map generation
 - Supports style preservation (quoting styles, flow/block, comments, indentation)
-- Full YAML 1.2 spec compliance with custom AST
+- Reads plain scalars with the [JSON schema](https://yaml.org/spec/1.2.2/#102-json-schema) of YAML 1.2
+- Keeps the value of a node with an unrecognized tag as written
+- Keeps an alias as text (`*name`) instead of replacing it with the value of its anchor
+- Reports syntax errors as `error` annotations, and unrecognized tags, duplicate keys and aliases without an anchor as `warning` annotations
 
 **Strict mode** (`strict: true`):
 - Uses [yaml](https://www.npmjs.com/package/yaml) library for parsing
 - Faster performance
 - Does not support source maps (throws error if both `strict` and `sourceMap` are `true`)
 - Does not support style preservation (throws error if both `strict` and `style` are `true`)
+- Reads plain scalars with the [core schema](https://yaml.org/spec/1.2.2/#103-core-schema) of YAML 1.2
+- Replaces an alias with the value of its anchor
+
+The two schemas read some plain scalars differently:
+
+Plain scalar | `strict: false` | `strict: true`
+--- | --- | ---
+`True`, `TRUE` | string | `true`
+`False`, `FALSE` | string | `false`
+`Null`, `NULL`, `~` | string | `null`
+`0o14`, `0x1A` | string | `12`, `26`
+`+1`, `.5`, `007` | string | `1`, `0.5`, `7`
+`.inf`, `.nan` | string | `Infinity`, `NaN`
 
 ## Usage
 
