@@ -185,8 +185,11 @@ const removeQuotes = curry((quoteType, val) =>
 /**
  * Formats Flow Scalar Plain style.
  * https://yaml.org/spec/1.2/spec.html#id2788859
+ *
+ * The grammar leaves out the white space around the scalar. Any other space character
+ * (e.g. a non-breaking space) is content, as only space and tab are white space (YAML 1.2 §5.5).
  */
-export const formatFlowPlain = pipe(normalizeLineBreaks, trim, foldFlowLines(false));
+export const formatFlowPlain = pipe(normalizeLineBreaks, foldFlowLines(false));
 
 /**
  * Formats Flow Scalar Single-Quoted style.

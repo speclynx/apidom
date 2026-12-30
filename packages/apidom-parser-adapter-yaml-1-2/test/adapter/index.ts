@@ -473,6 +473,64 @@ describe('adapter', function () {
     });
   });
 
+  context('given plain scalar with Unicode space characters around it', function () {
+    for (const [name, space] of [
+      ['non-breaking space', '\u00a0'],
+      ['ideographic space', '\u3000'],
+      ['line separator', '\u2028'],
+    ]) {
+      specify(`should keep ${name}`, async function () {
+        const source = `a: b${space}\n${space}c: ${space}d # comment\ne: 5${space}\n`;
+        const parseResult = await adapter.parse(source);
+
+        assert.deepEqual(toValue(parseResult.result), {
+          a: `b${space}`,
+          [`${space}c`]: `${space}d`,
+          e: `5${space}`,
+        });
+        assert.deepEqual(
+          toValue(parseResult.result),
+          toValue((await adapter.parse(source, { strict: true })).result),
+        );
+      });
+    }
+
+    for (const [name, source, expected] of [
+      [
+        'a multi-line scalar',
+        'a: \u00a0b\u00a0\n  \u00a0c\u00a0\n',
+        { a: '\u00a0b\u00a0 \u00a0c\u00a0' },
+      ],
+      ['a flow sequence', '[\u00a0a\u00a0, b\u00a0]\n', ['\u00a0a\u00a0', 'b\u00a0']],
+      ['a flow mapping', '{a\u00a0: \u00a0b\u00a0}\n', { 'a\u00a0': '\u00a0b\u00a0' }],
+      ['a scalar of nothing else', 'a: \u00a0\n', { a: '\u00a0' }],
+    ] as const) {
+      specify(`should keep non-breaking spaces in ${name}`, async function () {
+        const parseResult = await adapter.parse(source);
+
+        assert.deepEqual(toValue(parseResult.result), expected);
+      });
+    }
+
+    specify('should drop spaces and tabs', async function () {
+      const parseResult = await adapter.parse('a:  b \t\r\nc: \td\t # comment\r\n');
+
+      assert.deepEqual(toValue(parseResult.result), { a: 'b', c: 'd' });
+    });
+
+    for (const [name, source, expected] of [
+      ['a multi-line scalar', 'a: \t b \t\n \t c \t\n\n', { a: 'b c' }],
+      ['a flow sequence', '[ \ta\t , b \t\n ]\n', ['a', 'b']],
+      ['a flow mapping', '{ a \t: \tb\t }\n', { a: 'b' }],
+    ] as const) {
+      specify(`should drop spaces and tabs around ${name}`, async function () {
+        const parseResult = await adapter.parse(source);
+
+        assert.deepEqual(toValue(parseResult.result), expected);
+      });
+    }
+  });
+
   context('given double-quoted scalar continuing on an unindented line', function () {
     specify('should produce syntax error annotation', async function () {
       const parseResult = await adapter.parse('root: "a\nb"\n');
