@@ -17,7 +17,6 @@ import {
   isStringElement,
 } from '@speclynx/apidom-datamodel';
 
-import YamlTagError from '../../src/tree-sitter/syntactic-analysis/ast/errors/YamlTagError.ts';
 import { toValue, toYAML, sexprs } from '@speclynx/apidom-core';
 
 import * as adapter from '../../src/adapter.ts';
@@ -548,7 +547,8 @@ describe('adapter', function () {
     specify('should produce syntax error annotation', async function () {
       const parseResult = await adapter.parse('a: "x" y\nb: !custom 1\n');
 
-      assert.isUndefined(parseResult.result);
+      assert.deepEqual(toValue(parseResult.result), { a: 'x', b: '1' });
+      assert.lengthOf(parseResult.warnings, 1);
       assert.lengthOf(parseResult.errors, 1);
       assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
@@ -612,6 +612,83 @@ describe('adapter', function () {
     }
   });
 
+  context('given YAML 1.2 with a tag that is not resolved', function () {
+    for (const [source, expected, tag] of [
+      ['a: !!binary aGk=\n', { a: 'aGk=' }, 'tag:yaml.org,2002:binary'],
+      ['a: !!binary |\n  aGk=\n  aGk=\n', { a: 'aGk=\naGk=\n' }, 'tag:yaml.org,2002:binary'],
+      ['a: !!timestamp 2024-01-01\n', { a: '2024-01-01' }, 'tag:yaml.org,2002:timestamp'],
+      ['a: !!set {x, y}\n', { a: { x: null, y: null } }, 'tag:yaml.org,2002:set'],
+      ['a: !!omap [x: 1]\n', { a: [{ x: 1 }] }, 'tag:yaml.org,2002:omap'],
+      ['a: !mine "5"\n', { a: '5' }, '!mine'],
+      ['a: !mine 5\n', { a: '5' }, '!mine'],
+      ['a: !mine\n  b: 1\n', { a: { b: 1 } }, '!mine'],
+      ['a: !!int foo\n', { a: 'foo' }, 'tag:yaml.org,2002:int'],
+      ['a: !!int "foo"\n', { a: 'foo' }, 'tag:yaml.org,2002:int'],
+      ['a: !!bool |\n  foo\n', { a: 'foo\n' }, 'tag:yaml.org,2002:bool'],
+      ['a: !mine\n', { a: '' }, '!mine'],
+    ] as [string, unknown, string][]) {
+      specify(`should keep the value and warn given ${JSON.stringify(source)}`, async function () {
+        const { result, annotations } = await adapter.parse(source);
+
+        assert.deepEqual(toValue(result), expected);
+        assert.lengthOf(annotations, 1);
+
+        const warning = annotations.get(0)!;
+        assert.isTrue(includesClasses(warning, ['warning']));
+        assert.include(toValue(warning) as string, `"${tag}"`);
+        assert.include(toValue(warning) as string, 'The value is kept as written.');
+        assert.strictEqual(warning.startOffset, 3);
+      });
+
+      specify(
+        `should keep the value in strict mode given ${JSON.stringify(source)}`,
+        async function () {
+          const { result } = await adapter.parse(source, { strict: true });
+
+          assert.deepEqual(toValue(result), expected);
+        },
+      );
+    }
+
+    specify(
+      'should keep strings that are only strings because of the tag in a round trip',
+      async function () {
+        const source = 'a: !mine 5\nb: !mine null\nc: !mine text\nd: !mine "\\x41"\n';
+        const { result } = await adapter.parse(source, { style: true });
+        const yaml = toYAML(result!, { preserveStyle: true }) as string;
+
+        assert.strictEqual(yaml, 'a: "5"\nb: "null"\nc: text\nd: "\\x41"\n');
+      },
+    );
+
+    specify('should not merge an explicit !!merge key in strict mode', async function () {
+      const source = 'a: &a {x: 1}\nb:\n  !!merge <<: *a\n';
+      const { result } = await adapter.parse(source, { strict: true });
+
+      assert.deepEqual(toValue(result), { a: { x: 1 }, b: { '<<': { x: 1 } } });
+    });
+
+    specify('should detect what it parses in strict mode', async function () {
+      assert.isTrue(await adapter.detect('a: !!timestamp foo\n', { strict: true }));
+      assert.isTrue(await adapter.detect('a: !!set {x: 1}\n', { strict: true }));
+    });
+
+    specify('should not warn about tags of discarded documents', async function () {
+      const { warnings } = await adapter.parse('a: 1\n---\nb: !mine 2\n');
+
+      assert.lengthOf(warnings, 1);
+    });
+
+    specify('should resolve the tags of the JSON schema without warning', async function () {
+      const source =
+        'a: !!int 5\nb: !!str 5\nc: !!null null\nd: !!bool true\ne: ! 5\nf: !!null\ng: !!str\n';
+      const { result, annotations } = await adapter.parse(source);
+
+      assert.deepEqual(toValue(result), { a: 5, b: '5', c: null, d: true, e: '5', f: null, g: '' });
+      assert.lengthOf(annotations, 0);
+    });
+  });
+
   context('given double-quoted scalar continuing on an unindented line', function () {
     specify('should produce syntax error annotation', async function () {
       const parseResult = await adapter.parse('root: "a\nb"\n');
@@ -639,54 +716,34 @@ describe('adapter', function () {
   });
 
   context('given valid YAML 1.2 with unrecognized tag', function () {
-    specify('should throw error', async function () {
+    specify('should keep the value and produce a warning annotation', async function () {
       const unknownTagSpec = 'prop: !!unknowntag value';
+      const { result, warnings } = await adapter.parse(unknownTagSpec);
+      const warning = warnings.get(0)!;
 
-      try {
-        await adapter.parse(unknownTagSpec);
-        assert.fail('should throw YamlTagError');
-        // @ts-ignore
-      } catch (error: YamlTagError) {
-        assert.instanceOf(error, YamlTagError);
-        assert.include(error, {
-          specificTagName: 'tag:yaml.org,2002:unknowntag',
-          explicitTagName: '!!unknowntag',
-          tagKind: 'Scalar',
-          nodeCanonicalContent: undefined,
-          tagStartLine: 0,
-          tagStartCharacter: 6,
-          tagStartOffset: 6,
-          tagEndLine: 0,
-          tagEndCharacter: 18,
-          tagEndOffset: 18,
-        });
-      }
+      assert.deepEqual(toValue(result), { prop: 'value' });
+      assert.strictEqual(
+        toValue(warning),
+        'Tag "tag:yaml.org,2002:unknowntag" was not recognized. The value is kept as written.',
+      );
+      assert.deepEqual([warning.startLine, warning.startCharacter, warning.startOffset], [0, 6, 6]);
+      assert.deepEqual([warning.endLine, warning.endCharacter, warning.endOffset], [0, 18, 18]);
     });
   });
 
   context('given valid YAML 1.2 with node content failing constraints imposed by tag', function () {
-    specify('should throw error', async function () {
+    specify('should keep the value and produce a warning annotation', async function () {
       const unknownTagSpec = 'prop: !!int value';
+      const { result, warnings } = await adapter.parse(unknownTagSpec);
+      const warning = warnings.get(0)!;
 
-      try {
-        await adapter.parse(unknownTagSpec);
-        assert.fail('should throw YamlTagError');
-        // @ts-ignore
-      } catch (error: YamlTagError) {
-        assert.instanceOf(error, YamlTagError);
-        assert.include(error, {
-          specificTagName: 'tag:yaml.org,2002:int',
-          explicitTagName: '!!int',
-          tagKind: 'Scalar',
-          nodeCanonicalContent: 'value',
-          tagStartLine: 0,
-          tagStartCharacter: 6,
-          tagStartOffset: 6,
-          tagEndLine: 0,
-          tagEndCharacter: 11,
-          tagEndOffset: 11,
-        });
-      }
+      assert.deepEqual(toValue(result), { prop: 'value' });
+      assert.strictEqual(
+        toValue(warning),
+        'Node couldn\'t be resolved against the tag "tag:yaml.org,2002:int". The value is kept as written.',
+      );
+      assert.deepEqual([warning.startLine, warning.startCharacter, warning.startOffset], [0, 6, 6]);
+      assert.deepEqual([warning.endLine, warning.endCharacter, warning.endOffset], [0, 11, 11]);
     });
   });
 

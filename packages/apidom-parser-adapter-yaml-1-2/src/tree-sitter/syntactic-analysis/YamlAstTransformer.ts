@@ -506,6 +506,10 @@ const transformCollection = (
   const typedNode = node as unknown as TypedNode;
   const children = node.children || [];
 
+  if (node.tagError !== undefined) {
+    ctx.annotations.push(createAnnotation(node.tagError, 'warning', node.tag!));
+  }
+
   if (ctx.style) {
     if (ctx.flowCollectionPadding === null && node.styleGroup === YamlStyleGroup.Flow) {
       ctx.flowCollectionPadding = detectFlowPadding(typedNode);
@@ -619,6 +623,9 @@ const transformScalar = (node: YamlScalar, ctx: TransformContext): Element => {
   }
 
   maybeAddSourceMap(node as unknown as TypedNode, element, ctx);
+  if (node.tagError !== undefined && !isEmptyNode) {
+    ctx.annotations.push(createAnnotation(node.tagError, 'warning', node.tag!));
+  }
   reportSyntaxErrors(node, ctx);
   return element;
 };
