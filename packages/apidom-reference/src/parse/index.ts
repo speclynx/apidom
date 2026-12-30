@@ -1,6 +1,6 @@
 import { isEmpty } from 'ramda';
-import { ParseResultElement } from '@speclynx/apidom-datamodel';
-import { selectBestMatch } from '@swaggerexpert/media-types';
+import { AnnotationElement, ParseResultElement } from '@speclynx/apidom-datamodel';
+import { matches, selectBestMatch } from '@swaggerexpert/media-types';
 
 import * as url from '../util/url.ts';
 import File from '../File.ts';
@@ -39,13 +39,27 @@ const parseFile = async (file: File, options: ReferenceOptions): Promise<ParseRe
   }
 
   try {
-    const { plugin, result } = await plugins.run('parse', [file, options], parsers);
+    const { plugin, result, failures } = await plugins.run('parse', [file, options], parsers);
 
     // empty files handling
     if (!plugin.allowEmpty && result.isEmpty) {
       return Promise.reject(
         new ParseError(`Error while parsing file "${file.uri}": file is empty`),
       );
+    }
+
+    // text/plain is the media type of a file that was given none
+    const isListed = !matches('text/plain', file.mediaType) && parsers.some(isListing);
+
+    // no parser is meant for the file, so the one that failed may have been the right one
+    if (failures.length > 0 && !isListed) {
+      const [{ plugin: failedPlugin, error }] = failures;
+      const reason = error?.cause?.message ?? error?.message ?? error;
+      const annotation = new AnnotationElement(
+        `Parser "${failedPlugin.name}" failed, parser "${plugin.name}" was used instead: ${reason}`,
+      );
+      annotation.classes.push('warning');
+      result.push(annotation);
     }
 
     return result;
