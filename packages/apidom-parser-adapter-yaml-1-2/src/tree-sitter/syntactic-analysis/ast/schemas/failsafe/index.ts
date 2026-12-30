@@ -5,6 +5,12 @@ import GenericMappingTag from './GenericMapping.ts';
 import GenericSequenceTag from './GenericSequence.ts';
 import GenericStringTag from './GenericString.ts';
 import ScalarTag from '../ScalarTag.ts';
+import { YamlStyle } from '../../nodes/YamlStyle.ts';
+
+export interface SchemaOptions {
+  // when false, a value with a tag that can't be resolved is kept as written
+  readonly throwOnTagError?: boolean;
+}
 
 /**
  * @public
@@ -14,7 +20,10 @@ class FailsafeSchema {
 
   public tagDirectives: YamlDirective[];
 
-  constructor() {
+  protected throwOnTagError: boolean;
+
+  constructor({ throwOnTagError = true }: SchemaOptions = {}) {
+    this.throwOnTagError = throwOnTagError;
     this.tags = [];
     this.tagDirectives = [];
     this.registerTag(new GenericMappingTag());
@@ -70,6 +79,16 @@ class FailsafeSchema {
     return this;
   }
 
+  protected handleTagError(node: any, error: YamlTagError): any {
+    if (this.throwOnTagError) throw error;
+
+    node.tagError = `${error.message} The value is kept as written.`;
+    // serializers don't write the tag back, and without it the source text of a plain scalar
+    // can mean another value, e.g. a number
+    if (node.style === YamlStyle.Plain) node.rawContent = undefined;
+    return node;
+  }
+
   public resolve(node: any): any {
     const specificTagName = this.toSpecificTagName(node);
 
@@ -88,7 +107,7 @@ class FailsafeSchema {
 
     // mechanism for resolving node (tag implementation) not found
     if (typeof tag === 'undefined') {
-      throw new YamlTagError(`Tag "${specificTagName}" was not recognized.`, {
+      const error = new YamlTagError(`Tag "${specificTagName}" was not recognized.`, {
         specificTagName,
         explicitTagName: node.tag.explicitName,
         tagKind: node.tag.kind,
@@ -100,23 +119,28 @@ class FailsafeSchema {
         tagEndOffset: node.tag.endOffset,
         node: node.clone(),
       });
+      return this.handleTagError(canonicalNode, error);
     }
 
     // node content is not compatible with resolving mechanism (tag implementation)
     if (!tag.test(canonicalNode)) {
-      throw new YamlTagError(`Node couldn't be resolved against the tag "${specificTagName}"`, {
-        specificTagName,
-        explicitTagName: node.tag.explicitName,
-        tagKind: node.tag.kind,
-        tagStartLine: node.tag.startLine,
-        tagStartCharacter: node.tag.startCharacter,
-        tagStartOffset: node.tag.startOffset,
-        tagEndLine: node.tag.endLine,
-        tagEndCharacter: node.tag.endCharacter,
-        tagEndOffset: node.tag.endOffset,
-        nodeCanonicalContent: canonicalNode.content,
-        node: node.clone(),
-      });
+      const error = new YamlTagError(
+        `Node couldn't be resolved against the tag "${specificTagName}".`,
+        {
+          specificTagName,
+          explicitTagName: node.tag.explicitName,
+          tagKind: node.tag.kind,
+          tagStartLine: node.tag.startLine,
+          tagStartCharacter: node.tag.startCharacter,
+          tagStartOffset: node.tag.startOffset,
+          tagEndLine: node.tag.endLine,
+          tagEndCharacter: node.tag.endCharacter,
+          tagEndOffset: node.tag.endOffset,
+          nodeCanonicalContent: canonicalNode.content,
+          node: node.clone(),
+        },
+      );
+      return this.handleTagError(canonicalNode, error);
     }
 
     return tag.resolve(canonicalNode);

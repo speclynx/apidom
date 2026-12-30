@@ -3,7 +3,6 @@ import { AnnotationElement, ParseResultElement } from '@speclynx/apidom-datamode
 
 import JsonSchema from './ast/schemas/json/index.ts';
 import YamlReferenceManager from './ast/anchors-aliases/ReferenceManager.ts';
-import YamlTagError from './ast/errors/YamlTagError.ts';
 import transformCstToYamlAst from './CstTransformer.ts';
 import { transformYamlAstToApiDOM } from './YamlAstTransformer.ts';
 
@@ -50,7 +49,7 @@ const isStackOverflow = (error: unknown): boolean =>
  */
 const analyze = (cst: Tree, { sourceMap = false, style = false } = {}): ParseResultElement => {
   const cursor = cst.walk();
-  const schema = new JsonSchema();
+  const schema = new JsonSchema({ throwOnTagError: false });
   const referenceManager = new YamlReferenceManager();
 
   let parseResult;
@@ -65,16 +64,11 @@ const analyze = (cst: Tree, { sourceMap = false, style = false } = {}): ParseRes
     // Pass 2: YAML AST -> ApiDOM (direct transformation)
     parseResult = transformYamlAstToApiDOM(yamlAst, { sourceMap, style });
   } catch (error: unknown) {
-    // an unrecognized tag must not hide the syntax error
-    const hidesSyntaxError = error instanceof YamlTagError && cst.rootNode.hasError;
+    // both transformations are recursive
+    if (!isStackOverflow(error)) throw error;
 
     parseResult = new ParseResultElement();
-    if (isStackOverflow(error)) {
-      // both transformations are recursive
-      parseResult.push(createError('(Error YAML nested too deep)', cst.rootNode));
-    } else if (!hidesSyntaxError) {
-      throw error;
-    }
+    parseResult.push(createError('(Error YAML nested too deep)', cst.rootNode));
   } finally {
     cursor.delete();
   }

@@ -13,7 +13,7 @@ export const detect = async (
   }
 
   try {
-    const document = parseDocument(source, { version: '1.2' });
+    const document = parseDocument(source, { version: '1.2', resolveKnownTags: false });
     // Filter out MULTIPLE_DOCS errors (handled as warning in parse)
     if (document.errors.some((e) => e.code !== 'MULTIPLE_DOCS')) return false;
     if (rootField === undefined) return true;
@@ -38,7 +38,9 @@ export const parse = async (source: string): Promise<ParseResultElement> => {
     return parseResult;
   }
 
-  const document = parseDocument(source, { version: '1.2' });
+  // values of tags like !!binary or !!timestamp are kept as text, as they'd resolve to objects
+  // ApiDOM has no element for
+  const document = parseDocument(source, { version: '1.2', resolveKnownTags: false });
 
   // Handle document errors
   for (const error of document.errors) {

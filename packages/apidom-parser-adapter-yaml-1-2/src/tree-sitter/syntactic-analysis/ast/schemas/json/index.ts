@@ -1,4 +1,4 @@
-import FailsafeSchema from '../failsafe/index.ts';
+import FailsafeSchema, { type SchemaOptions } from '../failsafe/index.ts';
 import BooleanTag from './Boolean.ts';
 import FloatingPointTag from './FloatingPoint.ts';
 import IntegerTag from './Integer.ts';
@@ -11,8 +11,8 @@ import GenericMapping from '../failsafe/GenericMapping.ts';
  * @public
  */
 class JsonSchema extends FailsafeSchema {
-  constructor() {
-    super();
+  constructor(options?: SchemaOptions) {
+    super(options);
     /**
      * We're registering more specific tags before more generic ones from Failsafe schema.
      */

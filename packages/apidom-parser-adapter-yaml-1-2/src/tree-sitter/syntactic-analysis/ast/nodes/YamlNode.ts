@@ -30,6 +30,9 @@ class YamlNode extends Node {
 
   public commentBefore?: string;
 
+  // why the tag couldn't be resolved
+  public tagError?: string;
+
   constructor({ anchor, tag, style, styleGroup, ...rest }: YamlNodeOptions) {
     super({ ...rest });
     this.anchor = anchor;

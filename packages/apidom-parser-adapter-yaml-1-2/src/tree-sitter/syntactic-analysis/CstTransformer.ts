@@ -485,7 +485,7 @@ const createTransformers = (transformerMap: TransformerMap): TransformerMap => (
 
       registerAnchor(emptyScalarNode, ctx);
 
-      return emptyScalarNode;
+      return ctx.schema.resolve(emptyScalarNode);
     }
 
     return [];
