@@ -902,16 +902,29 @@ await parse('/home/user/oas.json', {
 
 #### Parser plugin options
 
-Parser plugins accept additional options like `allowEmpty`, `sourceMap`, or `style`. It's possible to **change** parser plugin
+Parser plugins accept additional options:
+
+Option | Type | Default | Description
+--- | --- | --- | ---
+`allowEmpty` | `Boolean` | `true` | Allow files with no content.
+`sourceMap` | `Boolean` | `false` | Generate source maps. Requires `strict: false`.
+`style` | `Boolean` | `false` | Capture format-specific style information for round-trip preservation. Requires `strict: false`.
+`strict` | `Boolean` | `true` | Use `JSON.parse` or the [yaml](https://www.npmjs.com/package/yaml) library instead of tree-sitter. The default differs from the one of the parser adapters, which is `false`.
+
+The `strict` option also decides which YAML schema plain scalars are read with, see
+[Parsing modes](https://github.com/speclynx/apidom/tree/main/packages/apidom-parser-adapter-yaml-1-2#parsing-modes).
+
+It's possible to **change** parser plugin
 **options globally** by mutating global `parse` options:
 
 ```js
 import { options, parse } from '@speclynx/apidom-reference';
 
-options.parser.parserOpts = {
+options.parse.parserOpts = {
   allowEmpty: false,
   sourceMap: true,
   style: true,
+  strict: false,
 };
 
 await parse('/home/user/oas.json', {
@@ -927,7 +940,7 @@ import { parse } from '@speclynx/apidom-reference';
 await parse('/home/user/oas.json', {
   parse: {
     mediaType: 'application/openapi+json;version=3.1.2',
-    parserOpts: { allowEmpty: false, sourceMap: true, style: true },
+    parserOpts: { allowEmpty: false, sourceMap: true, style: true, strict: false },
   },
 });
 ```
@@ -944,6 +957,7 @@ interface ParserPlugin {
   allowEmpty: boolean;
   sourceMap: boolean;
   style: boolean;
+  strict: boolean;
   fileExtensions: string[];
   mediaTypes: string[];
 
@@ -1613,7 +1627,7 @@ and [Parse component](#parse-component) (file content is parsed) are used under 
 import { resolve } from '@speclynx/apidom-reference';
 
 await resolve('/home/user/oas.json', {
-  parse: { mediType: 'application/openapi+json;version=3.1.2' },
+  parse: { mediaType: 'application/openapi+json;version=3.1.2' },
 }); // Promise<ReferenceSet>
 ```
 
@@ -2929,7 +2943,7 @@ of the entry document, so it's theoretically always faster than the dereferencin
 import { resolve, dereference } from '@speclynx/apidom-reference';
 
 const refSet = await resolve('/home/user/oas.json', {
-  parse: { mediType: 'application/openapi+json;version=3.1.2' },
+  parse: { mediaType: 'application/openapi+json;version=3.1.2' },
 });
 
 const dereferenced = await dereference('/home/user/oas.json', {
@@ -3652,7 +3666,7 @@ so it's theoretically always faster on huge amount of external dependencies than
 import { resolve, bundle } from '@speclynx/apidom-reference';
 
 const refSet = await resolve('/home/user/oas.json', {
-  parse: { mediType: 'application/openapi+json;version=3.1.2' },
+  parse: { mediaType: 'application/openapi+json;version=3.1.2' },
 });
 
 const bundled = await bundle('/home/user/oas.json', {
