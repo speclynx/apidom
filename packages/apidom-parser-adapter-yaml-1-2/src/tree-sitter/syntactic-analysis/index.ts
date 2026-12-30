@@ -12,17 +12,15 @@ import { transformYamlAstToApiDOM } from './YamlAstTransformer.ts';
  */
 export type { Tree };
 
-const createError = (message: string, node: Node, sourceMap: boolean): AnnotationElement => {
+const createError = (message: string, node: Node): AnnotationElement => {
   const element = new AnnotationElement(message);
   element.classes.push('error');
-  if (sourceMap) {
-    element.startLine = node.startPosition.row;
-    element.startCharacter = node.startPosition.column;
-    element.startOffset = node.startIndex;
-    element.endLine = node.endPosition.row;
-    element.endCharacter = node.endPosition.column;
-    element.endOffset = node.endIndex;
-  }
+  element.startLine = node.startPosition.row;
+  element.startCharacter = node.startPosition.column;
+  element.startOffset = node.startIndex;
+  element.endLine = node.endPosition.row;
+  element.endCharacter = node.endPosition.column;
+  element.endOffset = node.endIndex;
   return element;
 };
 
@@ -73,7 +71,7 @@ const analyze = (cst: Tree, { sourceMap = false, style = false } = {}): ParseRes
     parseResult = new ParseResultElement();
     if (isStackOverflow(error)) {
       // both transformations are recursive
-      parseResult.push(createError('(Error YAML nested too deep)', cst.rootNode, sourceMap));
+      parseResult.push(createError('(Error YAML nested too deep)', cst.rootNode));
     } else if (!hidesSyntaxError) {
       throw error;
     }
@@ -83,7 +81,8 @@ const analyze = (cst: Tree, { sourceMap = false, style = false } = {}): ParseRes
 
   // syntax errors the transformations don't reach, e.g. in documents after the first one
   if (cst.rootNode.hasError && parseResult.errors.length === 0) {
-    parseResult.push(createError('(Error YAML syntax error)', findSyntaxError(cst), sourceMap));
+    const message = '(Error YAML syntax error) Content around it may be missing from the result.';
+    parseResult.push(createError(message, findSyntaxError(cst)));
   }
 
   return parseResult;
