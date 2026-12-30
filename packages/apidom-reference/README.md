@@ -62,7 +62,8 @@ Standard ApiDOM parser adapter can only parse strings. Parser plugins are capabl
 import { parse } from '@speclynx/apidom-reference';
 
 await parse('/home/user/oas.json', {
-  parse: { mediaType: 'application/openapi+json;version=3.1.2' }
+  parse: { mediaType: 'application/openapi+json;version=3.1.2' },
+  resolve: { resolverOpts: { fileAllowList: ['*.json'] } }
 });
 ```
 
