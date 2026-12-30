@@ -4,6 +4,9 @@ import { StringElement, isParseResultElement, isStringElement } from '@speclynx/
 
 import File from '../../../../src/File.ts';
 import BinaryParser from '../../../../src/parse/parsers/binary/index-node.ts';
+import JSONParser from '../../../../src/parse/parsers/json/index.ts';
+import defaultOptions from '../../../../src/options/index.ts';
+import { merge as mergeOptions } from '../../../../src/options/util.ts';
 
 describe('parsers', function () {
   context('BinaryParser - node', function () {
@@ -41,6 +44,39 @@ describe('parsers', function () {
           const parser = new BinaryParser();
 
           assert.isTrue(await parser.canParse(file));
+        });
+      });
+
+      context('given a media type', function () {
+        const createOptions = (parserMediaType: string) =>
+          mergeOptions(defaultOptions, {
+            parse: { parsers: [new JSONParser({ mediaTypes: [parserMediaType] })] },
+          });
+
+        specify('should return false when another parser lists it', function () {
+          const file = new File({ uri: '/file', data: 'data', mediaType: 'application/json' });
+
+          assert.isFalse(new BinaryParser().canParse(file, createOptions('application/json')));
+        });
+
+        specify('should return true when no other parser lists it', function () {
+          const file = new File({ uri: '/file.png', data: 'data', mediaType: 'image/png' });
+
+          assert.isTrue(new BinaryParser().canParse(file, createOptions('application/json')));
+        });
+
+        specify('should return true when only the binary parser lists it', function () {
+          const file = new File({ uri: '/file.png', data: 'data', mediaType: 'image/png' });
+          const parser = new BinaryParser({ mediaTypes: ['image/png'] });
+          const options = mergeOptions(defaultOptions, { parse: { parsers: [parser] } });
+
+          assert.isTrue(parser.canParse(file, options));
+        });
+
+        specify('should return true when another parser lists the default one', function () {
+          const file = new File({ uri: '/file.png', data: 'data' });
+
+          assert.isTrue(new BinaryParser().canParse(file, createOptions('text/plain')));
         });
       });
 

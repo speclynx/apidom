@@ -776,7 +776,7 @@ Can parse any binary or non-binary file and return it's content as `base64` enco
 This parser is uniquely identified by `binary` name.
 
 
-**All** media types are supported.
+**All** media types are supported, except the ones that another parser plugin lists (`text/plain` doesn't count).
 
 #### Parser plugins execution order
 
@@ -784,7 +784,7 @@ It's important to understand that default parser plugins are run in specific ord
 by the [options.parse.parsers](https://github.com/speclynx/apidom/blob/ba888d711a4292e8ed0b72e343c4902a4bf0d45a/packages/apidom-reference/src/configuration/saturated.ts#L22) option.
 Every plugin is pulled from `options.parse.parsers` option, and it's `canParse` method is called to determine
 whether the plugin can parse the URI. If `canParse` returns `true`, `parse` method of plugin is called
-and result from parsing is returned. No subsequent parser plugins are run. If `canParse` returns
+and when it succeeds, result from parsing is returned. No subsequent parser plugins are run. If `canParse` returns
 `false`, next parser plugin is pulled and this process is repeated until one of the parser plugins `canParse` method
 returns `true` or until entire list of parser plugins is exhausted (throws error).
 
@@ -808,7 +808,12 @@ returns `true` or until entire list of parser plugins is exhausted (throws error
   new BinaryParser({ allowEmpty: true }),
 ]
 ```
+
 Most specific parser plugins are listed first, most generic are listed last.
+
+If a plugin fails, the next one that can parse the file is used. The `binary` plugin accepts any file, except the ones with
+a `mediaType` that another plugin lists, so list your custom plugins before it. When no plugin lists the `mediaType`,
+the result holds a `warning` annotation with the reason of the failure.
 
 It's possible to **change** the parser plugins **order globally** by mutating global `parse` options:
 

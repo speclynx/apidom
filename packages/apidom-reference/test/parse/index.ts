@@ -1,7 +1,13 @@
 import { Buffer } from 'node:buffer';
 import path from 'node:path';
 import { assert } from 'chai';
-import { isParseResultElement, hasElementSourceMap } from '@speclynx/apidom-datamodel';
+import {
+  ParseResultElement,
+  StringElement,
+  isParseResultElement,
+  isStringElement,
+  hasElementSourceMap,
+} from '@speclynx/apidom-datamodel';
 import { toValue } from '@speclynx/apidom-core';
 import { mediaTypes } from '@speclynx/apidom-ns-openapi-3-1';
 import { fileURLToPath } from 'node:url';
@@ -10,11 +16,15 @@ import defaultOptions from '../../src/options/index.ts';
 import { merge as mergeOptions } from '../../src/options/util.ts';
 import parse from '../../src/parse/index.ts';
 import ParseError from '../../src/errors/ParseError.ts';
+import ParserError from '../../src/errors/ParserError.ts';
 import ResolveError from '../../src/errors/ResolveError.ts';
 import UnmatchedParserError from '../../src/errors/UnmatchedParserError.ts';
 import OpenAPIJSON3_1Parser from '../../src/parse/parsers/openapi-json-3-1/index.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const getRootCause = (error: any): Error =>
+  error.cause === undefined ? error : getRootCause(error.cause);
 
 describe('parse', function () {
   context('given URI with hash', function () {
@@ -304,6 +314,246 @@ describe('parse', function () {
       const parseResult = await parse(uri, options);
 
       assert.strictEqual(parseResult.api?.element, 'openApi3_1');
+      assert.lengthOf(parseResult.annotations, 0);
+    });
+  });
+
+  context('given a document with a syntax error', function () {
+    const uri = path.join(__dirname, 'fixtures', 'openapi-3-0-with-syntax-error.yaml');
+    const mediaType = 'application/openapi+yaml;version=3.0.4';
+    const createCustomParser = () => ({
+      name: 'custom',
+      allowEmpty: true,
+      canParse: () => true,
+      parse: () => new ParseResultElement([new StringElement('custom')]),
+    });
+
+    [mediaType, 'application/openapi;version=3.0.4', 'application/yaml'].forEach(
+      (listedMediaType) => {
+        specify(
+          `should reject with the error of the parser listing ${listedMediaType}`,
+          async function () {
+            const options = mergeOptions(defaultOptions, { parse: { mediaType: listedMediaType } });
+
+            try {
+              await parse(uri, options);
+              assert.fail('Should throw ParseError');
+            } catch (error: any) {
+              assert.instanceOf(error, ParseError);
+              assert.instanceOf(error.cause, ParserError);
+              assert.match(
+                getRootCause(error).message,
+                /^Missing closing "quote at line 3, column 14/,
+              );
+            }
+          },
+        );
+      },
+    );
+
+    specify(
+      'should reject with the error of the last parser given several fail',
+      async function () {
+        const failingParser = {
+          ...createCustomParser(),
+          parse: () => {
+            throw new Error('custom parser failed');
+          },
+        };
+        const options = mergeOptions(defaultOptions, {
+          parse: { mediaType, parsers: [...defaultOptions.parse.parsers, failingParser] },
+        });
+
+        try {
+          await parse(uri, options);
+          assert.fail('Should throw ParseError');
+        } catch (error: any) {
+          assert.instanceOf(error, ParseError);
+          assert.strictEqual(getRootCause(error).message, 'custom parser failed');
+        }
+      },
+    );
+
+    specify(
+      'should reject when the parser listing the media type is after the binary one',
+      async function () {
+        const failingParser = {
+          ...createCustomParser(),
+          parse: () => {
+            throw new Error('custom parser failed');
+          },
+        };
+        const { parsers } = defaultOptions.parse;
+        const options = mergeOptions(defaultOptions, {
+          parse: {
+            mediaType: 'application/yaml',
+            parsers: [
+              failingParser,
+              parsers.find(({ name }) => name === 'binary'),
+              parsers.find(({ name }) => name === 'yaml-1-2'),
+            ],
+          },
+        });
+
+        try {
+          await parse(uri, options);
+          assert.fail('Should throw ParseError');
+        } catch (error: any) {
+          assert.instanceOf(error, ParseError);
+          assert.match(getRootCause(error).message, /^Missing closing "quote at line 3, column 14/);
+        }
+      },
+    );
+
+    specify(
+      'should fall back to the binary parser given a parser listing text/plain',
+      async function () {
+        const failingParser = {
+          ...createCustomParser(),
+          mediaTypes: ['text/plain'],
+          parse: () => {
+            throw new Error('custom parser failed');
+          },
+        };
+        const options = mergeOptions(defaultOptions, {
+          parse: { parsers: [failingParser, ...defaultOptions.parse.parsers] },
+        });
+        const parseResult = await parse(uri, options);
+
+        assert.isTrue(isStringElement(parseResult.result));
+        assert.strictEqual(
+          toValue(parseResult.warnings.get(0)),
+          'Parser "custom" failed, parser "binary" was used instead: custom parser failed',
+        );
+      },
+    );
+
+    [undefined, 'reason'].forEach((thrownValue) => {
+      specify(`should warn when a parser throws ${thrownValue}`, async function () {
+        const failingParser = {
+          ...createCustomParser(),
+          parse: () => {
+            throw thrownValue;
+          },
+        };
+        const options = mergeOptions(defaultOptions, {
+          parse: { parsers: [failingParser, ...defaultOptions.parse.parsers.slice(-1)] },
+        });
+        const parseResult = await parse(uri, options);
+
+        assert.isTrue(isStringElement(parseResult.result));
+        assert.strictEqual(
+          toValue(parseResult.warnings.get(0)),
+          `Parser "custom" failed, parser "binary" was used instead: ${thrownValue}`,
+        );
+      });
+    });
+
+    specify('should use the binary parser when it is the first one', async function () {
+      const { parsers } = defaultOptions.parse;
+      const binaryParser = parsers.find(({ name }) => name === 'binary');
+      const options = mergeOptions(defaultOptions, {
+        parse: { parsers: [binaryParser, createCustomParser()] },
+      });
+      const parseResult = await parse(uri, options);
+
+      assert.notStrictEqual(toValue(parseResult.result), 'custom');
+      assert.lengthOf(parseResult.annotations, 0);
+    });
+
+    ['before', 'after'].forEach((position) => {
+      specify(`should let a parser ${position} the binary one take over`, async function () {
+        const { parsers } = defaultOptions.parse;
+        const binaryIndex = parsers.findIndex(({ name }) => name === 'binary');
+        const index = position === 'before' ? binaryIndex : binaryIndex + 1;
+        const options = mergeOptions(defaultOptions, {
+          parse: {
+            mediaType,
+            parsers: [...parsers.slice(0, index), createCustomParser(), ...parsers.slice(index)],
+          },
+        });
+        const parseResult = await parse(uri, options);
+
+        assert.strictEqual(toValue(parseResult.get(0)), 'custom');
+        assert.lengthOf(parseResult.annotations, 0);
+      });
+    });
+
+    specify('should warn when a parser takes over given no media type', async function () {
+      const { parsers } = defaultOptions.parse;
+      const options = mergeOptions(defaultOptions, {
+        parse: { parsers: [...parsers.slice(0, -1), createCustomParser(), ...parsers.slice(-1)] },
+      });
+      const parseResult = await parse(uri, options);
+
+      assert.strictEqual(toValue(parseResult.get(0)), 'custom');
+      assert.match(
+        toValue(parseResult.warnings.get(0)) as string,
+        /^Parser "openapi-yaml-3-0" failed, parser "custom" was used instead: Missing closing "quote/,
+      );
+    });
+
+    specify('should parse a listed media type given the binary parser first', async function () {
+      const { parsers } = defaultOptions.parse;
+      const options = mergeOptions(defaultOptions, {
+        parse: {
+          mediaType: 'application/json',
+          parsers: [...parsers.slice(-1), ...parsers.slice(0, -1)],
+        },
+      });
+      const parseResult = await parse(
+        path.join(__dirname, 'fixtures', 'sample-openapi-3-1-api.json'),
+        options,
+      );
+
+      assert.strictEqual(parseResult.api?.element, 'openApi3_1');
+    });
+
+    specify(
+      'should reject when the parser listing the media type refuses the extension',
+      async function () {
+        const { parsers } = defaultOptions.parse;
+        const options = mergeOptions(defaultOptions, {
+          parse: {
+            mediaType: mediaTypes.latest('json'),
+            parsers: [new OpenAPIJSON3_1Parser({ fileExtensions: ['.json'] }), parsers.at(-1)],
+          },
+        });
+
+        try {
+          await parse(uri, options);
+          assert.fail('Should throw UnmatchedParserError');
+        } catch (error: any) {
+          assert.instanceOf(error, UnmatchedParserError);
+        }
+      },
+    );
+
+    specify('should fall back to the binary parser given no media type', async function () {
+      const parseResult = await parse(uri, defaultOptions);
+
+      assert.isTrue(isStringElement(parseResult.result));
+      assert.match(
+        toValue(parseResult.warnings.get(0)) as string,
+        /^Parser "openapi-yaml-3-0" failed, parser "binary" was used instead: Missing closing "quote/,
+      );
+    });
+  });
+
+  context('given parser options that conflict', function () {
+    specify('should reject with the error of the parser', async function () {
+      const uri = path.join(__dirname, 'fixtures', 'sample-openapi-3-1-api.json');
+      const options = mergeOptions(defaultOptions, {
+        parse: { mediaType: mediaTypes.latest('json'), parserOpts: { sourceMap: true } },
+      });
+
+      try {
+        await parse(uri, options);
+        assert.fail('Should throw ParseError');
+      } catch (error: any) {
+        assert.instanceOf(error, ParseError);
+        assert.match(getRootCause(error).message, /^Cannot use sourceMap with strict parsing/);
+      }
     });
   });
 });

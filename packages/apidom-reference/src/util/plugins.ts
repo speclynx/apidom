@@ -20,18 +20,19 @@ export const filter = async (
  * is immediately returned and no further plugins are called.
  * If the promise rejects then the next plugin is called.
  * If ALL plugins fail, then the last error is thrown.
+ * The result comes with the failures of the plugins called before it.
  */
 export const run = async (method: string, parameters: any[], plugins: any[]): Promise<any> => {
-  let lastError;
+  const failures: { plugin: any; error: any }[] = [];
 
   for (const plugin of plugins) {
     try {
       const result = await plugin[method].call(plugin, ...parameters);
-      return { plugin, result };
+      return { plugin, result, failures };
     } catch (error: unknown) {
-      lastError = error;
+      failures.push({ plugin, error });
     }
   }
 
-  return Promise.reject(lastError);
+  return Promise.reject(failures.at(-1)?.error);
 };
