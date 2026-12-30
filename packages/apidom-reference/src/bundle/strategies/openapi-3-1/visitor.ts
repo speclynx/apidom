@@ -196,7 +196,7 @@ class OpenAPI3_1BundleVisitor {
    * its base URI or its retrieval URI, and external otherwise.
    */
   protected isEntryDocumentURI(uri: string): boolean {
-    return uri === this.entryURI || uri === this.entryBaseURI;
+    return uri === this.entryURI || url.equals(uri, this.entryBaseURI);
   }
 
   /**
@@ -354,7 +354,7 @@ class OpenAPI3_1BundleVisitor {
       return refSet.find(propEq(baseURI, 'uri'))!;
     }
 
-    const parseResult = await parse(url.unsanitize(baseURI), {
+    const parseResult = await parse(baseURI, {
       ...this.options,
       parse: { ...this.options.parse, mediaType: 'text/plain' },
     });
@@ -988,7 +988,7 @@ class OpenAPI3_1BundleVisitor {
         }
       } catch (error) {
         if (error instanceof EvaluationJsonSchemaUriError) {
-          schemaReference = await this.toReference(url.unsanitize($refBaseURI));
+          schemaReference = await this.toReference($refBaseURI);
           const referenceAsSchema = this.toSchemaDocument(
             (schemaReference.value as ParseResultElement).result as Element,
             toSourceContext(schemaReference) ?? this.sourceContext,

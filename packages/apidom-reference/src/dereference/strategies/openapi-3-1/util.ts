@@ -210,7 +210,7 @@ export const identifiedBy$self =
   (reference: Reference): boolean => {
     const result = (reference.value as ParseResultElement | undefined)?.result;
     try {
-      return resolveOpenAPI$selfField(reference.uri, result) === uri;
+      return url.equals(resolveOpenAPI$selfField(reference.uri, result), uri);
     } catch {
       // a document with an invalid $self has no identity
       return false;

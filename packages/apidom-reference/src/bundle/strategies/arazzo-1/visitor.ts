@@ -207,7 +207,7 @@ class Arazzo1BundleVisitor {
       return referenceBy$self;
     }
 
-    const parseResult = await parse(url.unsanitize(baseURI), {
+    const parseResult = await parse(baseURI, {
       ...this.options,
       parse: { ...this.options.parse, mediaType: 'text/plain' },
     });
@@ -466,14 +466,14 @@ class Arazzo1BundleVisitor {
       } catch (error) {
         if (error instanceof EvaluationJsonSchemaUriError) {
           if (isAnchor(uriToAnchor($refBaseURI))) {
-            schemaReference = await this.toReference(url.unsanitize($refBaseURI));
+            schemaReference = await this.toReference($refBaseURI);
             const selector = uriToAnchor($refBaseURI);
             const referenceAsSchema = maybeRefractToJSONSchemaElement(
               (schemaReference.value as ParseResultElement).result as Element,
             );
             $anchorEvaluate(selector, referenceAsSchema);
           } else {
-            schemaReference = await this.toReference(url.unsanitize($refBaseURI));
+            schemaReference = await this.toReference($refBaseURI);
             const selector = URIFragmentIdentifier.fromURIReference($refBaseURI);
             const referenceAsSchema = maybeRefractToJSONSchemaElement(
               (schemaReference.value as ParseResultElement).result as Element,

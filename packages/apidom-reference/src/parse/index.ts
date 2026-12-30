@@ -82,7 +82,7 @@ const parse = async (uri: string, options: ReferenceOptions): Promise<ParseResul
    * If it doesn't work for your use-case, then use a URL instead.
    */
   const file = new File({
-    uri: url.sanitize(url.stripHash(uri)),
+    uri: url.sanitize(url.stripHash(url.escape(uri))),
     mediaType: options.parse.mediaType,
   });
   const data = await readFile(file, options);

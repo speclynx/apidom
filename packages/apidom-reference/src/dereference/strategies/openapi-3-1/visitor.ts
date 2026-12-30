@@ -151,7 +151,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
     // the base URI is still the retrieval URI, which the document URI resolves against
     if (documentURI !== this.reference.uri && !this.reference.refSet?.has(documentURI)) {
       try {
-        await this.toReference(url.unsanitize(documentURI));
+        await this.toReference(documentURI);
       } catch {
         // without its document, the element is resolved against the retrieval URI
       }
@@ -602,7 +602,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
       }
 
       const operationId = toValue(linkElement.operationId) as string;
-      const reference = await this.toDocumentReference(url.unsanitize(this.reference.uri));
+      const reference = await this.toDocumentReference(this.reference.uri);
       const operationPath = find(
         (reference.value as ParseResultElement).result as Element,
         (p) =>
@@ -892,7 +892,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
 
     try {
       // compute baseURI using rules around $self, $id and $ref keywords
-      let reference = await this.toDocumentReference(url.unsanitize(this.reference.uri));
+      let reference = await this.toDocumentReference(this.reference.uri);
       let { uri: retrievalURI } = reference;
       const baseURI = url.stripHash(this.baseURI);
       // base URI in effect at the traversal root: the document base refined by
@@ -995,7 +995,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             }
 
             if (isExternalReference) {
-              reference = await this.toReference(url.unsanitize($refBaseURI));
+              reference = await this.toReference($refBaseURI);
             }
             const selector = uriToAnchor($refBaseURI);
             ({
@@ -1030,7 +1030,7 @@ class OpenAPI3_1DereferenceVisitor extends DereferenceVisitor<OpenAPI3_1Derefere
             }
 
             if (isExternalReference) {
-              reference = await this.toReference(url.unsanitize($refBaseURI));
+              reference = await this.toReference($refBaseURI);
             }
             jsonPointer = URIFragmentIdentifier.fromURIReference($refBaseURI);
             ({ element: referencedElement, ancestorSchema$ids } = jsonPointerLocate(

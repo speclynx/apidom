@@ -257,7 +257,7 @@ export async function dereferenceSourceDescriptions(
   options: ReferenceOptions,
   strategyName: string = 'arazzo-1',
 ): Promise<ParseResultElement[]> {
-  const retrievalURI = url.sanitize(url.stripHash(parseResultRetrievalURI));
+  const retrievalURI = url.sanitize(url.stripHash(url.escape(parseResultRetrievalURI)));
   const results: ParseResultElement[] = [];
 
   // get API from dereferenced parse result

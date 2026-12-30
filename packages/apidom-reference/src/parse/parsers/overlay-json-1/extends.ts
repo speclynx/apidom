@@ -30,7 +30,7 @@ export async function parseExtends(
   options: ReferenceOptions,
 ): Promise<void> {
   const { api } = parseResult;
-  const file = new File({ uri: url.sanitize(url.stripHash(parseResultRetrievalURI)) });
+  const file = new File({ uri: url.sanitize(url.stripHash(url.escape(parseResultRetrievalURI))) });
 
   if (!isOverlay1Element(api)) {
     return;

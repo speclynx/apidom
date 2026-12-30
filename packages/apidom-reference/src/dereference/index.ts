@@ -35,9 +35,13 @@ export const dereferenceApiDOM = async <T extends Element>(
     surrogateWrapping = true;
   }
 
+  // a fragment locates the element in its document, so the first # always starts it
+  const [documentURI, ...fragment] = options.resolve.baseURI.split('#');
+  const baseURI = [url.escape(documentURI), ...fragment].join('#');
+
   // strategies look up same-document references by a resolved, hence normalized, URI
   const file = new File({
-    uri: url.normalize(options.resolve.baseURI),
+    uri: url.normalize(baseURI),
     parseResult,
     mediaType: options.parse.mediaType,
   });
@@ -73,7 +77,7 @@ export const dereferenceApiDOM = async <T extends Element>(
 const dereference = async (uri: string, options: ReferenceOptions): Promise<ParseResultElement> => {
   const { refSet } = options.dereference;
   // the file is parsed as a whole document, so its URI has no fragment
-  const baseURI = url.normalize(url.stripHash(uri));
+  const baseURI = url.normalize(url.stripHash(url.escape(uri)));
   let parseResult;
 
   // if refSet was provided, use it to avoid unnecessary parsing

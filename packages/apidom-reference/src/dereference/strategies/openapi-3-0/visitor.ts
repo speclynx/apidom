@@ -338,7 +338,7 @@ class OpenAPI3_0DereferenceVisitor extends DereferenceVisitor<undefined> {
       }
 
       const operationId = toValue(linkElement.operationId) as string;
-      const reference = await this.toReference(url.unsanitize(this.reference.uri));
+      const reference = await this.toReference(this.reference.uri);
       const operationPath = find(
         (reference.value as ParseResultElement).result as Element,
         (p) =>
@@ -414,7 +414,7 @@ class OpenAPI3_0DereferenceVisitor extends DereferenceVisitor<undefined> {
     let entryReference = rootReference;
     try {
       // a single element being dereferenced is the root: the entry document is the one it belongs to
-      entryReference = await this.toReference(url.unsanitize(url.stripHash(rootReference.uri)));
+      entryReference = await this.toReference(url.stripHash(rootReference.uri));
     } catch {
       // without its document, the names are looked up in the root
     }
