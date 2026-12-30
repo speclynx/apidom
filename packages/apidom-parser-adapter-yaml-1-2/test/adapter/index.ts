@@ -257,7 +257,7 @@ describe('adapter', function () {
       const parseResult = await adapter.parse(syntaxErrorSpec, { sourceMap: true });
 
       assert.isFalse(parseResult.isEmpty);
-      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
   });
 
@@ -276,7 +276,7 @@ describe('adapter', function () {
         info: { version: '1.0.0', 'title Something': null },
       });
       assert.lengthOf(parseResult.errors, 1);
-      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
   });
 
@@ -290,7 +290,7 @@ describe('adapter', function () {
         info: { title: 'x', version: '1.0.0' },
         paths: {},
       });
-      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
   });
 
@@ -440,7 +440,7 @@ describe('adapter', function () {
         const parseResult = await adapter.parse(source, { sourceMap: true });
 
         assert.lengthOf(parseResult.errors, 1);
-        assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+        assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
       });
     }
   });
@@ -457,10 +457,91 @@ describe('adapter', function () {
         const error = parseResult.errors.get(0)!;
 
         assert.lengthOf(parseResult.errors, 1);
-        assert.strictEqual(toValue(error), '(Error YAML syntax error)');
+        assert.match(toValue(error) as string, /^\(Error YAML syntax error\)/);
         assert.strictEqual(error.startOffset, offset);
       });
     }
+  });
+
+  context('given YAML 1.2 with an annotated problem', function () {
+    const hint = 'Content around it may be missing from the result.';
+
+    // position is a start and an end, both as line, character and offset
+    for (const [name, source, message, position] of [
+      [
+        'syntax error',
+        "a: 1\nb: 'x\ny'\n",
+        `(Error YAML syntax error) ${hint}`,
+        [1, 3, 8, 1, 5, 10],
+      ],
+      [
+        'unexpected bracket',
+        '{"a": 1}\n}\n',
+        `(Error YAML syntax error) ${hint}`,
+        [0, 8, 8, 0, 8, 8],
+      ],
+      ['surplus bracket', '[1, 2]]\n', `(Error YAML syntax error) ${hint}`, [0, 6, 6, 0, 7, 7]],
+      [
+        'missing "]"',
+        'a: [1, 2\n',
+        `(Error YAML syntax error) Expected "]". ${hint}`,
+        [0, 8, 8, 0, 8, 8],
+      ],
+      [
+        'missing "}"',
+        'a: {b: 1\n',
+        `(Error YAML syntax error) Expected "}". ${hint}`,
+        [0, 8, 8, 0, 8, 8],
+      ],
+      [
+        'missing ":"',
+        'a: 1\ncc:[d]\n',
+        `(Error YAML syntax error) Expected ":". ${hint}`,
+        [1, 6, 11, 1, 6, 11],
+      ],
+      [
+        'root-level syntax error',
+        "---: {# c\n%'- ",
+        `(Error YAML syntax error) ${hint}`,
+        [0, 0, 0, 1, 4, 14],
+      ],
+      [
+        'syntax error in the second document',
+        'a: 1\n---\nb: [c\n',
+        `(Error YAML syntax error) ${hint}`,
+        [2, 5, 14, 2, 5, 14],
+      ],
+    ] as [string, string, string, number[]][]) {
+      for (const sourceMap of [true, false]) {
+        specify(
+          `should describe and locate ${name} given sourceMap=${sourceMap}`,
+          async function () {
+            const { errors } = await adapter.parse(source, { sourceMap });
+            const error = errors.get(0)!;
+
+            assert.strictEqual(toValue(error), message);
+            assert.deepEqual(
+              [
+                error.startLine,
+                error.startCharacter,
+                error.startOffset,
+                error.endLine,
+                error.endCharacter,
+                error.endOffset,
+              ],
+              position,
+            );
+          },
+        );
+      }
+    }
+
+    specify('should locate discarded documents without source maps', async function () {
+      const { result, warnings } = await adapter.parse('a: 1\n---\nb: 2\n');
+
+      assert.strictEqual(warnings.get(0)!.startLine, 1);
+      assert.isUndefined(result!.startLine);
+    });
   });
 
   context('given YAML 1.2 with syntax error and unrecognized tag', function () {
@@ -469,7 +550,7 @@ describe('adapter', function () {
 
       assert.isUndefined(parseResult.result);
       assert.lengthOf(parseResult.errors, 1);
-      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
   });
 
@@ -535,7 +616,7 @@ describe('adapter', function () {
     specify('should produce syntax error annotation', async function () {
       const parseResult = await adapter.parse('root: "a\nb"\n');
 
-      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
   });
 
@@ -2147,7 +2228,7 @@ describe('adapter', function () {
       specify(`should produce syntax error annotation for ${style} scalar`, async function () {
         const parseResult = await adapter.parse(source);
 
-        assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+        assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
       });
     }
 

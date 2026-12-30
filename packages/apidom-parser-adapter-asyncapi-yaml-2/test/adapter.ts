@@ -115,7 +115,7 @@ describe('adapter', function () {
       const parseResult = await adapter.parse(yamlSource);
 
       assert.isTrue(isAsyncApi2Element(parseResult.result));
-      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
   });
 

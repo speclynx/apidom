@@ -121,7 +121,7 @@ describe('adapter', function () {
       const parseResult = await adapter.parse(yamlSource);
 
       assert.isTrue(isOverlay1Element(parseResult.result));
-      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
 
     specify('should keep the entries below', async function () {
@@ -129,7 +129,7 @@ describe('adapter', function () {
 
       assert.isTrue(isOverlay1Element(parseResult.result));
       assert.deepEqual(toValue(parseResult.result), { overlay: '1.0.0', info: {} });
-      assert.strictEqual(toValue(parseResult.errors.get(0)), '(Error YAML syntax error)');
+      assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
   });
 

@@ -68,6 +68,18 @@ const maybeAddSourceMap = (node: TypedNode, element: Element, ctx: TransformCont
   SourceMapElement.transfer(node, element);
 };
 
+// annotations carry their position regardless of the sourceMap option
+const createAnnotation = (
+  message: string,
+  className: 'error' | 'warning',
+  node: TypedNode,
+): AnnotationElement => {
+  const element = new AnnotationElement(message);
+  element.classes.push(className);
+  SourceMapElement.transfer(node, element);
+  return element;
+};
+
 // find the first descendant matching a type path through the AST
 const findFirst = (node: TypedNode, path: string[]): TypedNode | undefined => {
   if (path.length === 0) return node;
@@ -472,10 +484,7 @@ const transformDocument = (node: YamlDocument, ctx: TransformContext): Element[]
 
   if (shouldWarnAboutMoreDocuments) {
     const message = 'Only first document within YAML stream will be used. Rest will be discarded.';
-    const element = new AnnotationElement(message);
-    element.classes.push('warning');
-    maybeAddSourceMap(node as unknown as TypedNode, element, ctx);
-    ctx.annotations.push(element);
+    ctx.annotations.push(createAnnotation(message, 'warning', node as unknown as TypedNode));
   }
 
   if (shouldSkipVisitingMoreDocuments) {
@@ -632,37 +641,21 @@ const transformComment = (node: YamlComment, ctx: TransformContext): CommentElem
 // Literal: Handles missing nodes (creates error annotation)
 const transformLiteral = (node: Literal, ctx: TransformContext): null => {
   if (node.isMissing) {
-    transformError(node as unknown as Error, ctx);
+    transformError(node, ctx);
   }
 
   return null;
 };
 
 // Error: Creates error annotation (adds to annotations array)
-const transformError = (node: Error, ctx: TransformContext): null => {
-  const message = node.isUnexpected
-    ? '(Unexpected YAML syntax error)'
-    : '(Error YAML syntax error)';
-  const element = new AnnotationElement(message);
-  element.classes.push('error');
-  maybeAddSourceMap(node as unknown as TypedNode, element, ctx);
+const transformError = (node: Error | Literal, ctx: TransformContext): null => {
+  // the error recovery also inserts tokens whose name says nothing to the user
+  const isNamed = node.type === 'literal' && [']', '}', ':'].includes(String(node.value));
+  const expected = isNamed ? ` Expected "${node.value}".` : '';
+  const message = `(Error YAML syntax error)${expected} Content around it may be missing from the result.`;
 
-  ctx.annotations.push(element);
+  ctx.annotations.push(createAnnotation(message, 'error', node));
   return null;
-};
-
-// Error at root level: Creates ParseResultElement with error annotation
-const transformRootError = (node: Error, ctx: TransformContext): ParseResultElement => {
-  const message = node.isUnexpected
-    ? '(Unexpected YAML syntax error)'
-    : '(Error YAML syntax error)';
-  const element = new AnnotationElement(message);
-  element.classes.push('error');
-  maybeAddSourceMap(node as unknown as TypedNode, element, ctx);
-
-  const parseResultElement = new ParseResultElement();
-  parseResultElement.push(element);
-  return parseResultElement;
 };
 
 export interface TransformOptions {
@@ -699,7 +692,8 @@ export const transformYamlAstToApiDOM = (
 
   // Handle root-level error (no valid stream, just an error node)
   if (rootNode.type === 'error') {
-    return transformRootError(rootNode as unknown as Error, ctx);
+    transformError(rootNode as unknown as Error, ctx);
+    return new ParseResultElement(ctx.annotations);
   }
 
   const result = transform(rootNode, ctx);
