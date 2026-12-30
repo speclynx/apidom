@@ -744,6 +744,52 @@ describe('adapter', function () {
     });
   });
 
+  // https://github.com/speclynx/apidom/issues/652
+  context('given an alias and its anchor', function () {
+    for (const [source, expected, name, offset] of [
+      ['b: *x\n', { b: '*x' }, 'x', 3],
+      ['- *x\n', ['*x'], 'x', 2],
+      ['{ *x }\n', { '*x': null }, 'x', 2],
+      ['a: &y 1\nb: *x\n', { a: 1, b: '*x' }, 'x', 11],
+      ['a: *x\nb: &x 1\n', { a: '*x', b: 1 }, 'x', 3],
+    ] as [string, unknown, string, number][]) {
+      specify(
+        `should warn about a missing anchor given ${JSON.stringify(source)}`,
+        async function () {
+          const { result, annotations } = await adapter.parse(source);
+
+          assert.deepEqual(toValue(result), expected);
+          assert.lengthOf(annotations, 1);
+
+          const warning = annotations.get(0)!;
+          assert.isTrue(includesClasses(warning, ['warning']));
+          assert.strictEqual(
+            toValue(warning),
+            `Alias "*${name}" has no anchor before it. It is kept as text.`,
+          );
+          assert.strictEqual(warning.startOffset, offset);
+        },
+      );
+    }
+
+    for (const source of [
+      'a: &x 1\nb: *x\n',
+      '&x a: 1\nb: *x\n',
+      'a: &x\nb: *x\n',
+      'a: &x\n  b: 1\nc: *x\n',
+      'a: &x\n  b: *x\n',
+      '[&x {a: 1}, *x]\n',
+      'a: &x |\n  text\nb: *x\n',
+      'a: "*x"\n',
+    ]) {
+      specify(`should not warn given ${JSON.stringify(source)}`, async function () {
+        const { annotations } = await adapter.parse(source);
+
+        assert.lengthOf(annotations, 0);
+      });
+    }
+  });
+
   context('given double-quoted scalar continuing on an unindented line', function () {
     specify('should produce syntax error annotation', async function () {
       const parseResult = await adapter.parse('root: "a\nb"\n');

@@ -45,6 +45,8 @@ interface TransformContext {
   // comments that were out-of-scope for a nested block and need to be
   // applied as commentBefore on the next sibling in the parent scope
   promotedComments: string[];
+  // names of the anchors visited so far, with the & indicator
+  anchors: Set<string>;
 }
 
 // Node with type property and flat position properties
@@ -506,6 +508,7 @@ const transformCollection = (
   const typedNode = node as unknown as TypedNode;
   const children = node.children || [];
 
+  if (node.anchor !== undefined) ctx.anchors.add(node.anchor.name);
   if (node.tagError !== undefined) {
     ctx.annotations.push(createAnnotation(node.tagError, 'warning', node.tag!));
   }
@@ -635,6 +638,12 @@ const transformScalar = (node: YamlScalar, ctx: TransformContext): Element => {
   }
 
   maybeAddSourceMap(node as unknown as TypedNode, element, ctx);
+  if (node.anchor !== undefined) ctx.anchors.add(node.anchor.name);
+  // an alias can only use an anchor that occurs before it (YAML 1.2 §7.1)
+  if (node.alias !== undefined && !ctx.anchors.has(`&${node.alias}`)) {
+    const message = `Alias "*${node.alias}" has no anchor before it. It is kept as text.`;
+    ctx.annotations.push(createAnnotation(message, 'warning', node));
+  }
   if (node.tagError !== undefined && !isEmptyNode) {
     ctx.annotations.push(createAnnotation(node.tagError, 'warning', node.tag!));
   }
@@ -700,6 +709,7 @@ export const transformYamlAstToApiDOM = (
     flowCollectionPadding: null,
     indentSeq: null,
     promotedComments: [],
+    anchors: new Set(),
   };
 
   const rootNode = yamlAst.rootNode as TypedNode | undefined;
