@@ -19,6 +19,8 @@ import ParseError from '../../src/errors/ParseError.ts';
 import ParserError from '../../src/errors/ParserError.ts';
 import ResolveError from '../../src/errors/ResolveError.ts';
 import UnmatchedParserError from '../../src/errors/UnmatchedParserError.ts';
+import UnmatchedResolverError from '../../src/errors/UnmatchedResolverError.ts';
+import FileResolverBrowser from '../../src/resolve/resolvers/file/index-browser.ts';
 import OpenAPIJSON3_1Parser from '../../src/parse/parsers/openapi-json-3-1/index.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -113,6 +115,46 @@ describe('parse', function () {
       } catch (error) {
         assert.instanceOf(error, ResolveError);
       }
+    });
+  });
+
+  context('given URI that no resolver can read', function () {
+    const parseError = async (uri: string, resolve: object): Promise<Error> => {
+      try {
+        await parse(uri, mergeOptions(defaultOptions, { resolve }));
+      } catch (error: any) {
+        assert.instanceOf(error, UnmatchedResolverError);
+        return error;
+      }
+      return assert.fail('Should throw UnmatchedResolverError');
+    };
+    const uri = path.join(__dirname, 'fixtures', 'sample-openapi-3-1-api.json');
+
+    specify('should name fileAllowList given a file it does not match', async function () {
+      const error = await parseError(uri, { resolverOpts: { fileAllowList: [] } });
+
+      assert.strictEqual(
+        error.message,
+        `Could not find a resolver that can read the file "${uri}". FileResolver only reads files matched by its "fileAllowList" option`,
+      );
+    });
+
+    specify('should not name fileAllowList given FileResolver for browsers', async function () {
+      const error = await parseError(uri, { resolvers: [new FileResolverBrowser()] });
+
+      assert.strictEqual(
+        error.message,
+        `Could not find a resolver that can read the file "${uri}"`,
+      );
+    });
+
+    specify('should not name fileAllowList given a URI of another scheme', async function () {
+      const error = await parseError('ftp://example.com/openapi.json', {});
+
+      assert.strictEqual(
+        error.message,
+        'Could not find a resolver that can read the file "ftp://example.com/openapi.json"',
+      );
     });
   });
 
