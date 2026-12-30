@@ -689,6 +689,61 @@ describe('adapter', function () {
     });
   });
 
+  // https://github.com/speclynx/apidom/issues/651
+  context('given duplicate keys', function () {
+    for (const [source, expected, name, offset] of [
+      ['a: 1\na: 2\n', { a: 2 }, 'a', 5],
+      ['{ a: 1, "a": 2 }\n', { a: 2 }, 'a', 8],
+      ['{ a, a }\n', { a: null }, 'a', 5],
+      ['a:\n  b: 1\n  b: 2\n', { a: { b: 2 } }, 'b', 12],
+      ['200: a\n"200": b\n', { 200: 'b' }, '200', 7],
+      ['- a: 1\n  a: 2\n', [{ a: 2 }], 'a', 9],
+      ['null: 1\n"": 2\n', { '': 2 }, '', 8],
+    ] as [string, unknown, string, number][]) {
+      specify(
+        `should keep the members and warn given ${JSON.stringify(source)}`,
+        async function () {
+          const { result, annotations } = await adapter.parse(source);
+
+          assert.deepEqual(toValue(result), expected);
+          assert.lengthOf(annotations, 1);
+
+          const warning = annotations.get(0)!;
+          assert.isTrue(includesClasses(warning, ['warning']));
+          assert.strictEqual(toValue(warning), `Duplicate key "${name}".`);
+          assert.strictEqual(warning.startOffset, offset);
+        },
+      );
+    }
+
+    specify('should warn about every repetition', async function () {
+      const { result, warnings } = await adapter.parse('a: 1\na: 2\na: 3\n');
+
+      assert.lengthOf(result as ObjectElement, 3);
+      assert.lengthOf(warnings, 2);
+    });
+
+    specify('should locate the warning at the key only', async function () {
+      const { annotations } = await adapter.parse('? a\n: 1\n? a\n: 2\n');
+
+      assert.lengthOf(annotations, 1);
+      assert.strictEqual(annotations.get(0)!.startOffset, 10);
+      assert.strictEqual(annotations.get(0)!.endOffset, 11);
+    });
+
+    specify('should not compare keys that are sequences or mappings', async function () {
+      const { annotations } = await adapter.parse('? [a]\n: 1\n? [b]\n: 2\n? {c: 1}\n: 3\n');
+
+      assert.lengthOf(annotations, 0);
+    });
+
+    specify('should not warn about the same key in different mappings', async function () {
+      const { annotations } = await adapter.parse('a: {b: 1}\nb: {b: 1}\nc: [b: 1, b: 2]\n');
+
+      assert.lengthOf(annotations, 0);
+    });
+  });
+
   context('given double-quoted scalar continuing on an unindented line', function () {
     specify('should produce syntax error annotation', async function () {
       const parseResult = await adapter.parse('root: "a\nb"\n');

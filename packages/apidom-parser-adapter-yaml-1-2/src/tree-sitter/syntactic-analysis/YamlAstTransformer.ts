@@ -27,7 +27,7 @@ import type YamlKeyValuePair from './ast/nodes/YamlKeyValuePair.ts';
 import type YamlSequence from './ast/nodes/YamlSequence.ts';
 import type YamlScalar from './ast/nodes/YamlScalar.ts';
 import type YamlNode from './ast/nodes/YamlNode.ts';
-import { isComment, isDocument } from './ast/nodes/predicates.ts';
+import { isComment, isDocument, isKeyValuePair, isScalar } from './ast/nodes/predicates.ts';
 import { YamlStyle, YamlStyleGroup } from './ast/nodes/YamlStyle.ts';
 
 // Transform context passed through transformation
@@ -537,6 +537,18 @@ const transformCollection = (
 // Mapping: Transforms to ObjectElement
 const transformMapping = (node: YamlMapping, ctx: TransformContext): ObjectElement => {
   const element = new ObjectElement();
+  const pairs = node.children.filter(isKeyValuePair) as { key?: unknown }[];
+  const names = new Set<string>();
+
+  // keys are compared by the property name they get in toValue, where 200 and "200" are the same
+  for (const key of pairs.map((pair) => pair.key).filter(isScalar)) {
+    const name = String(key.content ?? '');
+    if (names.has(name)) {
+      ctx.annotations.push(createAnnotation(`Duplicate key "${name}".`, 'warning', key));
+    }
+    names.add(name);
+  }
+
   transformCollection(element, node, ctx);
   return element;
 };
