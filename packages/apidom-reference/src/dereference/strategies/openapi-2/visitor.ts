@@ -363,7 +363,7 @@ class OpenAPI2DereferenceVisitor extends DereferenceVisitor<undefined> {
     let entryReference = rootReference;
     try {
       // a single element being dereferenced is the root: the entry document is the one it belongs to
-      entryReference = await this.toReference(url.unsanitize(url.stripHash(rootReference.uri)));
+      entryReference = await this.toReference(url.stripHash(rootReference.uri));
     } catch {
       // without its document, the names are looked up in the root
     }

@@ -147,7 +147,7 @@ export const identifiedBy$self =
     try {
       return (
         isArazzoSpecification1Element(result) &&
-        resolveArazzo$selfField(reference.uri, result) === uri
+        url.equals(resolveArazzo$selfField(reference.uri, result), uri)
       );
     } catch {
       // a document with an invalid $self has no identity

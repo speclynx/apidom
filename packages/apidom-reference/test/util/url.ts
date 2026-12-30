@@ -11,6 +11,8 @@ import {
   normalize,
   relative,
   stripHash,
+  equals,
+  escape,
   sanitize,
   unsanitize,
 } from '../../src/util/url.ts';
@@ -76,6 +78,14 @@ describe('util', function () {
           const fileSystemPathOutput = toFileSystemPath(fileSystemPathInput);
 
           assert.strictEqual(fileSystemPathOutput, '/home/user/#$&,?@');
+        });
+      });
+
+      context('given encoded + / : ; =', function () {
+        specify('should keep them encoded', function () {
+          const fileSystemPath = '/home/user/%2B%2F%3A%3B%3D%2b%2f';
+
+          assert.strictEqual(toFileSystemPath(fileSystemPath), fileSystemPath);
         });
       });
 
@@ -558,14 +568,64 @@ describe('util', function () {
       });
     });
 
+    context('equals', function () {
+      for (const [uri1, uri2, expected] of [
+        ['https://example.com/a', 'https://example.com/a', true],
+        ['https://example.com/~a', 'https://example.com/%7Ea', true],
+        ['https://example.com/[a]', 'https://example.com/%5Ba%5D', true],
+        ['https://example.com/a%2525', 'https://example.com/%61%2525', true],
+        ['https://example.com/100%', 'https://example.com/100%', true],
+        ['https://example.com/a', 'https://example.com/A', false],
+        ['https://example.com/a/b', 'https://example.com/a%2Fb', false],
+        ['https://example.com/a%23b', 'https://example.com/a%2523b', false],
+        ['https://example.com/a%20b', 'https://example.com/a%2520b', false],
+        ['https://example.com/100%', 'https://example.com/100%25', false],
+      ] as [string, string, boolean][]) {
+        specify(`should return ${expected} given ${uri1} and ${uri2}`, function () {
+          assert.strictEqual(equals(uri1, uri2), expected);
+          assert.strictEqual(equals(uri2, uri1), expected);
+        });
+      }
+    });
+
+    context('escape', function () {
+      for (const [uri, expected] of [
+        ['/x/root.json', '/x/root.json'],
+        ['/x/root.json#/info', '/x/root.json#/info'],
+        ['root.json#', 'root.json#'],
+        ['/x/root.json#/definitions/io.k8s.v1.Pod', '/x/root.json#/definitions/io.k8s.v1.Pod'],
+        ['/C#/root.json', '/C%23/root.json'],
+        ['./C#/F#/root.json#/info', './C%23/F%23/root.json#/info'],
+        ['C:\\my.dev\\C#\\root.json', 'C:\\my.dev\\C%23\\root.json'],
+        ['/x/root#/info', '/x/root#/info'],
+        ['/x/root#', '/x/root#'],
+        ['/x/root#/definitions/io.k8s.v1.Pod', '/x/root#/definitions/io.k8s.v1.Pod'],
+        ['/my.app#1/root.yaml', '/my.app%231/root.yaml'],
+        ['/100%/root.json', '/100%25/root.json'],
+        ['/100%/C#/root.json#/info', '/100%25/C%23/root.json#/info'],
+        ['/a%#41/root.json', '/a%25%2341/root.json'],
+        ['/a%20b/root.json', '/a%20b/root.json'],
+        ['file:///C%23/root#/info.json', 'file:///C%23/root#/info.json'],
+        ['https://example.com/root#/info.json', 'https://example.com/root#/info.json'],
+      ]) {
+        specify(`should return ${expected} given ${uri}`, function () {
+          assert.strictEqual(escape(uri), expected);
+        });
+      }
+    });
+
     context('sanitize', function () {
       context('given sanitized file system path', function () {
         specify('should return it unchanged', function () {
-          ['/home/user/q%3Fm.json', '/home/user/h%23sh.json', '/home/user/a%20b.json'].forEach(
-            (uri) => {
-              assert.strictEqual(sanitize(uri), uri);
-            },
-          );
+          [
+            '/home/user/q%3Fm.json',
+            '/home/user/h%23sh.json',
+            '/home/user/a%20b.json',
+            '/x%2Fy/a%2Bb%3Bc%3Ad%3De.json',
+            './a%252Bb.json',
+          ].forEach((uri) => {
+            assert.strictEqual(sanitize(uri), uri);
+          });
         });
       });
 

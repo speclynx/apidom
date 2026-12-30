@@ -80,7 +80,7 @@ export { default as UnmatchedParserError } from './errors/UnmatchedParserError.t
  */
 export const readFile = async (uri: string, options = {}): Promise<Buffer> => {
   const mergedOptions = mergeOptions(defaultOptions, options);
-  const file = new File({ uri: url.sanitize(uri) });
+  const file = new File({ uri: url.sanitize(url.escape(uri)) });
 
   return readFileFn(file, mergedOptions);
 };

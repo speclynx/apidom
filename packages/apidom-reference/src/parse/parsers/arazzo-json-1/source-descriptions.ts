@@ -206,7 +206,9 @@ export async function parseSourceDescriptions(
   parserName: string = 'arazzo-json-1',
 ): Promise<ParseResultElement[]> {
   const { api } = parseResult;
-  const file = new File({ uri: url.sanitize(url.stripHash(parseResultRetrievalURI)) });
+  const file = new File({
+    uri: url.sanitize(url.stripHash(url.escape(parseResultRetrievalURI))),
+  });
   const results: ParseResultElement[] = [];
 
   /**

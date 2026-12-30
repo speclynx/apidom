@@ -113,39 +113,13 @@ export interface ToFileSystemPathOptions {
  * @public
  */
 export const toFileSystemPath = (uri: string, options?: ToFileSystemPathOptions): string => {
-  // RegExp patterns to URL-decode special characters for local filesystem paths
-  const urlDecodePatterns = [
-    /%23/g,
-    '#',
-    /%24/g,
-    '$',
-    /%26/g,
-    '&',
-    /%2C/g,
-    ',',
-    /%3F/g,
-    '?',
-    /%40/g,
-    '@',
-  ];
-
   const keepFileProtocol = propOr(false, 'keepFileProtocol', options);
   const isWindowsPredicate: WindowsPredicate = propOr(isWindows, 'isWindows', options);
 
-  // Step 1: Manually decode characters that are not decoded by `decodeURI`.
-  // This includes characters such as "#" and "?", which have special meaning in URLs,
-  // but are just normal characters in a filesystem path. It runs before `decodeURI`,
-  // so that an encoded "%" (e.g. "%253F") isn't decoded twice.
-  let path = uri;
-  for (let i = 0; i < urlDecodePatterns.length; i += 2) {
-    // @ts-ignore
-    path = path.replace(urlDecodePatterns[i], urlDecodePatterns[i + 1]);
-  }
+  // Step 1: Decode the path, except for the encoded characters + / : ; =
+  let path = decodeURIComponent(uri.replace(/%(?=2B|2F|3A|3B|3D)/gi, '%25'));
 
-  // Step 2: `decodeURI` will decode characters such as Cyrillic characters, spaces, etc.
-  path = decodeURI(path);
-
-  // Step 3: If it's a "file://" URL, then format it consistently
+  // Step 2: If it's a "file://" URL, then format it consistently
   // or convert it to a local filesystem path
   let isFileUrl = path.substring(0, 7).toLowerCase() === 'file://';
   if (isFileUrl) {
@@ -169,7 +143,7 @@ export const toFileSystemPath = (uri: string, options?: ToFileSystemPathOptions)
     }
   }
 
-  // Step 4: Normalize Windows paths (unless it's a "file://" URL)
+  // Step 3: Normalize Windows paths (unless it's a "file://" URL)
   if (isWindowsPredicate() && !isFileUrl) {
     // Replace forward slashes with backslashes
     path = replaceAll('/', '\\', path);
@@ -362,17 +336,66 @@ export const relative = (from: string, to: string): string => {
 };
 
 /**
+ * Determines whether two URIs are the same, no matter if a character that doesn't need
+ * escaping is escaped in only one of them (`/~a` and `/%7Ea`).
+ * @public
+ */
+export const equals = (uri1: string, uri2: string): boolean => {
+  if (uri1 === uri2) return true;
+
+  // an escaped % stays escaped, as %2523 isn't the same as %23
+  const decode = (uri: string) => decodeURI(uri.replaceAll('%25', '%2525'));
+
+  try {
+    return decode(uri1) === decode(uri2);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Escapes the # and % characters that are a part of a name in the given URI, so that
+ * a following # can only start the fragment. URLs have them escaped already and are
+ * returned unchanged.
+ * @public
+ */
+export const escape = (uri: string): string => {
+  if (!isFileSystemPath(uri) || getProtocol(uri) === 'file') return uri;
+
+  // a # before the extension of a definition belongs to the path (`/C#/root.json#/info`),
+  // any other one starts the fragment (`/root#/definitions/io.k8s.Pod`)
+  const parts = uri.split('#');
+  const extensionIndex = parts.findIndex((part) =>
+    ['.json', '.yaml', '.yml'].includes(getExtension(part)),
+  );
+  const pathLength = Math.max(extensionIndex, 0) + 1;
+  let path = parts.slice(0, pathLength).join('#');
+
+  // every % belongs to the path if it can't be percent-decoded (`/100%/root.json`)
+  try {
+    decodeURI(path);
+  } catch {
+    path = path.replaceAll('%', '%25');
+  }
+
+  return [path.replaceAll('#', '%23'), ...parts.slice(pathLength)].join('#');
+};
+
+/**
  * Sanitizes/Encodes URI to it's url encoded form.
  *
- * The functional will compensate with the usecase when
- * already sanitized URI is passed to it,
- * by first unsatizing it and then performing sanitization again.
+ * An already sanitized URI can be passed to it as well: its escape sequences
+ * are not encoded again.
  * @public
  */
 
 export const sanitize = (uri: string) => {
   if (isFileSystemPath(uri)) {
-    return fromFileSystemPath(toFileSystemPath(uri));
+    // toFileSystemPath doesn't decode these escape sequences, so they must not be encoded again
+    const parts = uri.split(/(%2B|%2F|%3A|%3B|%3D)/i);
+    return parts
+      .map((part, index) => (index % 2 === 1 ? part : fromFileSystemPath(toFileSystemPath(part))))
+      .join('');
   }
 
   try {

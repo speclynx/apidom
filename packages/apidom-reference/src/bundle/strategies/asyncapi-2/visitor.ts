@@ -220,7 +220,7 @@ class AsyncAPI2BundleVisitor {
       return refSet.find(propEq(baseURI, 'uri'))!;
     }
 
-    const parseResult = await parse(url.unsanitize(baseURI), {
+    const parseResult = await parse(baseURI, {
       ...this.options,
       parse: { ...this.options.parse, mediaType: 'text/plain' },
     });

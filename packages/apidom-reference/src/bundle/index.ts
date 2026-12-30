@@ -18,7 +18,7 @@ const bundle = async (uri: string, options: ReferenceOptions): Promise<ParseResu
   const { refSet } = options.bundle;
   // strategies look up same-document references by a resolved, hence normalized, URI;
   // the file is parsed as a whole document, so its URI has no fragment
-  const baseURI = url.normalize(url.stripHash(uri));
+  const baseURI = url.normalize(url.stripHash(url.escape(uri)));
   const mergedOptions = mergeOptions(options, { resolve: { baseURI } });
   let parseResult;
 

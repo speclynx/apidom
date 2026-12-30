@@ -155,7 +155,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
   protected async toDocumentReference(): Promise<Reference> {
     return isArazzoSpecification1Element((this.reference.value as ParseResultElement).result)
       ? this.reference
-      : this.toReference(url.unsanitize(this.reference.uri));
+      : this.toReference(this.reference.uri);
   }
 
   /**
@@ -429,7 +429,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
             }
 
             if (isExternalReference) {
-              reference = await this.toReference(url.unsanitize($refBaseURI));
+              reference = await this.toReference($refBaseURI);
             }
             const selector = uriToAnchor($refBaseURI);
             const referenceAsSchema = this.toJSONSchemaDocument(
@@ -461,7 +461,7 @@ class Arazzo1DereferenceVisitor extends DereferenceVisitor<Arazzo1DereferenceCon
             }
 
             if (isExternalReference) {
-              reference = await this.toReference(url.unsanitize($refBaseURI));
+              reference = await this.toReference($refBaseURI);
             }
             jsonPointer = URIFragmentIdentifier.fromURIReference($refBaseURI);
             const referenceAsSchema = this.toJSONSchemaDocument(
