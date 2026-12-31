@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.7.0](https://github.com/speclynx/apidom/compare/v7.6.3...v7.7.0) (2026-12-31)
+
+### Bug Fixes
+
+- **reference:** name fileAllowList when a local file is refused ([74cd524](https://github.com/speclynx/apidom/commit/74cd524d8119d9ebe2025c00f1ec80db635a8875)), closes [#974](https://github.com/speclynx/apidom/issues/974)
+- **reference:** read files with # or % in their path ([9e843e3](https://github.com/speclynx/apidom/commit/9e843e36358cd3176b4c25aa6471a44619c053b2)), closes [#894](https://github.com/speclynx/apidom/issues/894) [#861](https://github.com/speclynx/apidom/issues/861)
+- **reference:** say in annotations why a document can't be read ([d8ea6c9](https://github.com/speclynx/apidom/commit/d8ea6c9aa42fddd8ea9a2a1a43d88837a8437678))
+- **reference:** stop the binary parser from hiding parser failures ([87716b7](https://github.com/speclynx/apidom/commit/87716b76487fa97f3e98d72a72b19fca33af9a30)), closes [#931](https://github.com/speclynx/apidom/issues/931) [#596](https://github.com/speclynx/apidom/issues/596)
+
 ## [7.6.3](https://github.com/speclynx/apidom/compare/v7.6.2...v7.6.3) (2026-12-29)
 
 **Note:** Version bump only for package @speclynx/apidom-reference

@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.7.0](https://github.com/speclynx/apidom/compare/v7.6.3...v7.7.0) (2026-12-31)
+
+### Bug Fixes
+
+- **parser-adapter-json:** report missing brackets as errors ([#988](https://github.com/speclynx/apidom/issues/988)) ([5dd77f5](https://github.com/speclynx/apidom/commit/5dd77f523d798e7804cad96ff3b8bee5dfea576e)), closes [#983](https://github.com/speclynx/apidom/issues/983)
+- **parser-adapter-yaml-1-2:** keep entries around YAML syntax errors ([#982](https://github.com/speclynx/apidom/issues/982)) ([2104b07](https://github.com/speclynx/apidom/commit/2104b07ebc113028b0c5bf09028eaebdc8cd0e14)), closes [#711](https://github.com/speclynx/apidom/issues/711)
+- **parser-adapter-yaml-1-2:** keep unicode spaces in plain scalars ([b7f1f56](https://github.com/speclynx/apidom/commit/b7f1f5652d7c903c675c82abe3232e5770f8e0f9)), closes [#973](https://github.com/speclynx/apidom/issues/973)
+- **parser-adapter-yaml-1-2:** keep values with unrecognized tags ([dc0c052](https://github.com/speclynx/apidom/commit/dc0c05299db607a394ded5c9c4a60707ac4a44ca)), closes [#971](https://github.com/speclynx/apidom/issues/971)
+- **parser-adapter-yaml-1-2:** locate and explain syntax errors ([dbdd437](https://github.com/speclynx/apidom/commit/dbdd4379f3f3dfdf672dffc29b2e39eeb00d0f12)), closes [#972](https://github.com/speclynx/apidom/issues/972)
+- **parser-adapter-yaml-1-2:** warn about aliases without an anchor ([601c102](https://github.com/speclynx/apidom/commit/601c102d9814393f63b876fa24ebf01878c7f680)), closes [#652](https://github.com/speclynx/apidom/issues/652)
+- **parser-adapter-yaml-1-2:** warn about duplicate mapping keys ([1e78241](https://github.com/speclynx/apidom/commit/1e78241ec301db111b6ec04c4dfdfe1cfd0d68c9)), closes [#651](https://github.com/speclynx/apidom/issues/651)
+- **reference:** name fileAllowList when a local file is refused ([74cd524](https://github.com/speclynx/apidom/commit/74cd524d8119d9ebe2025c00f1ec80db635a8875)), closes [#974](https://github.com/speclynx/apidom/issues/974)
+- **reference:** read files with # or % in their path ([9e843e3](https://github.com/speclynx/apidom/commit/9e843e36358cd3176b4c25aa6471a44619c053b2)), closes [#894](https://github.com/speclynx/apidom/issues/894) [#861](https://github.com/speclynx/apidom/issues/861)
+- **reference:** say in annotations why a document can't be read ([d8ea6c9](https://github.com/speclynx/apidom/commit/d8ea6c9aa42fddd8ea9a2a1a43d88837a8437678))
+- **reference:** stop the binary parser from hiding parser failures ([87716b7](https://github.com/speclynx/apidom/commit/87716b76487fa97f3e98d72a72b19fca33af9a30)), closes [#931](https://github.com/speclynx/apidom/issues/931) [#596](https://github.com/speclynx/apidom/issues/596)
+
+### Features
+
+- **error:** add getRootCause ([c2ce190](https://github.com/speclynx/apidom/commit/c2ce19061011269fc6e374c3cb9df27c437807ae))
+
 ## [7.6.3](https://github.com/speclynx/apidom/compare/v7.6.2...v7.6.3) (2026-12-29)
 
 ### Bug Fixes

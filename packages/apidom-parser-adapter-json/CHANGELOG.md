@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.7.0](https://github.com/speclynx/apidom/compare/v7.6.3...v7.7.0) (2026-12-31)
+
+### Bug Fixes
+
+- **parser-adapter-json:** report missing brackets as errors ([#988](https://github.com/speclynx/apidom/issues/988)) ([5dd77f5](https://github.com/speclynx/apidom/commit/5dd77f523d798e7804cad96ff3b8bee5dfea576e)), closes [#983](https://github.com/speclynx/apidom/issues/983)
+
 ## [7.6.3](https://github.com/speclynx/apidom/compare/v7.6.2...v7.6.3) (2026-12-29)
 
 **Note:** Version bump only for package @speclynx/apidom-parser-adapter-json

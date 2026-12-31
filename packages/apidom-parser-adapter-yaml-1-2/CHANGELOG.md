@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.7.0](https://github.com/speclynx/apidom/compare/v7.6.3...v7.7.0) (2026-12-31)
+
+### Bug Fixes
+
+- **parser-adapter-yaml-1-2:** keep entries around YAML syntax errors ([#982](https://github.com/speclynx/apidom/issues/982)) ([2104b07](https://github.com/speclynx/apidom/commit/2104b07ebc113028b0c5bf09028eaebdc8cd0e14)), closes [#711](https://github.com/speclynx/apidom/issues/711)
+- **parser-adapter-yaml-1-2:** keep unicode spaces in plain scalars ([b7f1f56](https://github.com/speclynx/apidom/commit/b7f1f5652d7c903c675c82abe3232e5770f8e0f9)), closes [#973](https://github.com/speclynx/apidom/issues/973)
+- **parser-adapter-yaml-1-2:** keep values with unrecognized tags ([dc0c052](https://github.com/speclynx/apidom/commit/dc0c05299db607a394ded5c9c4a60707ac4a44ca)), closes [#971](https://github.com/speclynx/apidom/issues/971)
+- **parser-adapter-yaml-1-2:** locate and explain syntax errors ([dbdd437](https://github.com/speclynx/apidom/commit/dbdd4379f3f3dfdf672dffc29b2e39eeb00d0f12)), closes [#972](https://github.com/speclynx/apidom/issues/972)
+- **parser-adapter-yaml-1-2:** warn about aliases without an anchor ([601c102](https://github.com/speclynx/apidom/commit/601c102d9814393f63b876fa24ebf01878c7f680)), closes [#652](https://github.com/speclynx/apidom/issues/652)
+- **parser-adapter-yaml-1-2:** warn about duplicate mapping keys ([1e78241](https://github.com/speclynx/apidom/commit/1e78241ec301db111b6ec04c4dfdfe1cfd0d68c9)), closes [#651](https://github.com/speclynx/apidom/issues/651)
+
 ## [7.6.3](https://github.com/speclynx/apidom/compare/v7.6.2...v7.6.3) (2026-12-29)
 
 **Note:** Version bump only for package @speclynx/apidom-parser-adapter-yaml-1-2

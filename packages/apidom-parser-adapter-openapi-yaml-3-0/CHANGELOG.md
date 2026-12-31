@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.7.0](https://github.com/speclynx/apidom/compare/v7.6.3...v7.7.0) (2026-12-31)
+
+### Bug Fixes
+
+- **parser-adapter-yaml-1-2:** locate and explain syntax errors ([dbdd437](https://github.com/speclynx/apidom/commit/dbdd4379f3f3dfdf672dffc29b2e39eeb00d0f12)), closes [#972](https://github.com/speclynx/apidom/issues/972)
+
 ## [7.6.3](https://github.com/speclynx/apidom/compare/v7.6.2...v7.6.3) (2026-12-29)
 
 **Note:** Version bump only for package @speclynx/apidom-parser-adapter-openapi-yaml-3-0

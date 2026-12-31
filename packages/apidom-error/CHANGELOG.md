@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.7.0](https://github.com/speclynx/apidom/compare/v7.6.3...v7.7.0) (2026-12-31)
+
+### Features
+
+- **error:** add getRootCause ([c2ce190](https://github.com/speclynx/apidom/commit/c2ce19061011269fc6e374c3cb9df27c437807ae))
+
 ## [7.6.3](https://github.com/speclynx/apidom/compare/v7.6.2...v7.6.3) (2026-12-29)
 
 **Note:** Version bump only for package @speclynx/apidom-error
