@@ -1,0 +1,374 @@
+diff --git a/grammar.js b/grammar.js
+index e414759..c36f992 100644
+--- a/grammar.js
++++ b/grammar.js
+@@ -80,6 +80,8 @@ export default grammar({
+     $.missing_flow_separator, // zero-width, between two entries without a `,`
+     $.missing_quote, // zero-width, at the end of a quoted scalar that isn't closed
+     $.reserved_scalar, // a plain scalar that starts with a character that isn't allowed there
++    $._unexpected_indentation, // instead of `_newline`, in front of a key indented differently than the previous one
++    $._tab_indentation, // instead of `_indent`, in front of a key indented by tabs
+ 
+     $._error_recovery,
+   ],
+@@ -241,7 +243,7 @@ export default grammar({
+     block_mapping: $ => seq(
+       choice($._keyed_pair, alias($._keyless_pair, $.block_mapping_pair)),
+       repeat(choice(
+-        seq($._newline, $._keyed_pair),
++        seq(choice($._newline, alias($._unexpected_indentation, $.invalid_indentation)), $._keyed_pair),
+         alias($._next_keyless_pair, $.block_mapping_pair),
+       )),
+       $._dedent,
+@@ -255,7 +257,13 @@ export default grammar({
+     block_mapping_pair: $ => seq(
+       field('key', $.flow_node),
+       choice(alias($._implicit_value, ':'), $.missing_value_indicator),
+-      optional(field('value', choice($._node, $._unindented_sequence_node))),
++      optional(choice(
++        field('value', choice($._node, $._unindented_sequence_node)),
++        seq(
++          alias($._tab_indentation, $.invalid_indentation),
++          field('value', alias($._block_collection, $.block_node)),
++        ),
++      )),
+     ),
+     _explicit_pair: $ => prec.right(seq(
+       alias($._explicit_key, '?'),
+diff --git a/src/scanner.c b/src/scanner.c
+index 6bf1718..c648220 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -90,6 +90,8 @@ typedef enum {
+     MISSING_FLOW_SEPARATOR,
+     MISSING_QUOTE,
+     RESERVED_SCALAR,
++    UNEXPECTED_INDENTATION,
++    TAB_INDENTATION,
+ 
+     // not used in the grammar, so only valid during error recovery
+     ERROR_RECOVERY,
+@@ -127,6 +129,8 @@ typedef struct {
+     bool lacks_value_indicator;
+     // the previous token is the end of a plain or quoted scalar
+     bool ends_scalar;
++    // a block is indented by tabs only, which is a syntax error; every tab counts as one column then
++    bool uses_tabs;
+     uint32_t flow_depth;
+     // The open blocks. The first entry is always the root.
+     Array(Block) blocks;
+@@ -862,6 +866,24 @@ static bool scan_missing_flow_indicator(Scanner *scanner, TSLexer *lexer, const
+     return finish(scanner, lexer, can_be_value ? MISSING_VALUE_INDICATOR : MISSING_FLOW_SEPARATOR);
+ }
+ 
++// Returns the indentation in front of a key at `column` that is a syntax error: it contains tabs, or is deeper than
++// the one of the previous key. The key gets the indentation it should have.
++static bool finish_invalid_indentation(Scanner *scanner, TSLexer *lexer, bool is_next_pair, bool has_only_tabs,
++                                       int32_t column) {
++    int32_t block_column = array_back(&scanner->blocks)->column;
++    scanner->has_key = true;
++    scanner->key_row = scanner->end_row;
++    scanner->key_after_tab = false;
++    if (is_next_pair) {
++        scanner->key_column = block_column;
++        return finish(scanner, lexer, UNEXPECTED_INDENTATION);
++    }
++    bool is_deeper = column > block_column;
++    scanner->key_column = is_deeper ? column : block_column + 1;
++    scanner->uses_tabs = scanner->uses_tabs || (has_only_tabs && is_deeper);
++    return finish(scanner, lexer, TAB_INDENTATION);
++}
++
+ // Scans the first token on a new line in block context.
+ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, Space space) {
+     Block block = *array_back(&scanner->blocks);
+@@ -887,6 +909,28 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
+         }
+     }
+ 
++    bool is_recovering = valid_symbols[ERROR_RECOVERY];
++    if (space.has_tab && scanner->uses_tabs && !is_recovering && valid_symbols[DEDENT] && column <= parent.column) {
++        return close_block(scanner, lexer);
++    }
++    // While the previous key can still get a value, a key only follows it with the same indentation.
++    bool can_follow = valid_symbols[INDENT] ? space.has_tab && column == block.column : space.has_tab || is_deeper;
++    bool is_misplaced_pair = can_follow && block.type == BLOCK_MAPPING && valid_symbols[UNEXPECTED_INDENTATION];
++    bool is_tab_indented = space.has_tab && valid_symbols[TAB_INDENTATION];
++    if (!is_recovering && (is_misplaced_pair || is_tab_indented)) {
++        mark_end(scanner, lexer);
++        if (is_key_line(scanner, lexer)) {
++            return finish_invalid_indentation(scanner, lexer, is_misplaced_pair, space.indent == 0, column);
++        }
++        if (!is_deeper || !valid_symbols[INDENT]) {
++            return false;
++        }
++        // content other than a key can have tabs after its indentation
++        finish(scanner, lexer, INDENT);
++        scanner->indent_has_tab = space.has_tab;
++        return true;
++    }
++
+     bool is_marker = can_start_document_marker(scanner, lexer);
+     if (is_marker || (is_same && (c == '-' || c == ':'))) {
+         // The following characters decide whether to return a `DEDENT`, which has to end in front of the line
+@@ -1270,7 +1314,8 @@ static unsigned serialize(Scanner *scanner, char *buffer) {
+     unsigned size = 0;
+     buffer[size++] = (char)(scanner->has_key | scanner->key_after_tab << 1 | scanner->indent_has_tab << 2 |
+                             scanner->is_json_like << 3 | scanner->skip_newline << 4 |
+-                            scanner->lacks_value_indicator << 5 | scanner->ends_scalar << 6);
++                            scanner->lacks_value_indicator << 5 | scanner->ends_scalar << 6 |
++                            scanner->uses_tabs << 7);
+     memcpy(&buffer[size], &scanner->column, sizeof(int32_t));
+     size += sizeof(int32_t);
+     memcpy(&buffer[size], &scanner->key_column, sizeof(int32_t));
+@@ -1322,6 +1367,7 @@ static void deserialize(Scanner *scanner, const char *buffer, unsigned length) {
+     scanner->skip_newline = flags >> 4 & 1;
+     scanner->lacks_value_indicator = flags >> 5 & 1;
+     scanner->ends_scalar = flags >> 6 & 1;
++    scanner->uses_tabs = flags >> 7 & 1;
+ 
+     int32_t column = -1;
+     while (size < length) {
+diff --git a/test/corpus/99_issues.txt b/test/corpus/99_issues.txt
+index 75d9cf6..ca393f5 100644
+--- a/test/corpus/99_issues.txt
++++ b/test/corpus/99_issues.txt
+@@ -640,7 +640,14 @@ e: 3
+                     (string_scalar)))
+                 value: (flow_node
+                   (single_quote_scalar)))
+-              (ERROR))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar)))))))
+         (block_mapping_pair
+           key: (flow_node
+             (plain_scalar
+@@ -685,7 +692,17 @@ f: 3
+                     (string_scalar)))
+                 value: (flow_node
+                   (single_quote_scalar)))
+-              (ERROR))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (block_node
++                  (block_sequence
++                    (block_sequence_item
++                      (flow_node
++                        (plain_scalar
++                          (string_scalar))))))))))
+         (block_mapping_pair
+           key: (flow_node
+             (plain_scalar
+@@ -839,7 +856,14 @@ g: 2
+           value: (flow_node
+             (plain_scalar
+               (string_scalar))))
+-        (ERROR)
++        (invalid_indentation)
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))
+         (block_mapping_pair
+           key: (flow_node
+             (plain_scalar
+@@ -1645,3 +1669,187 @@ f:
+                 (flow_node
+                   (plain_scalar
+                     (reserved_scalar)))))))))))
++
++================================================================================
++Invalid indentation: too deep
++================================================================================
++
++a:
++  b: c
++   d:
++     e: f
++  g: h
++i: j
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (string_scalar))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (string_scalar)))))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (string_scalar)))))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar))))))))
++
++================================================================================
++Invalid indentation: tab among spaces
++================================================================================
++
++a:
++  b:
++	  c: d
++  e: f
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                (invalid_indentation)
++                value: (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (string_scalar)))))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (string_scalar)))))))))))
++
++================================================================================
++Invalid indentation: tabs only
++================================================================================
++
++a:
++	b:
++		c: d
++	e: f
++g: h
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          (invalid_indentation)
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                (invalid_indentation)
++                value: (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (string_scalar)))))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (string_scalar)))))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar))))))))
++
++================================================================================
++Tab after the indentation
++================================================================================
++
++a:
++  	b c
++d:
++  	"e: f"
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (double_quote_scalar)))))))

@@ -1,0 +1,327 @@
+diff --git a/grammar.js b/grammar.js
+index 87b691d..d4c674e 100644
+--- a/grammar.js
++++ b/grammar.js
+@@ -77,6 +77,7 @@ export default grammar({
+ 
+     // These stand for a syntax error. The parser doesn't report them as errors.
+     $.missing_value_indicator, // zero-width, after a key without its `:`
++    $.missing_flow_separator, // zero-width, between two entries without a `,`
+ 
+     $._error_recovery,
+   ],
+@@ -292,7 +293,7 @@ export default grammar({
+ 
+     flow_pair: $ => seq(
+       field('key', $.flow_node),
+-      alias(choice($._flow_value_same_line, $._flow_value), ':'),
++      choice(alias(choice($._flow_value_same_line, $._flow_value), ':'), $.missing_value_indicator),
+       optional(field('value', $.flow_node)),
+     ),
+     // in a sequence, an implicit key has to be on the same line as its value indicator
+@@ -358,6 +359,6 @@ export default grammar({
+  * @returns {SeqRule}
+  */
+ function separated($, item) {
+-  const separator = alias($._flow_separator, ',');
++  const separator = choice(alias($._flow_separator, ','), $.missing_flow_separator);
+   return seq(item, repeat(seq(separator, item)), optional(separator));
+ }
+diff --git a/src/scanner.c b/src/scanner.c
+index 86d5232..b40bbc6 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -87,6 +87,7 @@ typedef enum {
+     COMMENT,
+ 
+     MISSING_VALUE_INDICATOR,
++    MISSING_FLOW_SEPARATOR,
+ 
+     // not used in the grammar, so only valid during error recovery
+     ERROR_RECOVERY,
+@@ -624,13 +625,13 @@ static inline void update_schema(Scanner *scanner) {
+ }
+ 
+ // Skips the rest of a line of a plain scalar. Returns whether the scalar can continue on the next line.
+-static bool scan_plain_line(Scanner *scanner, TSLexer *lexer, bool is_continuation) {
+-    // An implicit key can't span multiple lines in block context. If a line continues the scalar with a key, which is
+-    // a syntax error, the scalar ends in front of it. Hence words are only added after their last character.
+-    bool can_be_key = is_continuation && scanner->flow_depth == 0;
++static bool scan_plain_line(Scanner *scanner, TSLexer *lexer, bool can_be_key) {
++    // If a line continues the scalar with a key, which is a syntax error, the scalar ends in front of it. Hence words
++    // are only added after their last character.
+     for (;;) {
+         int32_t c = lexer->lookahead;
+-        if (can_be_key && is_nonspace(scanner->previous) && at_space(lexer)) {
++        bool is_end = !is_plain_char(scanner, c) || (c == '#' && !is_plain_char(scanner, scanner->previous));
++        if (can_be_key && is_end && is_nonspace(scanner->previous)) {
+             mark_end(scanner, lexer);
+         }
+         if (is_blank(c)) {
+@@ -638,7 +639,7 @@ static bool scan_plain_line(Scanner *scanner, TSLexer *lexer, bool is_continuati
+             update_schema(scanner);
+             continue;
+         }
+-        if (!is_plain_char(scanner, c) || (c == '#' && !is_plain_char(scanner, scanner->previous))) {
++        if (is_end) {
+             return is_newline(c);
+         }
+         advance(scanner, lexer);
+@@ -687,7 +688,7 @@ static bool open_missing_value(Scanner *scanner) {
+ 
+ // Scans a plain scalar that started with `first` at `column` in the current row. Up to three characters may
+ // already have been consumed to check for an indicator or a document marker.
+-static bool scan_plain(Scanner *scanner, TSLexer *lexer, int32_t first, int32_t column) {
++static bool scan_plain(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, int32_t first, int32_t column) {
+     int32_t first_row = scanner->row;
+     int32_t parent = array_back(&scanner->blocks)->column;
+ 
+@@ -709,6 +710,9 @@ static bool scan_plain(Scanner *scanner, TSLexer *lexer, int32_t first, int32_t
+     }
+     mark_end(scanner, lexer);
+ 
++    // An implicit key can't span multiple lines in block context, and the value of a flow pair isn't a key.
++    bool is_flow_value = !valid_symbols[FLOW_KEY] && !valid_symbols[FLOW_VALUE] && !valid_symbols[FLOW_VALUE_SAME_LINE];
++    bool can_precede_key = scanner->flow_depth == 0 || is_flow_value;
+     bool can_continue = scan_plain_line(scanner, lexer, false);
+     TokenType token = plain_token(scanner->schema_result);
+     while (can_continue) {
+@@ -724,7 +728,7 @@ static bool scan_plain(Scanner *scanner, TSLexer *lexer, int32_t first, int32_t
+             }
+             mark_end(scanner, lexer);
+         }
+-        can_continue = scan_plain_line(scanner, lexer, true);
++        can_continue = scan_plain_line(scanner, lexer, can_precede_key);
+         bool is_key = scanner->flow_depth == 0 && scanner->previous == ':' && at_space(lexer);
+         bool starts_line = scanner->key_row == first_row && scanner->key_column == column;
+         if (is_key && starts_line && indent >= column && open_missing_value(scanner)) {
+@@ -821,6 +825,24 @@ static bool is_key_line(Scanner *scanner, TSLexer *lexer) {
+     return false;
+ }
+ 
++// Scans the zero-width token between two nodes in a flow collection without an indicator between them.
++static bool scan_missing_flow_indicator(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, Space space) {
++    int32_t c = lexer->lookahead;
++    if (c == ',' || c == ':' || c == ']' || c == '}' || c == '#') {
++        return false;
++    }
++    if (scanner->row > 0) {
++        bool is_indented = space.indent > array_back(&scanner->blocks)->column;
++        return is_indented && finish(scanner, lexer, MISSING_FLOW_SEPARATOR);
++    }
++    // on the same line, anything else continues a plain scalar
++    if (c != '"' && c != '\'' && c != '[' && c != '{') {
++        return false;
++    }
++    bool can_be_value = valid_symbols[MISSING_VALUE_INDICATOR];
++    return finish(scanner, lexer, can_be_value ? MISSING_VALUE_INDICATOR : MISSING_FLOW_SEPARATOR);
++}
++
+ // Scans the first token on a new line in block context.
+ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, Space space) {
+     Block block = *array_back(&scanner->blocks);
+@@ -1063,7 +1085,7 @@ static bool scan_token(Scanner *scanner, TSLexer *lexer, const bool *valid_symbo
+         return false;
+     }
+     start_key(scanner, column, after_tab);
+-    return scan_plain(scanner, lexer, c, column);
++    return scan_plain(scanner, lexer, valid_symbols, c, column);
+ }
+ 
+ // Skips a line that doesn't fit into the open blocks together with the lines nested below it, which would otherwise
+@@ -1181,6 +1203,12 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+     }
+ 
+     bool needs_layout = is_new_line && !scanner->skip_newline;
++    // after a complete node, a separator is valid and content isn't
++    bool can_lack_flow_indicator = !is_recovering && scanner->flow_depth > 0 && !valid_symbols[PLAIN_STRING] &&
++                                   valid_symbols[MISSING_FLOW_SEPARATOR];
++    if (can_lack_flow_indicator && scan_missing_flow_indicator(scanner, lexer, valid_symbols, space)) {
++        return true;
++    }
+     if (is_recovering) {
+         // Skip the rest of the line and close all flow collections to continue with the next line.
+         if (!needs_layout) {
+diff --git a/test/corpus/99_issues.txt b/test/corpus/99_issues.txt
+index 8c893eb..8c1b919 100644
+--- a/test/corpus/99_issues.txt
++++ b/test/corpus/99_issues.txt
+@@ -1262,3 +1262,178 @@ d:
+     (flow_node
+       (plain_scalar
+         (string_scalar)))))
++
++================================================================================
++Missing flow separator
++================================================================================
++
++a: {
++  b: c
++  d: e,
++  "f": "g"
++  h: [
++    "i"
++    "j" "k"
++  ]
++}
++l: 1
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (flow_mapping
++              (flow_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (string_scalar))))
++              (missing_flow_separator)
++              (flow_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (string_scalar))))
++              (flow_pair
++                key: (flow_node
++                  (double_quote_scalar))
++                value: (flow_node
++                  (double_quote_scalar)))
++              (missing_flow_separator)
++              (flow_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (flow_sequence
++                    (flow_node
++                      (double_quote_scalar))
++                    (missing_flow_separator)
++                    (flow_node
++                      (double_quote_scalar))
++                    (missing_flow_separator)
++                    (flow_node
++                      (double_quote_scalar))))))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Missing value indicator: flow mapping
++================================================================================
++
++{"a" "b", "c" {"d": 1}}
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (flow_node
++      (flow_mapping
++        (flow_pair
++          key: (flow_node
++            (double_quote_scalar))
++          (missing_value_indicator)
++          value: (flow_node
++            (double_quote_scalar)))
++        (flow_pair
++          key: (flow_node
++            (double_quote_scalar))
++          (missing_value_indicator)
++          value: (flow_node
++            (flow_mapping
++              (flow_pair
++                key: (flow_node
++                  (double_quote_scalar))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar)))))))))))
++
++================================================================================
++Multi-line scalars in flow collections
++================================================================================
++
++{a: b
++  c, d: e
++  f}
++---
++[a
++  b, c: d
++  e]
++---
++{a
++  b: c, ? d
++  e : f, "g"
++  : h}
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (flow_node
++      (flow_mapping
++        (flow_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar))))
++        (flow_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar)))))))
++  (document
++    (flow_node
++      (flow_sequence
++        (flow_node
++          (plain_scalar
++            (string_scalar)))
++        (flow_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar)))))))
++  (document
++    (flow_node
++      (flow_mapping
++        (flow_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar))))
++        (flow_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar))))
++        (flow_pair
++          key: (flow_node
++            (double_quote_scalar))
++          value: (flow_node
++            (plain_scalar
++              (string_scalar))))))))

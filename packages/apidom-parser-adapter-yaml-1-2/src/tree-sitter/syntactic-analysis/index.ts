@@ -1,10 +1,11 @@
 import { Tree, type Node } from 'web-tree-sitter';
-import { AnnotationElement, ParseResultElement } from '@speclynx/apidom-datamodel';
+import { AnnotationElement, ParseResultElement, type Element } from '@speclynx/apidom-datamodel';
 
 import JsonSchema from './ast/schemas/json/index.ts';
 import YamlReferenceManager from './ast/anchors-aliases/ReferenceManager.ts';
 import transformCstToYamlAst from './CstTransformer.ts';
 import { transformYamlAstToApiDOM } from './YamlAstTransformer.ts';
+import { findSyntaxErrorNodes, getSyntaxErrorMessage } from './syntax-error-nodes.ts';
 
 /**
  * @public
@@ -32,6 +33,14 @@ const findSyntaxError = (cst: Tree): Node => {
     child = node.children.find(({ hasError }) => hasError);
   }
   return node;
+};
+
+// puts annotations in the order of the source, behind all other elements
+const sortAnnotations = (parseResult: ParseResultElement): void => {
+  const position = (element: Element): number =>
+    element instanceof AnnotationElement ? element.startOffset! : -1;
+
+  (parseResult.content as Element[]).sort((a, b) => position(a) - position(b));
 };
 
 // thrown as RangeError by V8 and JavaScriptCore, as InternalError by SpiderMonkey,
@@ -78,6 +87,21 @@ const analyze = (cst: Tree, { sourceMap = false, style = false } = {}): ParseRes
     const message = '(Error YAML syntax error) Content around it may be missing from the result.';
     parseResult.push(createError(message, findSyntaxError(cst)));
   }
+
+  const syntaxErrorNodes = findSyntaxErrorNodes(cst);
+  for (const node of syntaxErrorNodes) {
+    const message = `(Error YAML syntax error) ${getSyntaxErrorMessage(node)}`;
+    const error = createError(message, node);
+    if (node.type === 'invalid_indentation' && node.nextNamedSibling !== null) {
+      // the node can end in front of the line break
+      const { startPosition, startIndex } = node.nextNamedSibling;
+      error.startLine = error.endLine = startPosition.row;
+      error.startCharacter = error.endCharacter = startPosition.column;
+      error.startOffset = error.endOffset = startIndex;
+    }
+    parseResult.push(error);
+  }
+  if (syntaxErrorNodes.length > 0) sortAnnotations(parseResult);
 
   return parseResult;
 };

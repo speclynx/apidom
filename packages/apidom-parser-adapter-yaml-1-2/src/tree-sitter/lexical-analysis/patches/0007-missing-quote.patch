@@ -1,0 +1,305 @@
+diff --git a/grammar.js b/grammar.js
+index d4c674e..b1e5b92 100644
+--- a/grammar.js
++++ b/grammar.js
+@@ -78,6 +78,7 @@ export default grammar({
+     // These stand for a syntax error. The parser doesn't report them as errors.
+     $.missing_value_indicator, // zero-width, after a key without its `:`
+     $.missing_flow_separator, // zero-width, between two entries without a `,`
++    $.missing_quote, // zero-width, at the end of a quoted scalar that isn't closed
+ 
+     $._error_recovery,
+   ],
+@@ -326,13 +327,13 @@ export default grammar({
+     double_quote_scalar: $ => seq(
+       alias($._double_quote_begin, '"'),
+       repeat(choice($._double_quote_content, alias($._double_quote_escape, $.escape_sequence))),
+-      alias($._double_quote_end, '"'),
++      choice(alias($._double_quote_end, '"'), $.missing_quote),
+     ),
+ 
+     single_quote_scalar: $ => seq(
+       alias($._single_quote_begin, '\''),
+       repeat(choice($._single_quote_content, alias($._single_quote_escape, $.escape_sequence))),
+-      alias($._single_quote_end, '\''),
++      choice(alias($._single_quote_end, '\''), $.missing_quote),
+     ),
+ 
+     plain_scalar: $ => choice(
+diff --git a/src/scanner.c b/src/scanner.c
+index b40bbc6..94882fb 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -88,6 +88,7 @@ typedef enum {
+ 
+     MISSING_VALUE_INDICATOR,
+     MISSING_FLOW_SEPARATOR,
++    MISSING_QUOTE,
+ 
+     // not used in the grammar, so only valid during error recovery
+     ERROR_RECOVERY,
+@@ -513,6 +514,7 @@ static int32_t scan_line_breaks(Scanner *scanner, TSLexer *lexer) {
+ 
+ static bool scan_quoted(Scanner *scanner, TSLexer *lexer, bool is_double) {
+     int32_t quote = is_double ? '"' : '\'';
++    TokenType content = is_double ? DOUBLE_QUOTE_CONTENT : SINGLE_QUOTE_CONTENT;
+     if (lexer->lookahead == quote) {
+         advance(scanner, lexer);
+         if (!is_double && lexer->lookahead == quote) {
+@@ -527,25 +529,35 @@ static bool scan_quoted(Scanner *scanner, TSLexer *lexer, bool is_double) {
+         return scan_escape(scanner, lexer);
+     }
+ 
++    bool has_content = false;
+     while (lexer->lookahead != quote && !(is_double && lexer->lookahead == '\\')) {
+-        if (is_newline(lexer->lookahead)) {
+-            int32_t indent = scan_line_breaks(scanner, lexer);
+-            if (lexer->eof(lexer) || indent <= array_back(&scanner->blocks)->column) {
+-                return false;
++        if (is_newline(lexer->lookahead) || lexer->eof(lexer)) {
++            // If the scalar turns out not to be closed, it ends in front of the first line break.
++            if (scanner->row == 0) {
++                has_content = scanner->column > scanner->end_column;
++                mark_end(scanner, lexer);
+             }
+-            if (can_start_document_marker(scanner, lexer)) {
++            int32_t indent = scan_line_breaks(scanner, lexer);
++            bool is_unclosed = lexer->eof(lexer) || indent <= array_back(&scanner->blocks)->column;
++            if (!is_unclosed && can_start_document_marker(scanner, lexer)) {
+                 advance(scanner, lexer);
+-                if (scan_document_marker(scanner, lexer)) {
+-                    return false;
+-                }
++                is_unclosed = scan_document_marker(scanner, lexer);
++            }
++            if (is_unclosed && has_content) {
++                return finish(scanner, lexer, content);
++            }
++            if (is_unclosed) {
++                finish(scanner, lexer, MISSING_QUOTE);
++                scanner->ends_scalar = true;
++                return true;
+             }
+-        } else if (is_quoted_char(lexer->lookahead) && !lexer->eof(lexer)) {
++        } else if (is_quoted_char(lexer->lookahead)) {
+             advance(scanner, lexer);
+         } else {
+             return false;
+         }
+     }
+-    return finish_here(scanner, lexer, is_double ? DOUBLE_QUOTE_CONTENT : SINGLE_QUOTE_CONTENT);
++    return finish_here(scanner, lexer, content);
+ }
+ 
+ static bool scan_block_scalar_header(Scanner *scanner, TSLexer *lexer, TokenType token) {
+diff --git a/test/corpus/99_issues.txt b/test/corpus/99_issues.txt
+index 8c1b919..e2de8ff 100644
+--- a/test/corpus/99_issues.txt
++++ b/test/corpus/99_issues.txt
+@@ -1,6 +1,5 @@
+ ===========================================================
+ Unindented double-quoted scalar with escaped newlines (#10)
+-:error
+ ===========================================================
+ 
+ root: "a\
+@@ -9,9 +8,31 @@ c"
+ 
+ ---
+ 
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (double_quote_scalar
++              (escape_sequence)
++              (missing_quote))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          (missing_value_indicator))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          (missing_value_indicator))))))
++
+ =========================================
+ Unindented double-quoted scalar
+-:error
+ =========================================
+ 
+ root:
+@@ -20,9 +41,31 @@ root:
+ 
+ ---
+ 
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (double_quote_scalar
++                    (missing_quote))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                (missing_value_indicator)))))))))
++
+ =========================================
+ Unindented single-quoted scalar
+-:error
+ =========================================
+ 
+ root:
+@@ -31,6 +74,29 @@ root:
+ 
+ ---
+ 
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (single_quote_scalar
++                    (missing_quote))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                (missing_value_indicator)))))))))
++
+ =========================================
+ Indented quoted scalars
+ =========================================
+@@ -1437,3 +1503,103 @@ Multi-line scalars in flow collections
+           value: (flow_node
+             (plain_scalar
+               (string_scalar))))))))
++
++================================================================================
++Missing quote
++================================================================================
++
++a:
++  b: "c
++  d: 'e
++  f: "g"
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (double_quote_scalar
++                    (missing_quote))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (single_quote_scalar
++                    (missing_quote))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (double_quote_scalar))))))))))
++
++================================================================================
++Missing quote: end of file
++================================================================================
++
++a: "b
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (double_quote_scalar
++              (missing_quote))))))))
++
++================================================================================
++Missing quote: later lines
++================================================================================
++
++a: "b
++  c
++d: "e \" f
++g: '
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (double_quote_scalar
++              (missing_quote))))
++        (ERROR)
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (double_quote_scalar
++              (escape_sequence)
++              (missing_quote))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (single_quote_scalar
++              (missing_quote))))))))

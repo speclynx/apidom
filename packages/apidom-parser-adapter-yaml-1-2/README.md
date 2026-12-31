@@ -49,9 +49,9 @@ Detection indicates whether the provided source string is valid YAML.
 Option | Type | Default | Description
 --- | --- | --- | ---
 <a name="detect-strict"></a>`strict` | `Boolean` | `false` | Use strict detection mode ([yaml](https://www.npmjs.com/package/yaml) library).
-<a name="detect-root-field"></a>`rootField` | `{ key: String, pattern: RegExp }` | `undefined` | Detect only YAML whose root mapping holds a string value under the `key`, with the `pattern` matching the field serialized as compact JSON (e.g. `{"openapi":"3.1.0"}`). Fields nested below the root mapping, text within scalars and documents after the first one are not considered. The `pattern` must not be global or sticky. In default mode, YAML with syntax errors is also detected if its root mapping doesn't hold the field, unless a syntax error precedes the mapping, or is within it in flow style.
+<a name="detect-root-field"></a>`rootField` | `{ key: String, pattern: RegExp }` | `undefined` | Detect only YAML whose root mapping holds a string value under the `key`, with the `pattern` matching the field serialized as compact JSON (e.g. `{"openapi":"3.1.0"}`). Fields nested below the root mapping, text within scalars and documents after the first one are not considered. The `pattern` must not be global or sticky. In default mode, YAML with syntax errors is also detected if its root mapping doesn't hold the field, unless a syntax error precedes the mapping, its first key has an error or lacks a `:`, or the error is within it in flow style.
 
-In default mode, detection uses tree-sitter for parsing with error recovery. Text with syntax errors is detected only if it recovers to a mapping or a sequence without a syntax error before it (or within it, in flow style), or if the `rootField` matches.
+In default mode, detection uses tree-sitter for parsing with error recovery. Text with syntax errors is detected only if it recovers to a mapping or a sequence without a syntax error before it, in its first key or in place of the `:` after that key (or within it, in flow style), or if the `rootField` matches.
 In strict mode, detection uses the [yaml](https://www.npmjs.com/package/yaml) library which is faster.
 
 ### namespace
@@ -76,7 +76,7 @@ This adapter supports two parsing modes:
 
 **Tree-sitter mode** (default, `strict: false`):
 - Uses [web-tree-sitter](https://www.npmjs.com/package/web-tree-sitter) for parsing
-- Provides error recovery for malformed YAML
+- Provides error recovery for malformed YAML: keeps the entries around a missing `:`, `,` or closing quote, a value starting with a reserved character, or, in most cases, a wrong indentation
 - Supports source map generation
 - Supports style preservation (quoting styles, flow/block, comments, indentation)
 - Reads plain scalars with the [JSON schema](https://yaml.org/spec/1.2.2/#102-json-schema) of YAML 1.2

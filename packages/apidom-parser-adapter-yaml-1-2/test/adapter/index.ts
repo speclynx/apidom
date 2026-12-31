@@ -116,10 +116,9 @@ describe('adapter', function () {
         '---\n]\ntype: b\n',
         '&a ,\ntype: b\n',
       ]) {
-        const cst = await adapter.lexicalAnalysis(source);
+        const { errors } = await adapter.parse(source);
 
-        assert.isTrue(cst.rootNode.hasError, source);
-        cst.delete();
+        assert.isAbove(errors.length, 0, source);
         assert.isFalse(await adapter.detect(source), source);
         assert.isFalse(await adapter.detect(source, { rootField }), source);
       }
@@ -297,7 +296,7 @@ describe('adapter', function () {
     specify('should parse all entries', async function () {
       const parseResult = await adapter.parse('openapi: 3.1.0\nin\npaths: {}\n');
 
-      assert.deepEqual(toValue(parseResult.result), { openapi: '3.1.0', paths: {} });
+      assert.deepEqual(toValue(parseResult.result), { openapi: '3.1.0', in: null, paths: {} });
       assert.lengthOf(parseResult.errors, 1);
     });
   });
@@ -307,12 +306,12 @@ describe('adapter', function () {
       [
         'below a quoted scalar',
         "a: 1\nb:\n  c: '1'\n   d: 2\ne: 3\n",
-        { a: 1, b: { c: '1' }, e: 3 },
+        { a: 1, b: { c: '1', d: 2 }, e: 3 },
       ],
       [
         'above nested lines',
         'a:\n  b:\n    c: 1\n   d:\n    c: 2\n  e: 3\n',
-        { a: { b: { c: 1 }, e: 3 } },
+        { a: { b: { c: 1 }, d: { c: 2 }, e: 3 } },
       ],
       [
         'at the column of sequence items',
@@ -327,7 +326,7 @@ describe('adapter', function () {
       [
         'below a plain scalar',
         '$ref: ./b.yaml\n  type: string\nx: 1\n',
-        { $ref: './b.yaml', x: 1 },
+        { $ref: './b.yaml', type: 'string', x: 1 },
       ],
       ['in a block scalar', 'a: 1\nb: |\n    x\n  y\nc: 2\n', { a: 1, b: 'x\n', c: 2 }],
     ] as [string, string, unknown][]) {
@@ -344,7 +343,11 @@ describe('adapter', function () {
     specify('should parse the entries', async function () {
       const parseResult = await adapter.parse('op\ninfo:\n  title: a\nopenapi: 3.1.0\n');
 
-      assert.deepEqual(toValue(parseResult.result), { info: { title: 'a' }, openapi: '3.1.0' });
+      assert.deepEqual(toValue(parseResult.result), {
+        op: null,
+        info: { title: 'a' },
+        openapi: '3.1.0',
+      });
       assert.lengthOf(parseResult.errors, 1);
     });
   });
@@ -430,15 +433,15 @@ describe('adapter', function () {
   });
 
   context('given YAML 1.2 with syntax error within a scalar', function () {
-    for (const [name, source] of [
-      ['unclosed double quote', 'a:\n  "b\n  c: 1\n'],
-      ['unclosed single quote', "a:\n  'b\n  c: 1\n"],
-      ['tab in block scalar indentation', 'a:\n  - b: |\n    \t text\n  - c\n'],
-    ]) {
+    for (const [name, source, count] of [
+      ['unclosed double quote', 'a:\n  "b\n  c: 1\n', 2],
+      ['unclosed single quote', "a:\n  'b\n  c: 1\n", 2],
+      ['tab in block scalar indentation', 'a:\n  - b: |\n    \t text\n  - c\n', 1],
+    ] as [string, string, number][]) {
       specify(`should produce syntax error annotation for ${name}`, async function () {
         const parseResult = await adapter.parse(source, { sourceMap: true });
 
-        assert.lengthOf(parseResult.errors, 1);
+        assert.lengthOf(parseResult.errors, count);
         assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
       });
     }
@@ -470,8 +473,8 @@ describe('adapter', function () {
       [
         'syntax error',
         "a: 1\nb: 'x\ny'\n",
-        `(Error YAML syntax error) ${hint}`,
-        [1, 3, 8, 1, 5, 10],
+        '(Error YAML syntax error) Expected a closing quote.',
+        [1, 5, 10, 1, 5, 10],
       ],
       [
         'unexpected bracket',
@@ -495,7 +498,7 @@ describe('adapter', function () {
       [
         'missing ":"',
         'a: 1\ncc:[d]\n',
-        `(Error YAML syntax error) Expected ":". ${hint}`,
+        '(Error YAML syntax error) Expected ":".',
         [1, 6, 11, 1, 6, 11],
       ],
       [
@@ -541,6 +544,703 @@ describe('adapter', function () {
       assert.strictEqual(warnings.get(0)!.startLine, 1);
       assert.isUndefined(result!.startLine);
     });
+  });
+
+  context('given YAML 1.2 with a recoverable syntax error', function () {
+    const colon = '(Error YAML syntax error) Expected ":".';
+    const comma = '(Error YAML syntax error) Expected ",".';
+    const quote = '(Error YAML syntax error) Expected a closing quote.';
+    const indentation = '(Error YAML syntax error) Unexpected indentation.';
+    const item =
+      '(Error YAML syntax error) Unexpected sequence item. It is missing from the result.';
+    const content = '(Error YAML syntax error) Content around it may be missing from the result.';
+    const reserved = (character: string) =>
+      `(Error YAML syntax error) A value can't start with "${character}" without quotes.`;
+
+    // errors are a message with the line and the character where it starts
+    for (const [name, source, expected, errors] of [
+      [
+        'first key being typed',
+        'openapi: 3.1.0\ninfo:\n  tit\n  version: b\npaths: {}\n',
+        { openapi: '3.1.0', info: { tit: null, version: 'b' }, paths: {} },
+        [[colon, 2, 5]],
+      ],
+      [
+        'first key being typed above long values',
+        "info:\n  tit\n  version: b\n  description: 'some text\n    continues'\n  summary: x\n",
+        { info: { tit: null, version: 'b', description: 'some text continues', summary: 'x' } },
+        [[colon, 1, 5]],
+      ],
+      [
+        'two keys being typed',
+        'info:\n  tit\n  ver\n  description: x\n',
+        { info: { tit: null, ver: null, description: 'x' } },
+        [
+          [colon, 1, 5],
+          [colon, 2, 5],
+        ],
+      ],
+      [
+        'two keys being typed in a sequence item',
+        '- na\n  in\n  required: true\n',
+        [{ na: null, in: null, required: true }],
+        [
+          [colon, 0, 4],
+          [colon, 1, 4],
+        ],
+      ],
+      [
+        'key being typed above a sequence',
+        'get:\n  tag\n    - x\n  operationId: y\n',
+        { get: { tag: ['x'], operationId: 'y' } },
+        [[colon, 1, 5]],
+      ],
+      [
+        'key being typed above a sequence with the same indentation',
+        'get:\n  tag\n  - x\n  operationId: y\n',
+        { get: { tag: ['x'], operationId: 'y' } },
+        [[colon, 1, 5]],
+      ],
+      [
+        'key being typed above text',
+        'info:\n  description\n    some long\n    text\n  version: b\n',
+        { info: { description: 'some long text', version: 'b' } },
+        [[colon, 1, 13]],
+      ],
+      [
+        'key being typed above lines of comments',
+        'a:\n  b\n  # c\n    # d: e\n  f: 1\ng\n# h\ni: 2\n',
+        { a: { b: null, f: 1 }, g: null, i: 2 },
+        [
+          [colon, 1, 3],
+          [colon, 5, 1],
+        ],
+      ],
+      [
+        'text after a quoted key',
+        "info:\n  'title' a\n  version: b\n",
+        { info: { title: 'a', version: 'b' } },
+        [[colon, 1, 9]],
+      ],
+      [
+        'key being typed in a sequence item',
+        'tags:\n  - nam\n    description: d\n  - name: e\n',
+        { tags: [{ nam: null, description: 'd' }, { name: 'e' }] },
+        [[colon, 1, 7]],
+      ],
+      [
+        'missing space after ":"',
+        'info:\n  title:a\n  version: b\n',
+        { info: { 'title:a': null, version: 'b' } },
+        [[colon, 1, 9]],
+      ],
+      [
+        'quoted key without ":"',
+        "responses:\n  '200'\n    description: x\nother: 1\n",
+        { responses: { 200: { description: 'x' } }, other: 1 },
+        [[colon, 1, 7]],
+      ],
+      [
+        'quoted key without ":" between entries',
+        'a: 1\n"b"\n  c: 2\nd: 3\n',
+        { a: 1, b: { c: 2 }, d: 3 },
+        [[colon, 1, 3]],
+      ],
+      [
+        'key without ":" above its nested entries',
+        'schemas:\n  Pet\n    type: object\n  User:\n    type: object\n',
+        { schemas: { Pet: { type: 'object' }, User: { type: 'object' } } },
+        [[colon, 1, 5]],
+      ],
+      [
+        'key without ":" between entries above its nested entries',
+        'openapi: 3.1.0\ninfo\n  title: a\n  version: b\npaths: {}\n',
+        { openapi: '3.1.0', info: { title: 'a', version: 'b' }, paths: {} },
+        [[colon, 1, 4]],
+      ],
+      [
+        'first key of the document without ":"',
+        'openapi 3.1.0\ninfo:\n  title: a\npaths: {}\n',
+        { 'openapi 3.1.0': null, info: { title: 'a' }, paths: {} },
+        [[colon, 0, 13]],
+      ],
+      [
+        'first key of the document without a space after ":"',
+        'openapi:3.1.0\ninfo: {}\n',
+        { 'openapi:3.1.0': null, info: {} },
+        [[colon, 0, 13]],
+      ],
+      [
+        'first key without ":" after a document start marker',
+        '---\nopenapi 3.1.0\ninfo: {}\n',
+        { 'openapi 3.1.0': null, info: {} },
+        [[colon, 1, 13]],
+      ],
+      [
+        'last key being typed',
+        'a: 1\nb:\n  c: 2\n  d\n',
+        { a: 1, b: { c: 2, d: null } },
+        [[colon, 3, 3]],
+      ],
+      [
+        'last key being typed above a document end marker',
+        'a: 1\nb\n...\n',
+        { a: 1, b: null },
+        [[colon, 1, 1]],
+      ],
+      [
+        'last quoted key being typed',
+        'a: 1\n"b',
+        { a: 1, b: null },
+        [
+          [quote, 1, 2],
+          [colon, 1, 2],
+        ],
+      ],
+      [
+        'key being typed above a comment',
+        'a:\n  b # c\n  d: 1\n',
+        { a: { b: null, d: 1 } },
+        [[colon, 1, 3]],
+      ],
+      [
+        'too deeply indented entry',
+        'info:\n  title: a\n   version: b\n',
+        { info: { title: 'a', version: 'b' } },
+        [[indentation, 2, 3]],
+      ],
+      [
+        'too deeply indented entry with nested entries',
+        'a:\n  b: c\n   d:\n     e: f\n  g: h\n',
+        { a: { b: 'c', d: { e: 'f' }, g: 'h' } },
+        [[indentation, 2, 3]],
+      ],
+      [
+        'tab in the indentation',
+        'schemas:\n  User:\n\t  type: object\n  Pet:\n    type: object\n',
+        { schemas: { User: { type: 'object' }, Pet: { type: 'object' } } },
+        [[indentation, 2, 3]],
+      ],
+      [
+        'tab in the indentation of a deeply nested entry',
+        'a:\n  schemas:\n    User:\n\t  type: object\n    Pet:\n      type: object\n',
+        { a: { schemas: { User: { type: 'object' }, Pet: { type: 'object' } } } },
+        [[indentation, 3, 3]],
+      ],
+      [
+        'indentation by tabs only',
+        'a:\n\tb:\n\t\tc: 1\n\td: 2\ne: 3\n',
+        { a: { b: { c: 1 }, d: 2 }, e: 3 },
+        [[indentation, 1, 1]],
+      ],
+      [
+        'indentation by tabs only in front of multi-line content',
+        'a:\n\tb: "c\n\t\td"\n\te: f\n\t\tg\n\th:\n\t\t- 1\n\ti: {\n\t\tj: 1\n\t}\nk: 2\n',
+        { a: { b: 'c d', e: 'f g', h: [1], i: { j: 1 } }, k: 2 },
+        [[indentation, 1, 1]],
+      ],
+      [
+        'sequence indented by tabs',
+        'a:\n\t- b: 1\n\t  c: 2\n\t- d\n\t- e: 3\n\t    f: 4\ng: 5\n',
+        { a: [{ b: 1, c: 2 }, 'd', { e: 3, f: 4 }], g: 5 },
+        [
+          [indentation, 1, 1],
+          [indentation, 5, 5],
+        ],
+      ],
+      [
+        'one entry indented by a tab',
+        's:\n  a:\n    b: 1\n\tc:\n      d: 2\n    e: 3\n  f: 4\n',
+        { s: { a: { b: 1, c: { d: 2 }, e: 3 }, f: 4 } },
+        [[indentation, 3, 1]],
+      ],
+      [
+        'first entry indented by a tab',
+        's:\n\ta:\n    b: 1\n  c: 2\nd: 3\n',
+        { s: { a: { b: 1 }, c: 2 }, d: 3 },
+        [
+          [indentation, 1, 1],
+          [indentation, 3, 2],
+        ],
+      ],
+      [
+        'entry indented by one space too much below nested entries',
+        'a:\n  b:\n    c: 1\n   d: 2\n  e: 3\n',
+        { a: { b: { c: 1 }, d: 2, e: 3 } },
+        [[indentation, 3, 3]],
+      ],
+      [
+        'entry indented by one space too little',
+        'a:\n  b: 1\n c: 2\n  d: 3\ne: 4\n',
+        { a: { b: 1, c: 2, d: 3 }, e: 4 },
+        [
+          [indentation, 2, 1],
+          [indentation, 3, 2],
+        ],
+      ],
+      [
+        'less indented entry',
+        'a:\n    b: 1\n  c:\n    d: 2\n  e: 3\nf: 4\n',
+        { a: { b: 1, c: { d: 2 }, e: 3 }, f: 4 },
+        [[indentation, 2, 2]],
+      ],
+      [
+        'flow mapping without ","',
+        'info:\n  license: {\n    name: x\n    url: y\n  }\nother: 1\n',
+        { info: { license: { name: 'x', url: 'y' } }, other: 1 },
+        [[comma, 2, 11]],
+      ],
+      [
+        'flow mapping without "," on the same line',
+        'a: {b: c d: 1, e: "f" g: 2}\nh: 3\n',
+        { a: { b: 'c', d: 1, e: 'f', g: 2 }, h: 3 },
+        [
+          [comma, 0, 8],
+          [comma, 0, 21],
+        ],
+      ],
+      [
+        'reserved character in a flow mapping',
+        '{"a": 1,\n@b\n"c": 2}\n',
+        { a: 1, '@b': null, c: 2 },
+        [
+          [reserved('@'), 1, 0],
+          [comma, 1, 2],
+        ],
+      ],
+      [
+        'JSON without "," and ":"',
+        '{"a": 1\n "b": ["c"\n "d" "e"],\n "f" "g"}\n',
+        { a: 1, b: ['c', 'd', 'e'], f: 'g' },
+        [
+          [comma, 0, 7],
+          [comma, 1, 10],
+          [comma, 2, 4],
+          [colon, 3, 4],
+        ],
+      ],
+      [
+        'unclosed double quote',
+        'info:\n  title: "abc\n  version: "1.0"\n',
+        { info: { title: 'abc', version: '1.0' } },
+        [[quote, 1, 13]],
+      ],
+      [
+        'unclosed single quote',
+        "tags:\n  - name: 'it''s\n    x: y\n",
+        { tags: [{ name: "it's", x: 'y' }] },
+        [[quote, 1, 16]],
+      ],
+      ['opening quote only', 'a: "\nb: 1\n', { a: '', b: 1 }, [[quote, 0, 4]]],
+      ['unclosed quote at the end', 'a: "b', { a: 'b' }, [[quote, 0, 5]]],
+      [
+        'unclosed quote in front of the document',
+        '"a: 1\nb: 2\n',
+        { 'a: 1': null, b: 2 },
+        [
+          [quote, 0, 5],
+          [colon, 0, 5],
+        ],
+      ],
+      [
+        'values starting with reserved characters',
+        'a: @abc\nb: `d e\nc: %f\n',
+        { a: '@abc', b: '`d e', c: '%f' },
+        [
+          [reserved('@'), 0, 3],
+          [reserved('`'), 1, 3],
+          [reserved('%'), 2, 3],
+        ],
+      ],
+      [
+        'reserved character at the start of the document',
+        '@a: 1\nb: 2\n',
+        { '@a': 1, b: 2 },
+        [[reserved('@'), 0, 0]],
+      ],
+      [
+        'sequence below a value being typed',
+        'servers: "\n- url: a\n- url: b\npaths: {}\n',
+        { servers: '', paths: {} },
+        [
+          [quote, 0, 10],
+          [item, 1, 0],
+          [item, 2, 0],
+        ],
+      ],
+      [
+        'too deeply indented sequence item',
+        'tags:\n- name: a\n  - name: b\n    x: y\npaths: {}\n',
+        { tags: [{ name: 'a' }, { name: 'b', x: 'y' }], paths: {} },
+        [[indentation, 2, 2]],
+      ],
+      [
+        'too deeply indented entries of a sequence item',
+        'tags:\n- name: a\n    x: y\n  - name: b\npaths: {}\n',
+        { tags: [{ name: 'a', x: 'y' }, { name: 'b' }], paths: {} },
+        [
+          [indentation, 2, 4],
+          [indentation, 3, 2],
+        ],
+      ],
+      [
+        'sequence item indented by one space too little',
+        'a:\n  - b: 1\n - c: 2\n   d: 3\ne: 4\n',
+        { a: [{ b: 1 }, { c: 2, d: 3 }], e: 4 },
+        [[indentation, 2, 1]],
+      ],
+      [
+        'sequence item indented by a tab',
+        'a:\n  - b: 1\n\t- c: 2\n  - d\ne: 3\n',
+        { a: [{ b: 1 }, { c: 2 }, 'd'], e: 3 },
+        [[indentation, 2, 1]],
+      ],
+      [
+        'first entry indented by two tabs',
+        'schemas:\n  User:\n\t\ttype: object\n  Pet: 1\n',
+        { schemas: { User: { type: 'object' }, Pet: 1 } },
+        [[indentation, 2, 2]],
+      ],
+      [
+        'sequence items indented by two tabs',
+        'a:\n  b:\n\t\t- c\n\t\t- d\n  e: 1\n',
+        { a: { b: ['c', 'd'], e: 1 } },
+        [
+          [indentation, 2, 2],
+          [indentation, 3, 2],
+        ],
+      ],
+      [
+        'block scalars indented by tabs',
+        'a:\n\tb: >\n\t\tc\n\t\td\n\te: |\n\t\tf\n\t\t\tg\nh: 1\n',
+        { a: { b: 'c d\n', e: 'f\n\tg\n' }, h: 1 },
+        [[indentation, 1, 1]],
+      ],
+      [
+        'block scalar with tabs below an entry indented by a tab',
+        'a:\n\tb: 1\nc:\n  d: |\n    \te\n    f:\n  g: 1\n',
+        { a: { b: 1 }, c: { d: '\te\nf:\n', g: 1 } },
+        [[indentation, 1, 1]],
+      ],
+      [
+        'comment in a misplaced sequence item',
+        'a: 1\n- b: 2\n# c\n  a: 3\nd: 4\n',
+        { a: 1, d: 4 },
+        [[item, 1, 0]],
+      ],
+      [
+        'too deep sequence item between the entries of another one',
+        'a:\n  - b: 1\n    c: []\n        - d: 2\n    e: 3\n',
+        { a: [{ b: 1, c: [], e: 3 }] },
+        [[item, 3, 8]],
+      ],
+      [
+        'sequence item between the entries of another one',
+        'a:\n  - b: 1\n    - c\n    d: 2\n  - e\n',
+        { a: [{ b: 1, d: 2 }, 'e'] },
+        [[item, 2, 4]],
+      ],
+      [
+        'unclosed empty quote in a flow mapping',
+        '{\n  "a": 1,\n  "b": {\n    "c": "\n  }\n}\n',
+        { a: 1, b: { c: '' } },
+        [[quote, 3, 10]],
+      ],
+      [
+        'unclosed quote after an escape',
+        'a:\n  b: "c \\"d\\"\n    e\n  f: 1\n',
+        { a: { b: 'c "d', f: 1 } },
+        [
+          [quote, 1, 13],
+          [content, 2, 4],
+        ],
+      ],
+      [
+        'sequence item level with its other entries',
+        'a:\n  - b: 1\n    c: 2\n    - b: 3\n    c: 4\n  - b: 5\n',
+        { a: [{ b: 1, c: 2 }, { b: 3, c: 4 }, { b: 5 }] },
+        [
+          [indentation, 3, 4],
+          [indentation, 4, 4],
+        ],
+      ],
+      [
+        'sequence items indented by both tabs and spaces',
+        'a:\n\t- b: 1\n\t\tc: 2\n  - b: 3\n\t\tc: 4\n\t- b: 5\n',
+        { a: [{ b: 1, c: 2 }, { b: 3, c: 4 }, { b: 5 }] },
+        [
+          [indentation, 1, 1],
+          [indentation, 2, 2],
+          [indentation, 3, 2],
+          [indentation, 4, 2],
+        ],
+      ],
+      [
+        'entries after a sequence indented by tabs',
+        'a:\n  b:\n\t\t- c\n\td: 2\n  e: 3\nf: 1\n',
+        { a: { b: ['c'], d: 2, e: 3 }, f: 1 },
+        [
+          [indentation, 2, 2],
+          [indentation, 3, 1],
+        ],
+      ],
+      [
+        'entries after an error and a comment',
+        'a:\n  b: [1,\n 2]\n# c\n  d: 3\n  e: 4\nf: 5\n',
+        { a: { b: null, d: 3, e: 4 }, f: 5 },
+        [[content, 1, 5]],
+      ],
+      [
+        'key being typed above a long sequence',
+        `a:\n  b\n${'    - c\n'.repeat(200)}  d: 1\n`,
+        { a: { b: Array(200).fill('c'), d: 1 } },
+        [[colon, 1, 3]],
+      ],
+      [
+        'sequence item between entries below an unrelated tab',
+        'x:\n\ty: 1\na:\n  - b: 1\n    - c\n    d: 2\n  - e\n',
+        { x: { y: 1 }, a: [{ b: 1, d: 2 }, 'e'] },
+        [
+          [indentation, 1, 1],
+          [item, 4, 4],
+        ],
+      ],
+      [
+        'sequence item indented by spaces and tabs',
+        'a:\n  - b:\n  \t\t- c\n  - d: 1\n',
+        { a: [{ b: ['c'] }, { d: 1 }] },
+        [[indentation, 2, 4]],
+      ],
+      [
+        'entries that fit into none of the sequence items above',
+        'a:\n  - b: 1\n    - c: 2\n      - d\n    e: 3\n    f: 4\ng: 5\n',
+        { a: [{ b: 1 }, { c: 2 }, 'd'], g: 5 },
+        [
+          [indentation, 2, 4],
+          [indentation, 3, 6],
+          [content, 4, 4],
+        ],
+      ],
+      [
+        'sequence item with a sequence, level with the entries of another one',
+        'a:\n  - b: 1\n    c: 2\n    - b: 3\n      d:\n      - x\n    c: 4\n  - e\n',
+        { a: [{ b: 1, c: 2 }, { b: 3, d: ['x'], c: 4 }, 'e'] },
+        [
+          [indentation, 3, 4],
+          [indentation, 6, 4],
+        ],
+      ],
+      [
+        'entry with a tab after its indentation below a sequence item',
+        'a:\n  - b: 1\n    - c\n    \td: 2\n    e: 3\n  - f\n',
+        { a: [{ b: 1, d: 2, e: 3 }, 'f'] },
+        [
+          [item, 2, 4],
+          [indentation, 3, 5],
+        ],
+      ],
+      [
+        'quoted key being typed above a long sequence',
+        `a:\n  "b"\n${'    - c\n'.repeat(40)}  d: 1\n`,
+        { a: { b: Array(40).fill('c'), d: 1 } },
+        [[colon, 1, 5]],
+      ],
+      [
+        'lines indented deeper than a sequence item with a tab, which continue its scalar',
+        'a:\n  \t- b\n    - c\n    - d\ne: 1\n',
+        { a: ['b - c - d'], e: 1 },
+        [[indentation, 1, 3]],
+      ],
+      [
+        'sequence nested in an item with a tab in its indentation',
+        'a:\n  \t\t- b:\n      - c: 1\n    - d: 2\ne: 3\n',
+        { a: [{ b: [{ c: 1 }] }, { d: 2 }], e: 3 },
+        [[indentation, 1, 4]],
+      ],
+      [
+        'quoted key being typed above long text',
+        `"a"\n  - ${'x'.repeat(5000)}\nb: 1\n`,
+        { a: ['x'.repeat(5000)], b: 1 },
+        [[colon, 0, 3]],
+      ],
+      [
+        'block scalar with dashes in an item with a tab in its indentation',
+        'a:\n  \t- |\n    - text\n    - more\ne: 1\n',
+        { a: ['- text\n- more\n'], e: 1 },
+        [[indentation, 1, 3]],
+      ],
+      [
+        'sequence below a comment in an item with a tab in its indentation',
+        'a:\n  \t- # c\n    - d\n    - e\nf: 1\n',
+        { a: [['d', 'e']], f: 1 },
+        [[indentation, 1, 3]],
+      ],
+      [
+        'key being typed in an item with a tab in its indentation',
+        'a:\n\t- tags\n    - x\n\t  other: 1\nf: 1\n',
+        { a: [{ tags: ['x'], other: 1 }], f: 1 },
+        [
+          [indentation, 1, 1],
+          [colon, 1, 7],
+        ],
+      ],
+      [
+        'nested entries below an unclosed quote',
+        'a:\n  b: 1\n  c: "\n    b: 2\n  d: 3\n',
+        { a: { b: 1, c: null, d: 3 } },
+        [[content, 2, 5]],
+      ],
+      ['text after a document end marker', 'a: 1\n... b: 2\n', { a: 1 }, [[content, 1, 3]]],
+      [
+        'nested entries after a flow mapping without its closing bracket',
+        'r:\n  p: {a: 1\n    q:\n      t: 1\n    u:\n      t: 2\n  c: 3\nd: 4\n',
+        { r: { p: null, c: 3 }, d: 4 },
+        [
+          [content, 1, 5],
+          [comma, 1, 10],
+        ],
+      ],
+      [
+        'sequence item on the line of a key',
+        'a: - b\nc: d\n',
+        { a: null, c: 'd' },
+        [['(Error YAML syntax error) Content around it may be missing from the result.', 0, 2]],
+      ],
+      [
+        'keys being typed at the start of the document',
+        'ope\ninf\npaths: {}\n',
+        { ope: null, inf: null, paths: {} },
+        [
+          [colon, 0, 3],
+          [colon, 1, 3],
+        ],
+      ],
+      [
+        'key after another key in a flow mapping',
+        'a: {b: c: 1, d: 2}\ne: 3\n',
+        { a: { b: null, c: 1, d: 2 }, e: 3 },
+        [[comma, 0, 6]],
+      ],
+    ] as [string, string, unknown, [string, number, number][]][]) {
+      for (const [lineBreaks, content] of [
+        ['LF', source],
+        ['CRLF', source.replaceAll('\n', '\r\n')],
+      ]) {
+        specify(`should keep all entries given ${name} with ${lineBreaks}`, async function () {
+          const parseResult = await adapter.parse(content, { sourceMap: true });
+
+          assert.deepEqual(toValue(parseResult.result), expected);
+          assert.lengthOf(parseResult.warnings, 0);
+          assert.deepEqual(
+            [...parseResult.errors].map((error) => [
+              toValue(error),
+              error.startLine,
+              error.startCharacter,
+            ]),
+            errors,
+          );
+        });
+      }
+    }
+
+    specify('should keep errors in the order of the source', async function () {
+      const { errors } = await adapter.parse('a:\n  b\n  c: "x" y\n  d: "z\ne: [1\n');
+
+      assert.deepEqual(
+        [...errors].map(({ startLine }) => startLine),
+        [1, 2, 3, 4],
+      );
+    });
+
+    specify('should warn about documents after the first one', async function () {
+      const { warnings, errors } = await adapter.parse('a\nb: 1\n---\nc: 2\n');
+
+      assert.lengthOf(warnings, 1);
+      assert.lengthOf(errors, 1);
+    });
+
+    specify('should serialize it back as valid YAML with preserveStyle', async function () {
+      for (const source of [
+        'a:\n  b\n  c: 1\n',
+        'a: "b\nc: \'d\n',
+        'a: @b\nc: `d\n',
+        'a: {b: 1\n  c: "d"\n  "e": f}\n',
+        'a:\n\tb: 1\n\tc:\n\t\td: 2\n',
+      ]) {
+        const { result } = await adapter.parse(source, { style: true });
+        const written = toYAML(result as ObjectElement, { preserveStyle: true });
+        const parseResult = await adapter.parse(written);
+
+        assert.lengthOf(parseResult.errors, 0, written);
+        assert.deepEqual(toValue(parseResult.result), toValue(result), written);
+      }
+    });
+
+    specify('should detect it', async function () {
+      const rootField = { key: 'openapi', pattern: /"openapi":"3\.1\.\d+"/ };
+
+      for (const source of [
+        'openapi: 3.1.0\ninfo:\n  tit\n  version: b\n',
+        'openapi: 3.1.0\ninfo:\n\ttitle: a\n',
+        'openapi: "3.1.0\ninfo: {}\n',
+      ]) {
+        assert.isTrue(await adapter.detect(source), source);
+        assert.isTrue(await adapter.detect(source, { rootField }), source);
+      }
+      assert.isFalse(await adapter.detect('Some text.\nNote: this\n'));
+      assert.isFalse(await adapter.detect('{"a" "b"}\n'));
+      for (const source of ['@john note: this\n', '`npm i` installs:\n\ntext\n']) {
+        assert.isFalse(await adapter.detect(source), source);
+        assert.isFalse(await adapter.detect(source, { rootField }), source);
+      }
+    });
+  });
+
+  context('given valid YAML 1.2 similar to recoverable syntax errors', function () {
+    for (const [name, source, expected] of [
+      ['multi-line plain scalar', 'a:\n  b\n  c\nd: 1\n', { a: 'b c', d: 1 }],
+      ['multi-line plain scalar with "-"', 'a:\n  b\n    - c\nd: 1\n', { a: 'b - c', d: 1 }],
+      ['comment below a scalar', 'a:\n  b\n  # c: d\ne: 1\n', { a: 'b', e: 1 }],
+      ['colons in flow collections', '{a: b:c http://d , e: 1}\n', { a: 'b:c http://d', e: 1 }],
+      ['plain scalar with ":"', 'a:\n  b:c\n  http://d\ne: 1\n', { a: 'b:c http://d', e: 1 }],
+      ['quoted scalar on its own line', 'a:\n  "b"\nc: 1\n', { a: 'b', c: 1 }],
+      ['quoted scalar with a key in it', 'a: "b\n  c: d\n  e"\nf: 1\n', { a: 'b c: d e', f: 1 }],
+      [
+        'multi-line plain scalar with a line of dashes',
+        'a:\n  b\n  - -\n  -\nc: 1\n',
+        { a: 'b - - -', c: 1 },
+      ],
+      ['block scalar with only a tab', 'a:\n  b: |\n\t', { a: { b: '\t\n' } }],
+      ['two byte order marks', '\ufeff\ufeffa\n', 'a'],
+      ['multi-line plain document', 'a\nb\n', 'a b'],
+      ['key that starts with a dash', 'a:\n- b: 1\n  -c: 2\n', { a: [{ b: 1, '-c': 2 }] }],
+      ['plain document', 'openapi\n', 'openapi'],
+      ['plain document without a final line break', 'openapi', 'openapi'],
+      ['plain document after a start marker', '---\na', 'a'],
+      ['plain document with a comment', 'a # b\n', 'a'],
+      ['quoted document without a final line break', '"a"', 'a'],
+      ['value on its own line at the end', 'a:\n  b', { a: 'b' }],
+      ['sequence of scalars', '- a\n- "b"\n- c', ['a', 'b', 'c']],
+      ['quoted document', '"a"\n---\nb: 1\n', 'a'],
+      ['anchor above a mapping', 'a: &x\n  b: 1\n', { a: { b: 1 } }],
+      ['tag above a mapping', 'a: !!map\n  b: 1\n', { a: { b: 1 } }],
+      ['explicit key', '? "a"\n: b\n? c\n: d\n', { a: 'b', c: 'd' }],
+      ['tab after the indentation', 'a:\n  \tb\nc:\n  \t"d: e"\n', { a: 'b', c: 'd: e' }],
+      [
+        'multi-line scalars in flow collections',
+        '{a: b\n  c, d: e\n  f, "g"\n  : [h\n  i, "j"\n  ]}\n',
+        { a: 'b c', d: 'e f', g: ['h i', 'j'] },
+      ],
+      ['multi-line key in a flow mapping', '{a\n  b: c}\n', { 'a b': 'c' }],
+      ['comments', 'a:\n  "b"\n  # c: d\ne: [1 # f\n  , 2]\n', { a: 'b', e: [1, 2] }],
+    ] as [string, string, unknown][]) {
+      specify(`should parse ${name} without an error`, async function () {
+        const parseResult = await adapter.parse(source);
+
+        assert.deepEqual(toValue(parseResult.result), expected);
+        assert.lengthOf(parseResult.errors, 0);
+      });
+    }
   });
 
   context('given YAML 1.2 with syntax error and unrecognized tag', function () {

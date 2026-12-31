@@ -888,10 +888,18 @@ const createTransformers = (transformerMap: TransformerMap): TransformerMap => (
       holder?.type === 'block_mapping_pair' || holder?.type === 'block_sequence_item'
         ? holder.startPosition.column
         : 0;
-    const rebased = (info.text + trailingLines).replace(
-      new RegExp(`\n {0,${parentIndentation}}`, 'g'),
-      '\n',
-    );
+    let lines = info.text + trailingLines;
+    // content of a nested node starts with a tab only if it's indented by tabs, which is a syntax error;
+    // the grammar counts each of them as one column
+    const firstLine = lines.split('\n').find((line, index) => index > 0 && /\S/.test(line)) ?? '';
+    const tabCount = parentIndentation > 0 ? firstLine.search(/[^\t]/) : 0;
+    if (tabCount > 0) {
+      lines = lines.replace(
+        new RegExp(`\\n\\t{1,${tabCount}}`, 'g'),
+        (indentation) => `\n${' '.repeat(indentation.length - 1)}`,
+      );
+    }
+    const rebased = lines.replace(new RegExp(`\n {0,${parentIndentation}}`, 'g'), '\n');
 
     const scalarNode = new YamlScalar({
       children: info.hasError ? processChildren(cursor, ctx, transformerMap) : [],
