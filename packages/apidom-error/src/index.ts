@@ -6,3 +6,5 @@ export type { default as ApiDOMErrorOptions } from './ApiDOMErrorOptions.ts';
 // generic custom error classes
 export { default as UnsupportedOperationError } from './UnsupportedOperationError.ts';
 export { default as NotImplementedError } from './NotImplementedError.ts';
+// error chain utilities
+export { default as getRootCause } from './getRootCause.ts';

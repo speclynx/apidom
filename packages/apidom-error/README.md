@@ -125,4 +125,16 @@ import { NotImplementedError } from '@speclynx/apidom-error';
 const error = new NotImplementedError('error message');
 ```
 
+## Utilities
 
+### getRootCause
+
+Returns the innermost error of an error chain that has a message, or the error itself when it has no cause.
+
+```js
+import { ApiDOMError, getRootCause } from '@speclynx/apidom-error';
+
+const error = new ApiDOMError('error message', { cause: new Error('root cause') });
+
+getRootCause(error).message; // => 'root cause'
+```
