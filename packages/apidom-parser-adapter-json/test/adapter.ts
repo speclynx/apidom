@@ -143,6 +143,35 @@ describe('adapter', function () {
     });
   });
 
+  context('given JSON with missing closing brackets', function () {
+    const cases: [string, unknown, [string, number][]][] = [
+      ['{"a": {"b": 1}', { a: { b: 1 } }, [['(Missing })', 14]]],
+      ['[1, 2', [1, 2], [['(Missing ])', 5]]],
+      ['{"a": [1, 2}', { a: [1, 2] }, [['(Missing ])', 11]]],
+      [
+        '{"a": [1, 2',
+        { a: [1, 2] },
+        [
+          ['(Missing ])', 11],
+          ['(Missing })', 11],
+        ],
+      ],
+    ];
+
+    for (const [source, value, errors] of cases) {
+      specify(`should report errors for ${source}`, async function () {
+        const parseResult = await adapter.parse(source, { sourceMap: true });
+
+        assert.deepEqual(toValue(parseResult.result), value);
+        assert.deepEqual(
+          parseResult.errors.map((error) => [toValue(error), error.startOffset]),
+          errors,
+        );
+        assert.lengthOf(parseResult.warnings, 0);
+      });
+    }
+  });
+
   context('given deeply nested JSON', function () {
     specify('should report error when nested too deep to transform', async function () {
       for (const source of [

@@ -91,7 +91,7 @@ const transform = (
     const value = info.type || info.text;
     const message = `(Missing ${value})`;
     const element = new AnnotationElement(message);
-    element.classes.push('warning');
+    element.classes.push('error');
     maybeAddSourceMap(info, element, ctx);
     ctx.annotations.push(element);
     return null;
