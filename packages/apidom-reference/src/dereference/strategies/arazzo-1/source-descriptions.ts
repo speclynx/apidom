@@ -11,6 +11,7 @@ import {
   isSourceDescriptionElement,
 } from '@speclynx/apidom-ns-arazzo-1';
 import { toValue } from '@speclynx/apidom-core';
+import { getRootCause } from '@speclynx/apidom-error';
 import { assocPath } from 'ramda';
 
 import * as url from '../../../util/url.ts';
@@ -176,7 +177,11 @@ async function dereferenceSourceDescription(
     }
   } catch (error: unknown) {
     // create error annotation instead of failing entire dereference
-    const message = error instanceof Error ? error.message : String(error);
+    let message = error instanceof Error ? error.message : String(error);
+    // an annotation can't carry the causes of the error
+    if (error instanceof Error && !message.includes(getRootCause(error).message)) {
+      message += `: ${getRootCause(error).message}`;
+    }
     const annotation = new AnnotationElement(
       `Error dereferencing source description "${retrievalURI}": ${message}`,
     );

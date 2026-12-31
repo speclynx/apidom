@@ -1,6 +1,7 @@
 import { ParseResultElement, AnnotationElement, isStringElement } from '@speclynx/apidom-datamodel';
 import { isOverlay1Element } from '@speclynx/apidom-ns-overlay-1';
 import { toValue } from '@speclynx/apidom-core';
+import { getRootCause } from '@speclynx/apidom-error';
 
 import File from '../../../File.ts';
 import * as url from '../../../util/url.ts';
@@ -84,7 +85,11 @@ export async function parseExtends(
         extendsParseResult.push(item);
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
+      let message = error instanceof Error ? error.message : String(error);
+      // an annotation can't carry the causes of the error
+      if (error instanceof Error && !message.includes(getRootCause(error).message)) {
+        message += `: ${getRootCause(error).message}`;
+      }
       const annotation = new AnnotationElement(
         `Error parsing extends target "${retrievalURI}": ${message}`,
       );
