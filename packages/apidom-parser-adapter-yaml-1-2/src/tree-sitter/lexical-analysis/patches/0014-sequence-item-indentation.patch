@@ -1,0 +1,493 @@
+diff --git a/grammar.js b/grammar.js
+index 0c919fb..ea9badb 100644
+--- a/grammar.js
++++ b/grammar.js
+@@ -80,9 +80,10 @@ export default grammar({
+     $.missing_flow_separator, // zero-width, between two entries without a `,`
+     $.missing_quote, // zero-width, at the end of a quoted scalar that isn't closed
+     $.reserved_scalar, // a plain scalar that starts with a character that isn't allowed there
+-    $._unexpected_indentation, // instead of `_newline`, in front of a key indented differently than the previous one
++    $._unexpected_indentation, // in front of a key or an item indented differently than the previous one
+     $._tab_indentation, // instead of `_indent`, in front of a key indented by tabs
+     $.misplaced_item, // the lines of a sequence item between the pairs of a mapping
++    $._misplaced_item_start, // zero-width, in front of some misplaced items
+ 
+     $._error_recovery,
+   ],
+@@ -230,14 +231,19 @@ export default grammar({
+ 
+     block_sequence: $ => seq(
+       $.block_sequence_item,
+-      repeat(alias($._next_sequence_item, $.block_sequence_item)),
++      repeat($._following_sequence_item),
+       $._dedent,
+     ),
+     _unindented_sequence: $ => seq(
+-      repeat1(alias($._next_sequence_item, $.block_sequence_item)),
++      alias($._next_sequence_item, $.block_sequence_item),
++      repeat($._following_sequence_item),
+       $._dedent,
+     ),
+ 
++    _following_sequence_item: $ => seq(
++      optional(alias($._unexpected_indentation, $.invalid_indentation)),
++      alias($._next_sequence_item, $.block_sequence_item),
++    ),
+     block_sequence_item: $ => seq(alias($._first_item, '-'), optional($._node_or_compact)),
+     _next_sequence_item: $ => seq(alias($._next_item, '-'), optional($._node_or_compact)),
+ 
+@@ -246,7 +252,7 @@ export default grammar({
+       repeat(choice(
+         seq(choice($._newline, alias($._unexpected_indentation, $.invalid_indentation)), $._keyed_pair),
+         alias($._next_keyless_pair, $.block_mapping_pair),
+-        $.misplaced_item,
++        seq(optional($._misplaced_item_start), $.misplaced_item),
+       )),
+       $._dedent,
+     ),
+diff --git a/src/scanner.c b/src/scanner.c
+index bce24c0..3623d2c 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -93,6 +93,7 @@ typedef enum {
+     UNEXPECTED_INDENTATION,
+     TAB_INDENTATION,
+     MISPLACED_ITEM,
++    MISPLACED_ITEM_START,
+ 
+     // not used in the grammar, so only valid during error recovery
+     ERROR_RECOVERY,
+@@ -460,6 +461,12 @@ static bool scan_anchor(Scanner *scanner, TSLexer *lexer, TokenType token) {
+ 
+ // Scalars
+ 
++static bool finish_escape(Scanner *scanner, TSLexer *lexer, TokenType token) {
++    finish_here(scanner, lexer, token);
++    scanner->ends_scalar = true; // the scalar isn't empty if it ends here without a closing quote
++    return true;
++}
++
+ static bool scan_escape(Scanner *scanner, TSLexer *lexer) {
+     int digits = 0;
+     advance(scanner, lexer);
+@@ -467,7 +474,7 @@ static bool scan_escape(Scanner *scanner, TSLexer *lexer) {
+         case '\r':
+         case '\n':
+             // the line break is part of the content, which checks the indentation
+-            return finish_here(scanner, lexer, DOUBLE_QUOTE_ESCAPE);
++            return finish_escape(scanner, lexer, DOUBLE_QUOTE_ESCAPE);
+         case '0':
+         case 'a':
+         case 'b':
+@@ -506,7 +513,7 @@ static bool scan_escape(Scanner *scanner, TSLexer *lexer) {
+         }
+         advance(scanner, lexer);
+     }
+-    return finish_here(scanner, lexer, DOUBLE_QUOTE_ESCAPE);
++    return finish_escape(scanner, lexer, DOUBLE_QUOTE_ESCAPE);
+ }
+ 
+ // Skips line breaks and the following white space. Returns the number of leading spaces on the last line.
+@@ -532,7 +539,7 @@ static bool scan_quoted(Scanner *scanner, TSLexer *lexer, bool is_double) {
+         advance(scanner, lexer);
+         if (!is_double && lexer->lookahead == quote) {
+             advance(scanner, lexer);
+-            return finish_here(scanner, lexer, SINGLE_QUOTE_ESCAPE);
++            return finish_escape(scanner, lexer, SINGLE_QUOTE_ESCAPE);
+         }
+         finish_json_like(scanner, lexer, is_double ? DOUBLE_QUOTE_END : SINGLE_QUOTE_END);
+         scanner->ends_scalar = true;
+@@ -543,12 +550,15 @@ static bool scan_quoted(Scanner *scanner, TSLexer *lexer, bool is_double) {
+     }
+ 
+     bool has_content = false;
++    bool has_nested_lines = false;
+     while (lexer->lookahead != quote && !(is_double && lexer->lookahead == '\\')) {
+         if (is_newline(lexer->lookahead) || lexer->eof(lexer)) {
+             // If the scalar turns out not to be closed, it ends in front of the first line break.
+             if (scanner->row == 0) {
+                 has_content = scanner->column > scanner->end_column;
+                 mark_end(scanner, lexer);
++            } else {
++                has_nested_lines = true;
+             }
+             int32_t indent = scan_line_breaks(scanner, lexer);
+             bool is_unclosed = lexer->eof(lexer) || indent <= array_back(&scanner->blocks)->column;
+@@ -557,7 +567,12 @@ static bool scan_quoted(Scanner *scanner, TSLexer *lexer, bool is_double) {
+                 is_unclosed = scan_document_marker(scanner, lexer);
+             }
+             if (is_unclosed && has_content) {
+-                return finish(scanner, lexer, content);
++                finish(scanner, lexer, content);
++                scanner->ends_scalar = true;
++                return true;
++            }
++            if (is_unclosed && has_nested_lines && scanner->flow_depth == 0 && !scanner->ends_scalar) {
++                return false; // the nested lines are rather the value than the empty scalar
+             }
+             if (is_unclosed) {
+                 finish(scanner, lexer, MISSING_QUOTE);
+@@ -1030,6 +1045,27 @@ static bool skip_nested_lines(Scanner *scanner, TSLexer *lexer, int32_t column,
+     return finish(scanner, lexer, token);
+ }
+ 
++// Whether the first line that isn't nested in the sequence item at the current position is a key indented by `column`.
++// Only looks ahead.
++static bool is_item_before_key(Scanner *scanner, TSLexer *lexer, int32_t item_column, int32_t column) {
++    int32_t indent = item_column;
++    while (is_blank(lexer->lookahead)) {
++        advance(scanner, lexer);
++    }
++    if (item_column == column && is_key_line(scanner, lexer)) {
++        return false; // the following keys rather belong to the item
++    }
++    for (int lines = 0; lines < 100 && !lexer->eof(lexer); lines++) {
++        skip_line(scanner, lexer);
++        indent = scan_line_breaks(scanner, lexer);
++        if (indent <= item_column && lexer->lookahead != '#') {
++            bool is_tabbed = scanner->previous == '\t' && scanner->column == indent;
++            return indent == column && !is_tabbed && is_key_line(scanner, lexer);
++        }
++    }
++    return false;
++}
++
+ // Scans the first token on a new line in block context.
+ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, Space space) {
+     Block block = *array_back(&scanner->blocks);
+@@ -1046,6 +1082,47 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
+     // a sequence with the same indentation as the mapping it is a value of
+     bool is_unindented = block.type == BLOCK_SEQUENCE && block.column == parent.column;
+ 
++    if (c == '-' && valid_symbols[MISPLACED_ITEM] && !valid_symbols[MISPLACED_ITEM_START]) {
++        return skip_nested_lines(scanner, lexer, column, MISPLACED_ITEM);
++    }
++    // An item that is followed by another key of the mapping belongs to neither of the open blocks. The lookahead
++    // for this can't be undone, hence the additional token.
++    bool can_be_misplaced = valid_symbols[MISPLACED_ITEM_START] && !valid_symbols[ERROR_RECOVERY] && !space.is_tabbed;
++    bool is_in_item = block.type == BLOCK_MAPPING && parent.type == BLOCK_SEQUENCE;
++    bool can_be_nested = valid_symbols[INDENT] && (is_deeper || (space.has_tab && column >= block.column));
++    if (c == '-' && !is_same && !can_be_nested && !valid_symbols[ERROR_RECOVERY] &&
++        (is_in_item ? valid_symbols[DEDENT] : block.type == BLOCK_SEQUENCE && valid_symbols[UNEXPECTED_INDENTATION])) {
++        // An item between the levels of the open blocks, which is a syntax error, belongs to the innermost sequence.
++        int32_t sequence_column = is_in_item ? parent.column : block.column;
++        // the content of the item has to be indented by more than the sequence
++        bool is_item_column = space.has_tab ? column + 2 > sequence_column : column > parent.column;
++        if (is_item_column) {
++            if (!is_in_item) {
++                mark_end(scanner, lexer);
++            }
++            advance(scanner, lexer);
++            if (!at_space(lexer)) {
++                bool is_marker = column == 0 && scan_document_marker(scanner, lexer);
++                return is_marker && valid_symbols[DEDENT] && is_in_item && close_block(scanner, lexer);
++            }
++            if (is_in_item) {
++                return can_be_misplaced && is_item_before_key(scanner, lexer, column, block.column)
++                           ? finish(scanner, lexer, MISPLACED_ITEM_START)
++                           : close_block(scanner, lexer);
++            }
++            if (column < block.column && !space.has_tab) {
++                array_back(&scanner->blocks)->column = column;
++            }
++            return finish(scanner, lexer, UNEXPECTED_INDENTATION);
++        }
++    }
++
++    // a key indented by tabs, but not more than the sequence above
++    if (space.has_tab && block.type == BLOCK_SEQUENCE && parent.type == BLOCK_MAPPING && column <= block.column &&
++        c != '-' && valid_symbols[DEDENT] && !valid_symbols[ERROR_RECOVERY] && is_key_line(scanner, lexer)) {
++        return close_block(scanner, lexer);
++    }
++
+     // The end of a block. A sequence without indentation also ends before a key.
+     if (valid_symbols[DEDENT] && !space.has_tab && column <= block.column) {
+         bool is_end = is_unindented ? column < block.column || c != '-'
+@@ -1088,7 +1165,7 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
+         if (is_item && is_misplaced_pair) {
+             return skip_nested_lines(scanner, lexer, column, MISPLACED_ITEM);
+         }
+-        if (is_item ? space.indent == 0 && column > block.column : is_key_line(scanner, lexer)) {
++        if (is_item ? column >= block.column : is_key_line(scanner, lexer)) {
+             finish_invalid_indentation(scanner, lexer, is_misplaced_pair, space.has_tab, space.indent == 0,
+                                        column);
+             scanner->has_key = !is_item; // a key can follow the `-`
+@@ -1122,6 +1199,11 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
+                 }
+                 return finish_item(scanner, lexer, NEXT_ITEM);
+             }
++            if (c == '-' && is_next_pair && !is_recovering && is_in_item && valid_symbols[DEDENT]) {
++                return can_be_misplaced && is_item_before_key(scanner, lexer, column, block.column)
++                           ? finish(scanner, lexer, MISPLACED_ITEM_START)
++                           : close_block(scanner, lexer);
++            }
+             if (c == '-' && is_next_pair && !is_recovering) {
+                 return skip_nested_lines(scanner, lexer, column, MISPLACED_ITEM);
+             }
+@@ -1309,10 +1391,17 @@ static bool scan_token(Scanner *scanner, TSLexer *lexer, const bool *valid_symbo
+             bool is_marker = column == 0;
+             advance(scanner, lexer);
+             if (c == '-' && !is_flow && at_space(lexer)) {
++                bool is_after_indentation = valid_symbols[NEXT_ITEM] && !valid_symbols[FIRST_ITEM] &&
++                                            !valid_symbols[INDENT] && !valid_symbols[UNEXPECTED_INDENTATION];
++                if (is_after_indentation && scanner->row == 0) {
++                    return finish_item(scanner, lexer, NEXT_ITEM); // after `UNEXPECTED_INDENTATION`
++                }
+                 if (!valid_symbols[FIRST_ITEM] || after_tab) {
+                     return false;
+                 }
+-                open_block(scanner, BLOCK_SEQUENCE, column);
++                // after `TAB_INDENTATION`, the item can be less indented than the mapping it is nested in
++                bool is_nested = column > array_back(&scanner->blocks)->column || valid_symbols[INDENT];
++                open_block(scanner, BLOCK_SEQUENCE, is_nested ? column : scanner->key_column);
+                 return finish_item(scanner, lexer, FIRST_ITEM);
+             }
+             if (is_marker && scan_document_marker(scanner, lexer)) {
+diff --git a/test/corpus/99_issues.txt b/test/corpus/99_issues.txt
+index b7c5724..4a5529c 100644
+--- a/test/corpus/99_issues.txt
++++ b/test/corpus/99_issues.txt
+@@ -3042,6 +3042,17 @@ f: 5
+                       value: (flow_node
+                         (plain_scalar
+                           (integer_scalar))))
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (invalid_indentation)
++              (block_sequence_item
++                (block_node
++                  (block_mapping
+                     (block_mapping_pair
+                       key: (flow_node
+                         (plain_scalar
+@@ -3049,7 +3060,13 @@ f: 5
+                       value: (flow_node
+                         (plain_scalar
+                           (integer_scalar))))
+-                    (misplaced_item)))))))
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar))))))))))
+         (block_mapping_pair
+           key: (flow_node
+             (plain_scalar
+@@ -3160,3 +3177,210 @@ c:
+           value: (flow_node
+             (plain_scalar
+               (integer_scalar))))))))
++
++================================================================================
++Invalid indentation: sequence items
++================================================================================
++
++a:
++  - b: 1
++ - c: 2
++   - d: 3
++  - e
++f:
++- g: 4
++  - h: 5
++    i: 6
++- "j"
++  - k
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_sequence
++              (block_sequence_item
++                (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (invalid_indentation)
++              (block_sequence_item
++                (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (invalid_indentation)
++              (block_sequence_item
++                (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (invalid_indentation)
++              (block_sequence_item
++                (flow_node
++                  (plain_scalar
++                    (string_scalar)))))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_sequence
++              (block_sequence_item
++                (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (invalid_indentation)
++              (block_sequence_item
++                (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar))))
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (block_sequence_item
++                (flow_node
++                  (double_quote_scalar)))
++              (ERROR))))))))
++
++================================================================================
++Invalid indentation: sequence item with a tab
++================================================================================
++
++a:
++  - b: 1
++	- c: 2
++  - d
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_sequence
++              (block_sequence_item
++                (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (invalid_indentation)
++              (block_sequence_item
++                (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (block_sequence_item
++                (flow_node
++                  (plain_scalar
++                    (string_scalar)))))))))))
++
++================================================================================
++Invalid indentation: first sequence item
++================================================================================
++
++  - a
++- b: 1
++---
++  - c: 2
++---
++-d: 3
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_sequence
++        (block_sequence_item
++          (flow_node
++            (plain_scalar
++              (string_scalar))))
++        (invalid_indentation)
++        (block_sequence_item
++          (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar))))))))))
++  (document
++    (block_node
++      (block_sequence
++        (block_sequence_item
++          (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar))))))))))
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))

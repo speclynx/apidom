@@ -128,7 +128,7 @@ describe('adapter', function () {
       const parseResult = await adapter.parse('ov\noverlay: 1.0.0\ninfo: {}\n');
 
       assert.isTrue(isOverlay1Element(parseResult.result));
-      assert.deepEqual(toValue(parseResult.result), { overlay: '1.0.0', info: {} });
+      assert.deepEqual(toValue(parseResult.result), { ov: null, overlay: '1.0.0', info: {} });
       assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
   });

@@ -123,7 +123,7 @@ describe('adapter', function () {
       const parseResult = await adapter.parse('ar\narazzo: 1.0.1\ninfo: {}\n');
 
       assert.isTrue(isArazzoSpecification1Element(parseResult.result));
-      assert.deepEqual(toValue(parseResult.result), { arazzo: '1.0.1', info: {} });
+      assert.deepEqual(toValue(parseResult.result), { ar: null, arazzo: '1.0.1', info: {} });
       assert.match(toValue(parseResult.errors.get(0)) as string, /^\(Error YAML syntax error\)/);
     });
   });

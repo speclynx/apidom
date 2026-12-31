@@ -1,0 +1,602 @@
+diff --git a/src/scanner.c b/src/scanner.c
+index 9785d34..4f82626 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -149,7 +149,8 @@ typedef struct {
+ // The white space in front of a token.
+ typedef struct {
+     int32_t indent; // the number of leading spaces on the last line
+-    bool has_tab;   // the last line contains tabs
++    bool has_tab;   // the last line contains tabs that aren't part of the indentation
++    bool is_tabbed; // the last line is indented by tabs
+ } Space;
+ 
+ // Characters
+@@ -245,6 +246,11 @@ static inline bool at_space(TSLexer *lexer) {
+ 
+ // Lexing
+ 
++// Whether `c` is indentation after `previous`. Tabs after spaces never are, e.g. in a valid block scalar.
++static inline bool is_indentation(Scanner *scanner, int32_t previous, int32_t c) {
++    return c == ' ' || (c == '\t' && scanner->uses_tabs && (scanner->column == 0 || previous == '\t'));
++}
++
+ static inline void advance(Scanner *scanner, TSLexer *lexer) {
+     scanner->previous = lexer->lookahead;
+     if (is_newline(lexer->lookahead)) {
+@@ -507,7 +513,7 @@ static int32_t scan_line_breaks(Scanner *scanner, TSLexer *lexer) {
+     int32_t indent = 0;
+     while (is_newline(lexer->lookahead)) {
+         advance(scanner, lexer);
+-        while (lexer->lookahead == ' ') {
++        while (is_indentation(scanner, scanner->previous, lexer->lookahead)) {
+             advance(scanner, lexer);
+         }
+         indent = scanner->column;
+@@ -597,7 +603,7 @@ static bool scan_block_scalar_header(Scanner *scanner, TSLexer *lexer, TokenType
+         }
+         while (is_newline(lexer->lookahead)) {
+             advance(scanner, lexer);
+-            while (lexer->lookahead == ' ') {
++            while (is_indentation(scanner, scanner->previous, lexer->lookahead)) {
+                 advance(scanner, lexer);
+             }
+             if (scanner->column - 1 > column) {
+@@ -959,15 +965,20 @@ static bool scan_missing_flow_indicator(Scanner *scanner, TSLexer *lexer, const
+     return finish(scanner, lexer, can_be_value ? MISSING_VALUE_INDICATOR : MISSING_FLOW_SEPARATOR);
+ }
+ 
+-// Returns the indentation in front of a key at `column` that is a syntax error: it contains tabs, or is deeper than
+-// the one of the previous key. The key gets the indentation it should have.
+-static bool finish_invalid_indentation(Scanner *scanner, TSLexer *lexer, bool is_next_pair, bool has_only_tabs,
+-                                       int32_t column) {
++// Returns the indentation in front of a key at `column` that is a syntax error: it contains tabs, or differs
++// from the one of the previous key. The key gets the indentation it should have.
++static bool finish_invalid_indentation(Scanner *scanner, TSLexer *lexer, bool is_next_pair, bool has_tab,
++                                       bool has_only_tabs, int32_t column) {
+     int32_t block_column = array_back(&scanner->blocks)->column;
+     scanner->has_key = true;
+     scanner->key_row = scanner->end_row;
+     scanner->key_after_tab = false;
+     if (is_next_pair) {
++        if (column < block_column && !has_tab) {
++            // the following lines are rather indented like this one
++            array_back(&scanner->blocks)->column = column;
++            block_column = column;
++        }
+         scanner->key_column = block_column;
+         return finish(scanner, lexer, UNEXPECTED_INDENTATION);
+     }
+@@ -977,6 +988,26 @@ static bool finish_invalid_indentation(Scanner *scanner, TSLexer *lexer, bool is
+     return finish(scanner, lexer, TAB_INDENTATION);
+ }
+ 
++// Whether a key with a value on the same line starts here, and the next line that isn't nested is indented by `column`.
++// Only looks ahead.
++static bool is_among_pairs(Scanner *scanner, TSLexer *lexer, int32_t column) {
++    if (!is_key_line(scanner, lexer)) {
++        return false;
++    }
++    while (is_blank(lexer->lookahead)) {
++        advance(scanner, lexer);
++    }
++    if (at_space(lexer) || lexer->lookahead == '#' || lexer->lookahead == '|' || lexer->lookahead == '>') {
++        return false; // the next line can be nested
++    }
++    int32_t indent;
++    do {
++        skip_line(scanner, lexer);
++        indent = scan_line_breaks(scanner, lexer);
++    } while ((indent > column || lexer->lookahead == '#') && !lexer->eof(lexer));
++    return indent == column && !lexer->eof(lexer);
++}
++
+ // Scans the first token on a new line in block context.
+ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, Space space) {
+     Block block = *array_back(&scanner->blocks);
+@@ -997,23 +1028,43 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
+     if (valid_symbols[DEDENT] && !space.has_tab && column <= block.column) {
+         bool is_end = is_unindented ? column < block.column || c != '-'
+                                     : column <= parent.column || block.type == BLOCK_SCALAR;
++        // A line between the block and its parent, which is a syntax error, rather belongs to the parent if it is one
++        // space too deep for it, or if only the parent is indented by tabs.
++        bool is_closer_to_parent = column == parent.column + 1 || (scanner->uses_tabs && !space.is_tabbed);
++        bool can_belong_to_parent = parent.type == BLOCK_MAPPING && !valid_symbols[ERROR_RECOVERY];
++        if (!is_end && column < block.column && is_closer_to_parent && can_belong_to_parent) {
++            if (block.type != BLOCK_MAPPING || !valid_symbols[UNEXPECTED_INDENTATION] ||
++                !is_among_pairs(scanner, lexer, block.column)) {
++                return close_block(scanner, lexer);
++            }
++            // The token ends in front of the line break, as the end of the block would.
++            array_back(&scanner->blocks)->column = column;
++            finish(scanner, lexer, UNEXPECTED_INDENTATION);
++            scanner->skip_newline = true;
++            return true;
++        }
+         if (is_end) {
+             return close_block(scanner, lexer);
+         }
+     }
+ 
+     bool is_recovering = valid_symbols[ERROR_RECOVERY];
+-    if (space.has_tab && scanner->uses_tabs && !is_recovering && valid_symbols[DEDENT] && column <= parent.column) {
+-        return close_block(scanner, lexer);
+-    }
+-    // While the previous key can still get a value, a key only follows it with the same indentation.
+-    bool can_follow = valid_symbols[INDENT] ? space.has_tab && column == block.column : space.has_tab || is_deeper;
++    // While the previous key can still get a value, a key only follows it with the same indentation. With tabs, it
++    // is rather nested.
++    bool can_follow = !valid_symbols[INDENT] && (space.has_tab || is_deeper);
++    // less than the block, but more than its parent
++    can_follow = can_follow || (!space.has_tab && column < block.column && !can_start_document_marker(scanner, lexer));
+     bool is_misplaced_pair = can_follow && block.type == BLOCK_MAPPING && valid_symbols[UNEXPECTED_INDENTATION];
+     bool is_tab_indented = space.has_tab && valid_symbols[TAB_INDENTATION];
+     if (!is_recovering && (is_misplaced_pair || is_tab_indented)) {
+         mark_end(scanner, lexer);
+-        if (is_key_line(scanner, lexer)) {
+-            return finish_invalid_indentation(scanner, lexer, is_misplaced_pair, space.indent == 0, column);
++        bool is_item = c == '-' && !is_misplaced_pair && space.indent == 0;
++        if (is_item) {
++            advance(scanner, lexer);
++        }
++        if (is_item && is_blank(lexer->lookahead) || is_key_line(scanner, lexer)) {
++            return finish_invalid_indentation(scanner, lexer, is_misplaced_pair, space.has_tab, space.indent == 0,
++                                       column);
+         }
+         if (!is_deeper || !valid_symbols[INDENT]) {
+             return false;
+@@ -1258,7 +1309,7 @@ static bool skip_nested_lines(Scanner *scanner, TSLexer *lexer, int32_t column)
+             advance(scanner, lexer);
+         }
+         mark_end(scanner, lexer);
+-        while (is_newline(lexer->lookahead) || lexer->lookahead == ' ') {
++        while (is_newline(lexer->lookahead) || is_indentation(scanner, scanner->previous, lexer->lookahead)) {
+             advance(scanner, lexer);
+         }
+     } while (scanner->column > column && !lexer->eof(lexer));
+@@ -1290,17 +1341,19 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+         }
+     }
+ 
+-    Space space = {0, false};
++    Space space = {0, false, false};
+     bool has_byte_order_mark = false;
+-    for (;; lexer->advance(lexer, true)) {
+-        if (lexer->lookahead == ' ') {
++    int32_t previous = 0;
++    for (;; previous = lexer->lookahead, lexer->advance(lexer, true)) {
++        if (is_indentation(scanner, previous, lexer->lookahead)) {
+             space.indent += !space.has_tab;
++            space.is_tabbed = space.is_tabbed || lexer->lookahead == '\t';
+             scanner->column++;
+         } else if (lexer->lookahead == '\t') {
+             space.has_tab = true;
+             scanner->column++;
+         } else if (is_newline(lexer->lookahead)) {
+-            space = (Space){0, false};
++            space = (Space){0, false, false};
+             scanner->row++;
+             scanner->column = 0;
+         } else if (lexer->lookahead == 0xFEFF && scanner->column == 0 && scanner->flow_depth == 0) {
+diff --git a/test/corpus/99_issues.txt b/test/corpus/99_issues.txt
+index 1d97603..0596eb8 100644
+--- a/test/corpus/99_issues.txt
++++ b/test/corpus/99_issues.txt
+@@ -746,8 +746,21 @@ a:
+                           (string_scalar)))
+                       value: (flow_node
+                         (plain_scalar
+-                          (integer_scalar))))
+-                    (ERROR))))
++                          (integer_scalar)))))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
+               (block_mapping_pair
+                 key: (flow_node
+                   (plain_scalar
+@@ -1799,7 +1812,6 @@ g: h
+                 key: (flow_node
+                   (plain_scalar
+                     (string_scalar)))
+-                (invalid_indentation)
+                 value: (block_node
+                   (block_mapping
+                     (block_mapping_pair
+@@ -1809,7 +1821,6 @@ g: h
+                       value: (flow_node
+                         (plain_scalar
+                           (string_scalar)))))))
+-              (invalid_indentation)
+               (block_mapping_pair
+                 key: (flow_node
+                   (plain_scalar
+@@ -2428,3 +2439,377 @@ Colons in flow collections
+                 value: (flow_node
+                   (plain_scalar
+                     (string_scalar)))))))))))
++
++================================================================================
++Invalid indentation: one line with a tab
++================================================================================
++
++a:
++  b:
++    c: 1
++	d:
++      e: 2
++    f: 3
++  g: 4
++h:
++	i:
++    j: 5
++  k: 6
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar))))
++                    (invalid_indentation)
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (block_node
++                        (block_mapping
++                          (block_mapping_pair
++                            key: (flow_node
++                              (plain_scalar
++                                (string_scalar)))
++                            value: (flow_node
++                              (plain_scalar
++                                (integer_scalar)))))))
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar)))))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          (invalid_indentation)
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar)))))))))))
++
++================================================================================
++Invalid indentation: one space too little
++================================================================================
++
++a:
++  b: 1
++ c: 2
++    d
++  # e
++  f: 3
++g: 4
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (string_scalar))))
++              (comment)
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar)))))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Invalid indentation: one space too deep
++================================================================================
++
++a:
++  b:
++    c: 1
++   d: 2
++  e:
++    - f
++   g: 3
++h: 4
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (block_node
++                  (block_sequence
++                    (block_sequence_item
++                      (flow_node
++                        (plain_scalar
++                          (string_scalar)))))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar)))))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Invalid indentation: less than the previous key
++================================================================================
++
++a:
++    b: 1
++  c:
++    d: 2
++  e: 3
++f: 4
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_mapping
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar))))
++              (invalid_indentation)
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (integer_scalar)))))))
++              (block_mapping_pair
++                key: (flow_node
++                  (plain_scalar
++                    (string_scalar)))
++                value: (flow_node
++                  (plain_scalar
++                    (integer_scalar)))))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Invalid indentation: less than the first key
++================================================================================
++
++  a: 1
++b: 2
++---
++  c: 3
++---
++d: 4
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))
++        (invalid_indentation)
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar)))))))
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar)))))))
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (integer_scalar))))))))
++
++================================================================================
++Invalid indentation: sequence indented by tabs
++================================================================================
++
++a:
++	- b
++	- c: d
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          (invalid_indentation)
++          value: (block_node
++            (block_sequence
++              (block_sequence_item
++                (flow_node
++                  (plain_scalar
++                    (string_scalar))))
++              (block_sequence_item
++                (block_node
++                  (block_mapping
++                    (block_mapping_pair
++                      key: (flow_node
++                        (plain_scalar
++                          (string_scalar)))
++                      value: (flow_node
++                        (plain_scalar
++                          (string_scalar))))))))))))))

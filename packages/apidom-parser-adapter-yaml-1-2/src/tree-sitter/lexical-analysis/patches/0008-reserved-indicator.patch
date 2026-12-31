@@ -1,0 +1,188 @@
+diff --git a/grammar.js b/grammar.js
+index b1e5b92..e414759 100644
+--- a/grammar.js
++++ b/grammar.js
+@@ -79,6 +79,7 @@ export default grammar({
+     $.missing_value_indicator, // zero-width, after a key without its `:`
+     $.missing_flow_separator, // zero-width, between two entries without a `,`
+     $.missing_quote, // zero-width, at the end of a quoted scalar that isn't closed
++    $.reserved_scalar, // a plain scalar that starts with a character that isn't allowed there
+ 
+     $._error_recovery,
+   ],
+@@ -343,6 +344,7 @@ export default grammar({
+       $.float_scalar,
+       $.timestamp_scalar,
+       $.string_scalar,
++      $.reserved_scalar,
+     ),
+ 
+     // Without any internal token, the generated lexer would accept the end of the file everywhere, and an error
+diff --git a/src/scanner.c b/src/scanner.c
+index 94882fb..6bf1718 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -89,6 +89,7 @@ typedef enum {
+     MISSING_VALUE_INDICATOR,
+     MISSING_FLOW_SEPARATOR,
+     MISSING_QUOTE,
++    RESERVED_SCALAR,
+ 
+     // not used in the grammar, so only valid during error recovery
+     ERROR_RECOVERY,
+@@ -703,6 +704,9 @@ static bool open_missing_value(Scanner *scanner) {
+ static bool scan_plain(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, int32_t first, int32_t column) {
+     int32_t first_row = scanner->row;
+     int32_t parent = array_back(&scanner->blocks)->column;
++    // a syntax error; at the root, `%` rather starts a misplaced directive
++    bool is_reserved = !valid_symbols[ERROR_RECOVERY] &&
++                       (first == '@' || first == '`' || (first == '%' && parent >= 0));
+ 
+     if (scanner->column == column) {
+         advance(scanner, lexer);
+@@ -710,7 +714,7 @@ static bool scan_plain(Scanner *scanner, TSLexer *lexer, const bool *valid_symbo
+     if (scanner->column == column + 1) {
+         bool is_valid = first == '-' || first == '?' || first == ':' ? is_plain_char(scanner, lexer->lookahead)
+                                                                      : is_nonspace(first) && !is_indicator(first);
+-        if (!is_valid) {
++        if (!is_valid && !is_reserved) {
+             return false;
+         }
+         scanner->schema_result = RS_STR;
+@@ -748,7 +752,10 @@ static bool scan_plain(Scanner *scanner, TSLexer *lexer, const bool *valid_symbo
+             break;
+         }
+     }
+-    finish(scanner, lexer, scanner->end_row == first_row ? token : PLAIN_STRING);
++    if (scanner->end_row != first_row) {
++        token = PLAIN_STRING;
++    }
++    finish(scanner, lexer, is_reserved ? RESERVED_SCALAR : token);
+     scanner->ends_scalar = true;
+     return true;
+ }
+@@ -966,7 +973,10 @@ static bool scan_token(Scanner *scanner, TSLexer *lexer, const bool *valid_symbo
+ 
+     switch (c) {
+         case '%':
+-            return column == 0 && valid_symbols[YAML_DIRECTIVE_BEGIN] && scan_directive(scanner, lexer);
++            if (column == 0 && valid_symbols[YAML_DIRECTIVE_BEGIN]) {
++                return scan_directive(scanner, lexer);
++            }
++            break;
+         case '!':
+             start_key(scanner, column, after_tab);
+             return valid_symbols[TAG] && scan_tag(scanner, lexer);
+diff --git a/test/corpus/05_characters.txt b/test/corpus/05_characters.txt
+index 0e3ef96..d3e5407 100644
+--- a/test/corpus/05_characters.txt
++++ b/test/corpus/05_characters.txt
+@@ -227,13 +227,31 @@ Directive Indicator
+ 
+ ================================================================================
+ Invalid use of Reserved Indicators
+-:error
+ ================================================================================
+ commercial-at: @text
+ grave-accent: `text
+ 
+ --------------------------------------------------------------------------------
+ 
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (reserved_scalar))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (reserved_scalar))))))))
++
+ ================================================================================
+ Line Break Characters
+ ================================================================================
+diff --git a/test/corpus/99_issues.txt b/test/corpus/99_issues.txt
+index e2de8ff..75d9cf6 100644
+--- a/test/corpus/99_issues.txt
++++ b/test/corpus/99_issues.txt
+@@ -163,9 +163,10 @@ d: 2
+         (block_mapping_pair
+           key: (flow_node
+             (plain_scalar
+-              (string_scalar))))
+-        (ERROR
+-          (UNEXPECTED ' '))
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (reserved_scalar))))
+         (block_mapping_pair
+           key: (flow_node
+             (plain_scalar
+@@ -759,9 +760,10 @@ a: 1
+           value: (flow_node
+             (plain_scalar
+               (integer_scalar)))))))
+-  (document)
+-  (ERROR
+-    (UNEXPECTED '@')))
++  (document
++    (flow_node
++      (plain_scalar
++        (reserved_scalar)))))
+ 
+ ================================================================================
+ Error recovery: key in a sequence
+@@ -1603,3 +1605,43 @@ g: '
+           value: (flow_node
+             (single_quote_scalar
+               (missing_quote))))))))
++
++================================================================================
++Reserved indicators
++================================================================================
++
++a: @b
++c: `d e
++f:
++  - %g
++
++--------------------------------------------------------------------------------
++
++(stream
++  (document
++    (block_node
++      (block_mapping
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (reserved_scalar))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (flow_node
++            (plain_scalar
++              (reserved_scalar))))
++        (block_mapping_pair
++          key: (flow_node
++            (plain_scalar
++              (string_scalar)))
++          value: (block_node
++            (block_sequence
++              (block_sequence_item
++                (flow_node
++                  (plain_scalar
++                    (reserved_scalar)))))))))))

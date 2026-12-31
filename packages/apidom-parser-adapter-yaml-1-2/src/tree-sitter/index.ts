@@ -3,6 +3,7 @@ import type { Tree, Node } from 'web-tree-sitter';
 
 import lexicalAnalysis from './lexical-analysis/index.ts';
 import syntacticAnalysis from './syntactic-analysis/index.ts';
+import { findSyntaxErrorNodes } from './syntactic-analysis/syntax-error-nodes.ts';
 import {
   formatFlowPlain,
   formatFlowSingleQuoted,
@@ -35,7 +36,8 @@ export const detect = async (
   try {
     cst = await lexicalAnalysis(source);
     if (cst.rootNode.isError) return false;
-    const { hasError } = cst.rootNode;
+    const syntaxErrorNodes = findSyntaxErrorNodes(cst);
+    const hasError = cst.rootNode.hasError || syntaxErrorNodes.length > 0;
     if (rootField === undefined && !hasError) return true;
 
     // only the first document of a stream is parsed; nodes are found by type, as directives,
@@ -54,13 +56,24 @@ export const detect = async (
     if (collection === undefined) return false;
 
     // text that isn't YAML can recover to a collection too, but mostly to one after an error,
-    // or to a flow collection with an error (e.g. one that isn't closed)
+    // to one with an error in its first key or in place of its ":", or to a flow collection with an error
     const precedingNodes = [cst.rootNode, document, rootNode]
       .flatMap((parent) => parent?.children ?? [])
       .filter((node) => node.startIndex < collection.startIndex);
     const isAfterError = precedingNodes.some((node) => node.isError);
     const isFlow = collection.type === 'flow_mapping' || collection.type === 'flow_sequence';
-    const isUnreliable = isAfterError || (isFlow && collection.hasError);
+    const collectionErrors = syntaxErrorNodes.filter(
+      (node) => node.startIndex >= collection.startIndex && node.endIndex <= collection.endIndex,
+    );
+    const firstPair = collection.firstNamedChild;
+    const firstKey = firstPair?.childForFieldName('key');
+    const isFirstKeyBroken = collectionErrors.some(
+      (node) =>
+        (node.type === 'missing_value_indicator' && node.parent?.id === firstPair?.id) ||
+        (firstKey && node.startIndex >= firstKey.startIndex && node.endIndex <= firstKey.endIndex),
+    );
+    const isFlowBroken = isFlow && (collection.hasError || collectionErrors.length > 0);
+    const isUnreliable = isAfterError || isFirstKeyBroken || isFlowBroken;
 
     if (rootField === undefined) return !isUnreliable;
     if (mapping === undefined) return false;
